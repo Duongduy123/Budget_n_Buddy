@@ -80,5 +80,4 @@ __pycache__/
 
 # Operating system files
 Thumbs.db
-Desktop.ini
-
+*.json
