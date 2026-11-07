@@ -6,6 +6,10 @@ import 'core/services/ai_parser_service.dart';
 import 'data/repos/mock_auth_repo.dart';
 import 'data/repos/mock_transaction_repo.dart';
 import 'data/repos/mock_budget_repo.dart';
+import 'core/services/api_ai_parser_service.dart';
+import 'data/repos/api_auth_repo.dart';
+import 'data/repos/api_budget_repo.dart';
+import 'data/repos/api_transaction_repo.dart';
 import 'data/repos/mock_notification_repo.dart';
 import 'data/repos/mock_trip_repo.dart';
 import 'domain/repos/auth_repo.dart';
@@ -58,9 +62,14 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _authRepo = MockAuthRepo();
     _transactionRepo = MockTransactionRepo();
     _budgetRepo = MockBudgetRepo();
+    // Connect to the Java Spring Boot backend (with graceful fallback to in-memory data)
+    _authRepo = ApiAuthRepo();
+    _transactionRepo = ApiTransactionRepo();
+    _budgetRepo = ApiBudgetRepo();
     _notificationRepo = MockNotificationRepo();
     _tripRepo = MockTripRepo();
     _aiParser = MockAiParserService();
+    _aiParser = ApiAiParserService();
 
     _getDashboardSummary = GetDashboardSummary(_transactionRepo, _budgetRepo);
     _getMonthlyTrend = GetMonthlyTrend(_transactionRepo);

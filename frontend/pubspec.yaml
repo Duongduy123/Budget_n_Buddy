@@ -31,6 +31,9 @@ dependencies:
   # Icons
   flutter_svg: ^2.0.10+1
 
+  # HTTP Client for Java Backend API
+  http: ^1.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
