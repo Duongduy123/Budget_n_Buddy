@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budget&Buddy — Quản lý chi tiêu cá nhân</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2E9B67;
+      --primary-dark: #217A51;
+      --primary-light: #E8F5EC;
+      --bg: #F7F9F7;
+      --surface: #FFFFFF;
+      --text: #1F2937;
+      --text-muted: #6B7280;
+      --border: #E5E7EB;
+      --danger: #EF4444;
+      --warning: #F59E0B;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding-bottom: 60px; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo-area { display: flex; align-items: center; gap: 10px; }
+    .logo-badge { background: var(--primary); color: white; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 16px; }
+    .logo-text { font-size: 18px; font-weight: 700; color: var(--text); }
+    .user-area { display: flex; align-items: center; gap: 14px; }
+    .user-pill { background: var(--primary-light); color: var(--primary-dark); padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 14px; }
+
+    .btn {
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f3f4f6; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+
+    .container { max-width: 1080px; margin: 24px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Budget Progress */
+    .progress-bar-bg { background: #e5e7eb; height: 12px; border-radius: 6px; overflow: hidden; margin: 12px 0; }
+    .progress-bar-fill { height: 100%; background: var(--primary); border-radius: 6px; transition: width 0.4s ease; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); }
+
+    /* AI NLP Box */
+    .ai-box { background: linear-gradient(135deg, #f0fdf4 0%, #e8f5ec 100%); border: 1px solid #bbf7d0; }
+    .ai-textarea {
+      width: 100%;
+      border: 1px solid #86efac;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
+      resize: vertical;
+      min-height: 70px;
+      margin-bottom: 10px;
+      background: white;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+    }
+    .select-category {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      background: white;
+      cursor: pointer;
+    }
+
+    /* Transaction Table */
+    .tx-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .tx-table th { padding: 12px 14px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+    .tx-table td { padding: 14px; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+    .tx-amount { font-weight: 700; color: var(--danger); }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-food { background: #ffedd5; color: #c2410c; }
+    .badge-transport { background: #dbeafe; color: #1d4ed8; }
+    .badge-shopping { background: #fce7f3; color: #be185d; }
+    .badge-utilities { background: #fef3c7; color: #b45309; }
+    .badge-groceries { background: #dcfce7; color: #15803d; }
+    .badge-other { background: #f3f4f6; color: #4b5563; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      display: none; align-items: center; justify-content: center; z-index: 200;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-card { background: white; border-radius: var(--radius); width: 90%; max-width: 480px; padding: 24px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-area">
+      <div class="logo-badge">B&B</div>
+      <div class="logo-text">Budget&Buddy</div>
+    </div>
+    <div class="user-area" id="authSection">
+      <div class="user-pill" id="userNameLabel">👤 Đang tải...</div>
+      <button class="btn btn-outline" onclick="loginDemo()">Đăng nhập Demo</button>
+      <a href="/h2-console" target="_blank" class="btn btn-outline" style="text-decoration:none;">H2 Console</a>
+    </div>
+  </header>
+
+  <div class="container">
+    
+    <!-- Top Grid: Budget & Natural Language AI -->
+    <div class="grid">
+      <!-- 1. Budget Card (FR5) -->
+      <div class="card">
+        <div class="card-title">
+          <span>Ngân sách tháng này</span>
+          <span id="budgetMonthLabel" style="font-size:13px; color:var(--text-muted);">Tháng 11/2026</span>
+        </div>
+        <div style="font-size: 28px; font-weight: 800; color: var(--primary);" id="totalSpendingDisplay">0 ₫</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="budgetProgressFill" style="width: 0%;"></div>
+        </div>
+        <div class="progress-labels">
+          <span id="spentLabel">Đã chi: 0 ₫</span>
+          <span id="limitLabel">Hạn mức: 10.000.000 ₫</span>
+        </div>
+      </div>
+
+      <!-- 2. AI NLP Natural Language Input (FR2 / FR3) -->
+      <div class="card ai-box">
+        <div class="card-title">
+          <span>⚡ Ghi chép tự nhiên (NLP)</span>
+          <span style="font-size: 12px; color: var(--primary-dark); font-weight:600;">Hỗ trợ tiếng Việt</span>
+        </div>
+        <textarea id="aiInputText" class="ai-textarea" placeholder="Nhập: 'Hôm nay đi Grab 45k, ăn trưa 60.000đ và uống cafe 30k'"></textarea>
+        <div style="display:flex; justify-content: space-between; align-items:center;">
+          <small style="color:var(--text-muted);">Tự động nhận diện số tiền & danh mục</small>
+          <button class="btn btn-primary" onclick="parseExpenseWithAi()">✨ Phân tích</button>
+        </div>
+        <div id="aiCandidatesArea" style="margin-top: 14px;"></div>
+      </div>
+    </div>
+
+    <!-- Bottom: Transaction Management (Task 4 / FR4) -->
+    <div class="card">
+      <div class="card-title">
+        <span>Danh sách giao dịch (Task 4)</span>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Thêm giao dịch</button>
+      </div>
+
+      <!-- Filters & Search -->
+      <div class="filter-bar">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm kiếm theo tên hoặc ghi chú..." oninput="filterTransactions()">
+        <select id="categoryFilter" class="select-category" onchange="filterTransactions()">
+          <option value="">Tất cả danh mục</option>
+          <option value="cat_food">Ăn uống</option>
+          <option value="cat_transport">Di chuyển</option>
+          <option value="cat_shopping">Mua sắm</option>
+          <option value="cat_utilities">Tiện ích / Hóa đơn</option>
+          <option value="cat_groceries">Siêu thị</option>
+          <option value="cat_entertainment">Giải trí</option>
+          <option value="cat_other">Khác</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div style="overflow-x:auto;">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th>Giao dịch</th>
+              <th>Danh mục</th>
+              <th>Ngày</th>
+              <th>Phương thức</th>
+              <th style="text-align:right;">Số tiền</th>
+              <th style="text-align:center;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody">
+            <tr><td colspan="6" style="text-align:center; padding: 24px;">Đang tải danh sách giao dịch...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Modal: Add / Edit Transaction -->
+  <div class="modal-overlay" id="addModal">
+    <div class="modal-card">
+      <h3 style="margin-bottom: 16px;" id="modalHeading">Thêm giao dịch mới</h3>
+      <form id="txForm" onsubmit="saveTransaction(event)">
+        <input type="hidden" id="formTxId">
+        <div class="form-group">
+          <label>Tên giao dịch *</label>
+          <input type="text" id="formTitle" class="form-control" placeholder="vd: Ăn trưa cơm tấm" required>
+        </div>
+        <div class="form-group">
+          <label>Số tiền (VND) *</label>
+          <input type="number" id="formAmount" class="form-control" placeholder="50000" required>
+        </div>
+        <div class="form-group">
+          <label>Danh mục *</label>
+          <select id="formCategory" class="form-control" required>
+            <option value="cat_food">Ăn uống</option>
+            <option value="cat_transport">Di chuyển</option>
+            <option value="cat_shopping">Mua sắm</option>
+            <option value="cat_utilities">Tiện ích</option>
+            <option value="cat_groceries">Siêu thị</option>
+            <option value="cat_entertainment">Giải trí</option>
+            <option value="cat_other">Khác</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Phương thức thanh toán</label>
+          <select id="formPaymentMethod" class="form-control">
+            <option value="Tiền mặt">Tiền mặt</option>
+            <option value="Ví MoMo">Ví MoMo</option>
+            <option value="Chuyển khoản">Chuyển khoản</option>
+            <option value="Thẻ tín dụng">Thẻ tín dụng</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Ghi chú</label>
+          <input type="text" id="formNote" class="form-control" placeholder="Ghi chú tùy chọn...">
+        </div>
+        <div style="display:flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu giao dịch</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api';
+    let currentUser = { id: 'demo_user_001', name: 'Nguyễn Văn A' };
+    let allTransactions = [];
+    let currentBudget = null;
+
+    const categoryNames = {
+      cat_food: { name: 'Ăn uống', badge: 'badge-food' },
+      cat_transport: { name: 'Di chuyển', badge: 'badge-transport' },
+      cat_shopping: { name: 'Mua sắm', badge: 'badge-shopping' },
+      cat_utilities: { name: 'Tiện ích', badge: 'badge-utilities' },
+      cat_groceries: { name: 'Siêu thị', badge: 'badge-groceries' },
+      cat_entertainment: { name: 'Giải trí', badge: 'badge-other' },
+      cat_other: { name: 'Khác', badge: 'badge-other' }
+    };
+
+    function formatVND(amount) {
+      return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+    }
+
+    async function init() {
+      await loginDemo();
+      await loadBudget();
+      await loadTransactions();
+    }
+
+    async function loginDemo() {
+      try {
+        const res = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'demo@budgetbuddy.vn', password: 'demo123' })
+        });
+        const data = await res.json();
+        if (data.user) {
+          currentUser = data.user;
+          document.getElementById('userNameLabel').innerText = `👤 ${currentUser.name}`;
+        }
+      } catch (e) {
+        console.error('Login error', e);
+      }
+    }
+
+    async function loadBudget() {
+      try {
+        const now = new Date();
+        const res = await fetch(`${API_BASE}/budgets/month?userId=${currentUser.id}&year=${now.getFullYear()}&month=${now.getMonth() + 1}`);
+        if (res.status === 200) {
+          currentBudget = await res.json();
+          document.getElementById('limitLabel').innerText = `Hạn mức: ${formatVND(currentBudget.totalLimit)}`;
+        }
+      } catch (e) {
+        console.error('Load budget error', e);
+      }
+    }
+
+    async function loadTransactions() {
+      try {
+        const res = await fetch(`${API_BASE}/transactions?userId=${currentUser.id}`);
+        allTransactions = await res.json();
+        renderTransactions(allTransactions);
+        updateBudgetProgress();
+      } catch (e) {
+        console.error('Load transactions error', e);
+      }
+    }
+
+    function updateBudgetProgress() {
+      const totalSpent = allTransactions.reduce((sum, t) => sum + (t.amount || 0), 0);
+      document.getElementById('totalSpendingDisplay').innerText = formatVND(totalSpent);
+      document.getElementById('spentLabel').innerText = `Đã chi: ${formatVND(totalSpent)}`;
+
+      if (currentBudget && currentBudget.totalLimit > 0) {
+        const pct = Math.min(100, Math.round((totalSpent / currentBudget.totalLimit) * 100));
+        const fill = document.getElementById('budgetProgressFill');
+        fill.style.width = `${pct}%`;
+        fill.style.backgroundColor = pct > 90 ? 'var(--danger)' : (pct > 75 ? 'var(--warning)' : 'var(--primary)');
+      }
+    }
+
+    function renderTransactions(list) {
+      const tbody = document.getElementById('txTableBody');
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--text-muted);">Chưa có giao dịch nào phù hợp.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(tx => {
+        const cat = categoryNames[tx.categoryId] || { name: 'Khác', badge: 'badge-other' };
+        const dateStr = new Date(tx.date).toLocaleDateString('vi-VN');
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(tx.title)}</strong>
+              ${tx.note ? `<div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tx.note)}</div>` : ''}
+            </td>
+            <td><span class="badge ${cat.badge}">${cat.name}</span></td>
+            <td>${dateStr}</td>
+            <td>${escapeHtml(tx.paymentMethod || 'Tiền mặt')}</td>
+            <td class="tx-amount" style="text-align:right;">${formatVND(tx.amount)}</td>
+            <td style="text-align:center;">
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:12px;" onclick="openEditModal('${tx.id}')">Sửa</button>
+              <button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="deleteTransaction('${tx.id}')">Xóa</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterTransactions() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const cat = document.getElementById('categoryFilter').value;
+
+      const filtered = allTransactions.filter(t => {
+        const matchesQuery = !query || t.title.toLowerCase().includes(query) || (t.note && t.note.toLowerCase().includes(query));
+        const matchesCat = !cat || t.categoryId === cat;
+        return matchesQuery && matchesCat;
+      });
+
+      renderTransactions(filtered);
+    }
+
+    function openAddModal() {
+      document.getElementById('modalHeading').innerText = 'Thêm giao dịch mới';
+      document.getElementById('formTxId').value = '';
+      document.getElementById('formTitle').value = '';
+      document.getElementById('formAmount').value = '';
+      document.getElementById('formCategory').value = 'cat_food';
+      document.getElementById('formNote').value = '';
+      document.getElementById('addModal').classList.add('active');
+    }
+
+    function openEditModal(id) {
+      const tx = allTransactions.find(t => t.id === id);
+      if (!tx) return;
+      document.getElementById('modalHeading').innerText = 'Chỉnh sửa giao dịch';
+      document.getElementById('formTxId').value = tx.id;
+      document.getElementById('formTitle').value = tx.title;
+      document.getElementById('formAmount').value = tx.amount;
+      document.getElementById('formCategory').value = tx.categoryId;
+      document.getElementById('formPaymentMethod').value = tx.paymentMethod || 'Tiền mặt';
+      document.getElementById('formNote').value = tx.note || '';
+      document.getElementById('addModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('addModal').classList.remove('active');
+    }
+
+    async function saveTransaction(e) {
+      e.preventDefault();
+      const id = document.getElementById('formTxId').value;
+      const title = document.getElementById('formTitle').value;
+      const amount = parseInt(document.getElementById('formAmount').value);
+      const categoryId = document.getElementById('formCategory').value;
+      const paymentMethod = document.getElementById('formPaymentMethod').value;
+      const note = document.getElementById('formNote').value;
+
+      const payload = {
+        id: id || null,
+        userId: currentUser.id,
+        title,
+        amount,
+        categoryId,
+        paymentMethod,
+        note,
+        date: new Date().toISOString()
+      };
+
+      try {
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${API_BASE}/transactions/${id}` : `${API_BASE}/transactions`;
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          closeModal();
+          await loadTransactions();
+        }
+      } catch (err) {
+        alert('Lỗi lưu giao dịch: ' + err);
+      }
+    }
+
+    async function deleteTransaction(id) {
+      if (!confirm('Bạn có chắc chắn muốn xóa giao dịch này?')) return;
+      try {
+        const res = await fetch(`${API_BASE}/transactions/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          await loadTransactions();
+        }
+      } catch (e) {
+        alert('Lỗi khi xóa: ' + e);
+      }
+    }
+
+    async function parseExpenseWithAi() {
+      const text = document.getElementById('aiInputText').value.trim();
+      if (!text) {
+        alert('Vui lòng nhập mô tả chi tiêu.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/expenses/parse`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const candidates = await res.json();
+        const area = document.getElementById('aiCandidatesArea');
+
+        if (!candidates || candidates.length === 0) {
+          area.innerHTML = '<div style="color:var(--text-muted); font-size:13px;">Không nhận diện được chi tiêu. Hãy thử ghi rõ số tiền hơn (vd: 50k, 50.000đ).</div>';
+          return;
+        }
+
+        area.innerHTML = `
+          <div style="background:white; border-radius:10px; padding:12px; border:1px solid #86efac;">
+            <div style="font-weight:700; font-size:13px; margin-bottom:8px; color:var(--primary-dark);">
+              Đã trích xuất ${candidates.length} khoản chi tiêu:
+            </div>
+            ${candidates.map(c => `
+              <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #e5e7eb; font-size:13px;">
+                <span><strong>${escapeHtml(c.title)}</strong> (${(categoryNames[c.categoryId] || {}).name || c.categoryId})</span>
+                <span style="font-weight:700; color:var(--danger);">${formatVND(c.amount)}</span>
+              </div>
+            `).join('')}
+            <button class="btn btn-primary" style="margin-top:10px; width:100%; justify-content:center;" onclick='saveAllAiCandidates(${JSON.stringify(candidates)})'>
+              Lưu tất cả vào sổ chi tiêu
+            </button>
+          </div>
+        `;
+      } catch (e) {
+        alert('Lỗi khi phân tích AI: ' + e);
+      }
+    }
+
+    async function saveAllAiCandidates(candidates) {
+      for (const c of candidates) {
+        await fetch(`${API_BASE}/transactions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: currentUser.id,
+            title: c.title,
+            amount: c.amount,
+            categoryId: c.categoryId,
+            date: new Date().toISOString(),
+            paymentMethod: 'Tiền mặt',
+            note: 'Tạo tự động từ NLP'
+          })
+        });
+      }
+      document.getElementById('aiInputText').value = '';
+      document.getElementById('aiCandidatesArea').innerHTML = '';
+      await loadTransactions();
+      alert('Đã lưu thành công các giao dịch trích xuất!');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

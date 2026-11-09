@@ -15,18 +15,16 @@ public class BudgetEntity {
     @Column(nullable = false)
     private String userId;
 
-    @Column(nullable = false)
     @Column(name = "budget_year", nullable = false)
     private int year;
 
-    @Column(nullable = false)
     @Column(name = "budget_month", nullable = false)
     private int month;
 
     @Column(nullable = false)
     private long totalLimit;
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OneToMany(targetEntity = CategoryLimitEntity.class, cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "budget_id")
     private List<CategoryLimitEntity> categoryLimits = new ArrayList<>();
 
