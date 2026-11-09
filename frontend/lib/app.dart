@@ -1,11 +1,17 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_routes.dart';
 import 'core/services/ai_parser_service.dart';
+import 'core/services/api_ai_parser_service.dart';
+import 'data/repos/api_auth_repo.dart';
+import 'data/repos/api_budget_repo.dart';
+import 'data/repos/api_transaction_repo.dart';
 import 'data/repos/mock_auth_repo.dart';
-import 'data/repos/mock_transaction_repo.dart';
 import 'data/repos/mock_budget_repo.dart';
+import 'data/repos/mock_transaction_repo.dart';
 import 'data/repos/mock_notification_repo.dart';
 import 'data/repos/mock_trip_repo.dart';
 import 'domain/repos/auth_repo.dart';
@@ -28,7 +34,22 @@ import 'features/dashboard/presentation/pages/home_shell.dart';
 import 'features/trips/presentation/pages/trips_page.dart';
 
 class BudgetBuddyApp extends StatefulWidget {
-  const BudgetBuddyApp({super.key});
+  final AuthRepo? authRepo;
+  final TransactionRepo? transactionRepo;
+  final BudgetRepo? budgetRepo;
+  final NotificationRepo? notificationRepo;
+  final TripRepo? tripRepo;
+  final AiParserService? aiParser;
+
+  const BudgetBuddyApp({
+    super.key,
+    this.authRepo,
+    this.transactionRepo,
+    this.budgetRepo,
+    this.notificationRepo,
+    this.tripRepo,
+    this.aiParser,
+  });
 
   @override
   State<BudgetBuddyApp> createState() => _BudgetBuddyAppState();
@@ -52,15 +73,28 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final DeleteTransaction _deleteTransaction;
   late final SearchAndFilterTransactions _searchFilter;
 
+  bool get _isTestEnvironment {
+    if (kIsWeb) return false;
+    try {
+      return Platform.environment.containsKey('FLUTTER_TEST');
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    _authRepo = MockAuthRepo();
-    _transactionRepo = MockTransactionRepo();
-    _budgetRepo = MockBudgetRepo();
-    _notificationRepo = MockNotificationRepo();
-    _tripRepo = MockTripRepo();
-    _aiParser = MockAiParserService();
+    final inTest = _isTestEnvironment;
+
+    // In unit/widget tests, default to mock repositories to avoid network calls.
+    // In normal execution, connect to the Java Spring Boot API backend.
+    _authRepo = widget.authRepo ?? (inTest ? MockAuthRepo() : ApiAuthRepo());
+    _transactionRepo = widget.transactionRepo ?? (inTest ? MockTransactionRepo() : ApiTransactionRepo());
+    _budgetRepo = widget.budgetRepo ?? (inTest ? MockBudgetRepo() : ApiBudgetRepo());
+    _notificationRepo = widget.notificationRepo ?? MockNotificationRepo();
+    _tripRepo = widget.tripRepo ?? MockTripRepo();
+    _aiParser = widget.aiParser ?? (inTest ? MockAiParserService() : ApiAiParserService());
 
     _getDashboardSummary = GetDashboardSummary(_transactionRepo, _budgetRepo);
     _getMonthlyTrend = GetMonthlyTrend(_transactionRepo);
@@ -136,4 +170,3 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     }
   }
 }
-

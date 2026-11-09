@@ -80,5 +80,18 @@ __pycache__/
 
 # Operating system files
 Thumbs.db
-Desktop.ini
+*.json
 
+# Maven & Java Backend
+target/
+backend/target/
+backend/data/
+*.mv.db
+*.trace.db
+
+# Maven & Java Backend
+target/
+backend/target/
+backend/data/
+*.mv.db
+*.trace.db
