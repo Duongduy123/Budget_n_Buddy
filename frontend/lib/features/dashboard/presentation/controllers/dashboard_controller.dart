@@ -21,7 +21,7 @@ class DashboardController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   DateTime get selectedMonth => _selectedMonth;
 
-  Future<void> load(String userId) async {
+  Future<void> load(int userId) async {
     _state = LoadState.loading;
     notifyListeners();
     try {
@@ -38,17 +38,17 @@ class DashboardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void selectMonth(DateTime month, String userId) {
+  void selectMonth(DateTime month, int userId) {
     _selectedMonth = month;
     load(userId);
   }
 
-  void previousMonth(String userId) {
+  void previousMonth(int userId) {
     _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1);
     load(userId);
   }
 
-  void nextMonth(String userId) {
+  void nextMonth(int userId) {
     final now = DateTime.now();
     final next = DateTime(_selectedMonth.year, _selectedMonth.month + 1);
     if (!next.isAfter(DateTime(now.year, now.month))) {

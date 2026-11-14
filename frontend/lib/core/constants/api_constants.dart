@@ -30,9 +30,22 @@ class ApiConstants {
   static String get health => '$baseUrl/health';
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
+  static String get authLogout => '$baseUrl/auth/logout';
   static String get transactions => '$baseUrl/transactions';
   static String get budgets => '$baseUrl/budgets';
+  static String get categories => '$baseUrl/categories';
+  static String get trips => '$baseUrl/trips';
   static String get parseExpenses => '$baseUrl/expenses/parse';
+
+  /// Notification endpoints (Slice 4E.1 & 4E.3)
+  static String get notifications => '$baseUrl/notifications';
+  static String get notificationsUnreadCount => '$baseUrl/notifications/unread-count';
+  static String notificationRead(int id) => '$baseUrl/notifications/$id/read';
+  static String get notificationsReadAll => '$baseUrl/notifications/read-all';
+
+  /// Push Subscription endpoints (Slice 4E.2 & 4E.2C)
+  static String get pushSubscriptions => '$baseUrl/push-subscriptions';
+  static String pushSubscription(int id) => '$baseUrl/push-subscriptions/$id';
 
   /// Network timeout
   static const Duration timeout = Duration(seconds: 5);

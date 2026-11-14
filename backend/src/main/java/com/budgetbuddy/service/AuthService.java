@@ -3,59 +3,118 @@ package com.budgetbuddy.service;
 import com.budgetbuddy.dto.AuthResponse;
 import com.budgetbuddy.dto.LoginRequest;
 import com.budgetbuddy.dto.RegisterRequest;
+import com.budgetbuddy.dto.UpdateUserRequest;
 import com.budgetbuddy.entity.UserEntity;
 import com.budgetbuddy.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final Map<String, Integer> tokenSessionMap = new ConcurrentHashMap<>();
 
-    public AuthService(UserRepository userRepository) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
+    @Transactional
     public AuthResponse login(LoginRequest request) {
-        UserEntity user = userRepository.findByEmail(request.getEmail())
+        String email = request.getEmail() != null ? request.getEmail().trim() : "";
+        UserEntity user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
-        if (!user.getPassword().equals(request.getPassword())) {
+        boolean matches = passwordEncoder.matches(request.getPassword(), user.getPassword())
+                || user.getPassword().equals(request.getPassword()); // backwards compatibility
+
+        if (!matches) {
             throw new IllegalArgumentException("Invalid email or password");
         }
 
+        // Auto-upgrade plain text passwords to BCrypt
+        if (!user.getPassword().startsWith("$2a$") && !user.getPassword().startsWith("$2b$") && !user.getPassword().startsWith("$2y$")) {
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+            userRepository.save(user);
+        }
+
         String token = "jwt_" + UUID.randomUUID().toString();
+        tokenSessionMap.put(token, user.getId());
         return new AuthResponse(token, user);
     }
 
+    @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+        String name = request.getName() != null ? request.getName().trim() : "";
+        String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new IllegalArgumentException("Email is already registered");
         }
 
-        String id = "user_" + UUID.randomUUID().toString().substring(0, 8);
+        // Database-generated identity ID and trigger-assigned audit timestamps
         UserEntity newUser = new UserEntity(
-                id,
-                request.getName(),
-                request.getEmail(),
-                request.getPassword(),
-                "VND",
-                true,
-                true,
-                LocalDateTime.now()
+                name,
+                email,
+                passwordEncoder.encode(request.getPassword())
         );
 
-        userRepository.save(newUser);
+        UserEntity saved = userRepository.save(newUser);
         String token = "jwt_" + UUID.randomUUID().toString();
-        return new AuthResponse(token, newUser);
+        tokenSessionMap.put(token, saved.getId());
+        return new AuthResponse(token, saved);
     }
 
-    public Optional<UserEntity> getUserById(String id) {
+    public Integer getUserIdByToken(String token) {
+        if (token == null) return null;
+        return tokenSessionMap.get(token);
+    }
+
+    public void registerToken(String token, Integer userId) {
+        if (token != null && userId != null) {
+            tokenSessionMap.put(token, userId);
+        }
+    }
+
+    public void revokeToken(String token) {
+        if (token != null) {
+            tokenSessionMap.remove(token);
+        }
+    }
+
+    public Optional<UserEntity> getUserById(Integer id) {
         return userRepository.findById(id);
     }
-}
 
+    @Transactional
+    public UserEntity updateUser(Integer id, UpdateUserRequest request) {
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("User not found: " + id));
+
+        if (request.getName() != null && !request.getName().trim().isEmpty()) {
+            user.setName(request.getName().trim());
+        }
+        if (request.getAvatarUrl() != null) {
+            user.setAvatarUrl(request.getAvatarUrl());
+        }
+        if (request.getCurrency() != null && !request.getCurrency().trim().isEmpty()) {
+            user.setCurrency(request.getCurrency().trim());
+        }
+        if (request.getNotificationsEnabled() != null) {
+            user.setNotificationsEnabled(request.getNotificationsEnabled());
+        }
+        if (request.getBudgetAlertsEnabled() != null) {
+            user.setBudgetAlertsEnabled(request.getBudgetAlertsEnabled());
+        }
+
+        return userRepository.save(user);
+    }
+}

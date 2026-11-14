@@ -1,117 +1,84 @@
-import 'dart:developer' as dev;
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/budget.dart';
 import '../../domain/repos/budget_repo.dart';
-import 'mock_budget_repo.dart';
 
 /// Production-ready API-backed implementation of BudgetRepo.
-/// Connects to the Spring Boot Java Backend with fallback to mock data when backend is unreachable.
+/// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).
 class ApiBudgetRepo implements BudgetRepo {
   final ApiClient _client;
-  final MockBudgetRepo _fallbackRepo;
 
-  ApiBudgetRepo({
-    ApiClient? client,
-    MockBudgetRepo? fallbackRepo,
-  })  : _client = client ?? ApiClient(),
-        _fallbackRepo = fallbackRepo ?? MockBudgetRepo();
+  ApiBudgetRepo({ApiClient? client}) : _client = client ?? ApiClient();
 
   @override
-  Future<List<Budget>> getBudgets(String userId) async {
-    try {
-      final data = await _client.get(
-        ApiConstants.budgets,
-        queryParams: {'userId': userId},
-      );
-      if (data is List) {
-        return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
-          ..sort((a, b) => b.monthDate.compareTo(a.monthDate));
-      }
-    } catch (e) {
-      dev.log('API getBudgets failed, falling back to mock: $e');
+  Future<List<Budget>> getBudgets(int userId) async {
+    final data = await _client.get(
+      ApiConstants.budgets,
+      queryParams: {'userId': userId.toString()},
+    );
+    if (data is List) {
+      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+        ..sort((a, b) => b.monthDate.compareTo(a.monthDate));
     }
-    return _fallbackRepo.getBudgets(userId);
+    return [];
   }
 
   @override
-  Future<Budget?> getBudgetForMonth(String userId, int year, int month) async {
-    try {
-      final data = await _client.get(
-        '${ApiConstants.budgets}/month',
-        queryParams: {
-          'userId': userId,
-          'year': year.toString(),
-          'month': month.toString(),
-        },
-      );
-      if (data != null && data is Map<String, dynamic>) {
-        return _fromJson(data);
-      }
-    } catch (e) {
-      dev.log('API getBudgetForMonth failed, falling back to mock: $e');
+  Future<Budget?> getBudgetForMonth(int userId, int year, int month) async {
+    final data = await _client.get(
+      '${ApiConstants.budgets}/month',
+      queryParams: {
+        'userId': userId.toString(),
+        'year': year.toString(),
+        'month': month.toString(),
+      },
+    );
+    if (data != null && data is Map<String, dynamic>) {
+      return _fromJson(data);
     }
-    return _fallbackRepo.getBudgetForMonth(userId, year, month);
+    return null;
   }
 
   @override
   Future<Budget> addBudget(Budget budget) async {
-    try {
-      final body = _toJson(budget);
-      final data = await _client.post(ApiConstants.budgets, body: body);
-      if (data != null) {
-        final saved = _fromJson(data as Map<String, dynamic>);
-        _fallbackRepo.addBudget(saved);
-        return saved;
-      }
-    } catch (e) {
-      dev.log('API addBudget failed, falling back to mock: $e');
+    final body = _toJson(budget);
+    final data = await _client.post(ApiConstants.budgets, body: body);
+    if (data != null && data is Map<String, dynamic>) {
+      return _fromJson(data);
     }
-    return _fallbackRepo.addBudget(budget);
+    throw Exception('Không nhận được phản hồi tạo ngân sách từ server.');
   }
 
   @override
   Future<Budget> updateBudget(Budget budget) async {
-    try {
-      final body = _toJson(budget);
-      final data = await _client.put('${ApiConstants.budgets}/${budget.id}', body: body);
-      if (data != null) {
-        final updated = _fromJson(data as Map<String, dynamic>);
-        _fallbackRepo.updateBudget(updated);
-        return updated;
-      }
-    } catch (e) {
-      dev.log('API updateBudget failed, falling back to mock: $e');
+    final body = _toJson(budget);
+    final data = await _client.put('${ApiConstants.budgets}/${budget.id}', body: body);
+    if (data != null && data is Map<String, dynamic>) {
+      return _fromJson(data);
     }
-    return _fallbackRepo.updateBudget(budget);
+    throw Exception('Không thể cập nhật ngân sách trên server.');
   }
 
   @override
-  Future<void> deleteBudget(String id) async {
-    try {
-      await _client.delete('${ApiConstants.budgets}/$id');
-      _fallbackRepo.deleteBudget(id);
-      return;
-    } catch (e) {
-      dev.log('API deleteBudget failed, falling back to mock: $e');
-    }
-    return _fallbackRepo.deleteBudget(id);
+  Future<void> deleteBudget(int id) async {
+    await _client.delete('${ApiConstants.budgets}/$id');
   }
 
   Budget _fromJson(Map<String, dynamic> json) {
+    final budgetId = (json['id'] as num?)?.toInt();
     final rawLimits = json['categoryLimits'] as List? ?? [];
     final categoryLimits = rawLimits.map((lim) {
       final m = lim as Map<String, dynamic>;
       return CategoryBudgetLimit(
-        budgetId: json['id']?.toString() ?? '',
-        categoryId: m['categoryId']?.toString() ?? '',
+        budgetId: budgetId,
+        categoryId: (m['categoryId'] as num).toInt(),
         limit: (m['limitAmount'] as num?)?.toInt() ?? (m['limit'] as num?)?.toInt() ?? 0,
       );
     }).toList();
 
     return Budget(
-      id: json['id']?.toString() ?? '',
-      userId: json['userId']?.toString() ?? '',
+      id: budgetId,
+      userId: (json['userId'] as num).toInt(),
       year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
       month: (json['month'] as num?)?.toInt() ?? DateTime.now().month,
       totalLimit: (json['totalLimit'] as num?)?.toInt() ?? 0,
@@ -126,8 +93,7 @@ class ApiBudgetRepo implements BudgetRepo {
   }
 
   Map<String, dynamic> _toJson(Budget b) {
-    return {
-      'id': b.id,
+    final map = <String, dynamic>{
       'userId': b.userId,
       'year': b.year,
       'month': b.month,
@@ -141,5 +107,9 @@ class ApiBudgetRepo implements BudgetRepo {
       'createdAt': b.createdAt.toIso8601String(),
       'updatedAt': b.updatedAt?.toIso8601String(),
     };
+    if (b.id != null) {
+      map['id'] = b.id;
+    }
+    return map;
   }
 }

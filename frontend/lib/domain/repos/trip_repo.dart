@@ -1,11 +1,22 @@
+import '../entities/budget.dart';
 import '../entities/trip.dart';
 
 abstract class TripRepo {
-  Future<List<Trip>> getTrips(String userId);
-  Future<Trip?> getTripById(String id);
+  Future<List<Trip>> getTrips(int userId);
+  Future<Trip?> getTripById(int id);
   Future<Trip> addTrip(Trip trip);
   Future<Trip> updateTrip(Trip trip);
-  Future<void> deleteTrip(String id);
-  Future<void> addMember(String tripId, TripMember member);
-  Future<void> removeMember(String tripId, String userId);
+  Future<void> deleteTrip(int id);
+  Future<void> addMember(int tripId, TripMember member);
+  Future<void> removeMember(int tripId, int userId);
+
+  // Group budget, membership & transaction operations
+  Future<void> updateBudgetLimit(int tripId, int? totalLimit);
+  Future<List<TripMember>> getMembers(int tripId);
+  Future<List<CategoryBudgetLimit>> getGroupCategoryLimits(int tripId);
+  Future<void> setGroupCategoryLimit(int tripId, int categoryId, int limit);
+  Future<void> deleteGroupCategoryLimit(int tripId, int categoryId);
+  Future<void> attachTransaction(int tripId, int transactionId);
+  Future<void> detachTransaction(int tripId, int transactionId);
+  Future<void> leaveTrip(int tripId);
 }

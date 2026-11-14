@@ -46,33 +46,35 @@ public class QuickVerificationRunner implements CommandLineRunner {
         // 1. Auth Login Test
         System.out.print("[TEST 1/5] Testing Auth Login (demo@budgetbuddy.vn) ... ");
         AuthResponse loginRes = authService.login(new LoginRequest("demo@budgetbuddy.vn", "demo123"));
-        assert "demo_user_001".equals(loginRes.getUser().getId()) : "Expected demo_user_001";
-        System.out.println("PASS (User: " + loginRes.getUser().getName() + ", Token: " + loginRes.getToken() + ")");
+        Integer demoUserId = loginRes.getUser().getId();
+        assert demoUserId != null && demoUserId > 0 : "Expected generated integer user id";
+        System.out.println("PASS (User ID: " + demoUserId + ", Name: " + loginRes.getUser().getName() + ", Token: " + loginRes.getToken() + ")");
 
         // 2. Auth Register Test
         System.out.print("[TEST 2/5] Testing User Registration ... ");
         String testEmail = "runner_" + System.currentTimeMillis() + "@test.com";
         AuthResponse regRes = authService.register(new RegisterRequest("Test Runner", testEmail, "pass123"));
         assert regRes.getUser().getEmail().equals(testEmail) : "Email mismatch";
-        System.out.println("PASS (Created: " + regRes.getUser().getId() + ")");
+        assert regRes.getUser().getId() != null && regRes.getUser().getId() > 0 : "Generated user ID must be positive integer";
+        System.out.println("PASS (Created ID: " + regRes.getUser().getId() + ")");
 
         // 3. Transactions Test
         System.out.print("[TEST 3/5] Testing Transactions CRUD & Summary ... ");
-        List<TransactionEntity> txs = transactionService.getTransactions("demo_user_001", null, null);
+        List<TransactionEntity> txs = transactionService.getTransactions(demoUserId, null, null);
         assert !txs.isEmpty() : "Expected seeded transactions";
 
         TransactionEntity created = transactionService.createTransaction(new TransactionEntity(
-                null, "demo_user_001", "cat_food", 45000, LocalDateTime.now(), "Bánh mì sáng", null, "Tiền mặt", LocalDateTime.now(), null
+                demoUserId, 1, 45000L, LocalDateTime.now(), "Bánh mì sáng", "MANUAL", null
         ));
-        assert created.getId() != null : "Transaction ID should be generated";
+        assert created.getId() != null && created.getId() > 0 : "Transaction ID should be generated integer";
 
-        SpendingSummaryDto summary = transactionService.getSpendingSummary("demo_user_001", LocalDateTime.now().getYear(), LocalDateTime.now().getMonthValue());
+        SpendingSummaryDto summary = transactionService.getSpendingSummary(demoUserId, LocalDateTime.now().getYear(), LocalDateTime.now().getMonthValue());
         assert summary.getTotalSpending() > 0 : "Total spending should be > 0";
         System.out.println("PASS (" + txs.size() + " seeded txs, Total spending: " + summary.getTotalSpending() + " VND)");
 
         // 4. Budget Test
         System.out.print("[TEST 4/5] Testing Budget Retrieval ... ");
-        BudgetEntity budget = budgetService.getBudgetForMonth("demo_user_001", LocalDateTime.now().getYear(), LocalDateTime.now().getMonthValue()).orElseThrow();
+        BudgetEntity budget = budgetService.getBudgetForMonth(demoUserId, LocalDateTime.now().getYear(), LocalDateTime.now().getMonthValue()).orElseThrow();
         assert budget.getTotalLimit() > 0 : "Budget limit should be > 0";
         System.out.println("PASS (Monthly Limit: " + budget.getTotalLimit() + " VND, Categories: " + budget.getCategoryLimits().size() + ")");
 
@@ -83,7 +85,8 @@ public class QuickVerificationRunner implements CommandLineRunner {
         assert parsed.size() >= 3 : "Expected at least 3 parsed items";
         System.out.println("PASS (Parsed " + parsed.size() + " items)");
         for (ParsedExpenseDto dto : parsed) {
-            System.out.println("         -> " + dto.getTitle() + ": " + dto.getAmount() + " VND [" + dto.getCategoryId() + "]");
+            assert dto.getCategoryId() != null && dto.getCategoryId() > 0 : "Parsed categoryId must be a valid integer";
+            System.out.println("         -> " + dto.getTitle() + ": " + dto.getAmount() + " VND [Category ID: " + dto.getCategoryId() + "]");
         }
 
         System.out.println("\n===============================================");

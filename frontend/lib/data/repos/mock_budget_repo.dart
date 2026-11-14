@@ -1,4 +1,3 @@
-import 'package:uuid/uuid.dart';
 import '../../core/mock_data.dart';
 import '../../domain/entities/budget.dart';
 import '../../domain/repos/budget_repo.dart';
@@ -6,16 +5,15 @@ import '../../domain/repos/budget_repo.dart';
 /// Mock implementation of BudgetRepo.
 /// [MOCK] Data is stored in-memory and reset on app restart.
 class MockBudgetRepo implements BudgetRepo {
-  static const _uuid = Uuid();
-
   late final List<Budget> _budgets;
+  int _nextId = 100;
 
   MockBudgetRepo() {
     _budgets = List.from(MockData.seedBudgets);
   }
 
   @override
-  Future<List<Budget>> getBudgets(String userId) async {
+  Future<List<Budget>> getBudgets(int userId) async {
     return _budgets
         .where((b) => b.userId == userId)
         .toList()
@@ -24,7 +22,7 @@ class MockBudgetRepo implements BudgetRepo {
 
   @override
   Future<Budget?> getBudgetForMonth(
-      String userId, int year, int month) async {
+      int userId, int year, int month) async {
     try {
       return _budgets.firstWhere(
           (b) => b.userId == userId && b.year == year && b.month == month);
@@ -42,8 +40,8 @@ class MockBudgetRepo implements BudgetRepo {
       _budgets[existing] = budget;
       return budget;
     }
-    final b = budget.id.isEmpty
-        ? budget.copyWith(id: _uuid.v4(), createdAt: DateTime.now())
+    final b = (budget.id == null || budget.id! <= 0)
+        ? budget.copyWith(id: _nextId++, createdAt: DateTime.now())
         : budget;
     _budgets.add(b);
     return b;
@@ -59,7 +57,7 @@ class MockBudgetRepo implements BudgetRepo {
   }
 
   @override
-  Future<void> deleteBudget(String id) async {
+  Future<void> deleteBudget(int id) async {
     _budgets.removeWhere((b) => b.id == id);
   }
 }

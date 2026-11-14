@@ -1,16 +1,17 @@
 class Trip {
-  final String id;
+  final int? id;
   final String name;
-  final String ownerId;
+  final int ownerId;
   final DateTime startDate;
   final DateTime? endDate;
   final int? budgetLimit; // VND integer, optional
   final String? description;
   final List<TripMember> members;
   final DateTime createdAt;
+  final int? groupBudgetId;
 
   const Trip({
-    required this.id,
+    this.id,
     required this.name,
     required this.ownerId,
     required this.startDate,
@@ -19,18 +20,20 @@ class Trip {
     this.description,
     this.members = const [],
     required this.createdAt,
+    this.groupBudgetId,
   });
 
   Trip copyWith({
-    String? id,
+    int? id,
     String? name,
-    String? ownerId,
+    int? ownerId,
     DateTime? startDate,
     DateTime? endDate,
     int? budgetLimit,
     String? description,
     List<TripMember>? members,
     DateTime? createdAt,
+    int? groupBudgetId,
   }) {
     return Trip(
       id: id ?? this.id,
@@ -42,20 +45,160 @@ class Trip {
       description: description ?? this.description,
       members: members ?? this.members,
       createdAt: createdAt ?? this.createdAt,
+      groupBudgetId: groupBudgetId ?? this.groupBudgetId,
     );
+  }
+
+  factory Trip.fromJson(
+    Map<String, dynamic> json, {
+    int? budgetLimit,
+    List<TripMember>? members,
+  }) {
+    DateTime parseDate(dynamic val, String fieldName) {
+      if (val is String) {
+        return DateTime.parse(val);
+      }
+      throw FormatException('$fieldName is required and must be an ISO date String, got ${val.runtimeType}');
+    }
+
+    final id = _parseStrictNullablePositiveInt(json['id'], 'id');
+
+    final ownerVal = json['createdBy'] ?? json['ownerId'];
+    if (ownerVal == null) {
+      throw const FormatException('Trip ownerId/createdBy is required');
+    }
+    final int ownerId = _parseStrictPositiveInt(ownerVal, 'ownerId/createdBy');
+
+    int? totalLimit;
+    if (budgetLimit != null) {
+      if (budgetLimit <= 0) {
+        throw FormatException('budgetLimit must be a positive integer, got $budgetLimit');
+      }
+      totalLimit = budgetLimit;
+    } else {
+      final lim = json['totalLimit'] ?? json['budgetLimit'];
+      if (lim != null) {
+        totalLimit = _parseStrictPositiveInt(lim, 'totalLimit/budgetLimit');
+      }
+    }
+
+    List<TripMember> memberList = members ?? const [];
+    if (members == null && json['members'] is List) {
+      memberList = (json['members'] as List)
+          .whereType<Map<String, dynamic>>()
+          .map((m) => TripMember.fromJson(m))
+          .toList();
+    }
+
+    final groupBudgetId = _parseStrictNullablePositiveInt(json['groupBudgetId'], 'groupBudgetId');
+
+    final startDate = parseDate(json['startDate'], 'startDate');
+    final endDate = parseDate(json['endDate'], 'endDate');
+    if (endDate.isBefore(startDate)) {
+      throw const FormatException('Trip endDate cannot be before startDate');
+    }
+
+    final rawName = json['name'];
+    if (rawName is! String || rawName.trim().isEmpty) {
+      throw const FormatException('Trip name is required and cannot be empty');
+    }
+
+    DateTime createdAt = DateTime.now();
+    if (json['createdAt'] != null) {
+      createdAt = parseDate(json['createdAt'], 'createdAt');
+    }
+
+    return Trip(
+      id: id,
+      name: rawName.trim(),
+      ownerId: ownerId,
+      startDate: startDate,
+      endDate: endDate,
+      budgetLimit: totalLimit,
+      description: json['description'] as String?,
+      members: memberList,
+      createdAt: createdAt,
+      groupBudgetId: groupBudgetId,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    String formatDate(DateTime dt) =>
+        '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+    return {
+      if (id != null) 'id': id,
+      'name': name,
+      'startDate': formatDate(startDate),
+      if (endDate != null) 'endDate': formatDate(endDate!),
+      if (budgetLimit != null) 'totalLimit': budgetLimit,
+      'createdBy': ownerId,
+      if (groupBudgetId != null) 'groupBudgetId': groupBudgetId,
+      if (description != null) 'description': description,
+    };
   }
 }
 
+int _parseStrictPositiveInt(dynamic val, String fieldName) {
+  if (val is int && val > 0) {
+    return val;
+  }
+  throw FormatException('$fieldName must be a positive integer, got ${val.runtimeType} ($val)');
+}
+
+int? _parseStrictNullablePositiveInt(dynamic val, String fieldName) {
+  if (val == null) return null;
+  return _parseStrictPositiveInt(val, fieldName);
+}
+
 class TripMember {
-  final String userId;
+  final int userId;
   final String name;
   final String? email;
   final bool isOwner;
+  final int? groupBudgetId;
+  final String? role;
 
   const TripMember({
     required this.userId,
     required this.name,
     this.email,
     this.isOwner = false,
+    this.groupBudgetId,
+    this.role,
   });
+
+  factory TripMember.fromJson(Map<String, dynamic> json) {
+    final roleVal = json['role'] as String?;
+    final isOwnerVal = json['isOwner'] as bool?;
+    final isOwner = isOwnerVal ?? (roleVal == 'OWNER');
+
+    final userIdVal = json['userId'];
+    if (userIdVal == null) {
+      throw const FormatException('TripMember userId is required');
+    }
+    final userId = _parseStrictPositiveInt(userIdVal, 'userId');
+
+    final groupBudgetId = _parseStrictNullablePositiveInt(json['groupBudgetId'], 'groupBudgetId');
+
+    return TripMember(
+      userId: userId,
+      name: json['name'] as String? ?? '',
+      email: json['email'] as String?,
+      isOwner: isOwner,
+      groupBudgetId: groupBudgetId,
+      role: roleVal,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'userId': userId,
+      'name': name,
+      if (email != null) 'email': email,
+      'isOwner': isOwner,
+      if (groupBudgetId != null) 'groupBudgetId': groupBudgetId,
+      if (role != null) 'role': role,
+    };
+  }
 }

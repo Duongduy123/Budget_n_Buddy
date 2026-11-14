@@ -9,7 +9,7 @@ import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_member_dialog.dart';
 
 class TripDetailPage extends StatelessWidget {
-  final String tripId;
+  final int tripId;
 
   const TripDetailPage({super.key, required this.tripId});
 
@@ -420,9 +420,10 @@ class TripDetailPage extends StatelessWidget {
   }
 
   Future<void> _showAddMember(BuildContext context, Trip trip, TripController tripCtrl) async {
-    final newMember = await AddTripMemberDialog.show(context, trip.id);
+    final effectiveId = trip.id ?? tripId;
+    final newMember = await AddTripMemberDialog.show(context, effectiveId);
     if (newMember != null) {
-      final ok = await tripCtrl.addMember(trip.id, newMember);
+      final ok = await tripCtrl.addMember(effectiveId, newMember);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -440,6 +441,7 @@ class TripDetailPage extends StatelessWidget {
     TripMember member,
     TripController tripCtrl,
   ) async {
+    final effectiveId = trip.id ?? tripId;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -460,7 +462,7 @@ class TripDetailPage extends StatelessWidget {
     );
 
     if (confirmed == true) {
-      await tripCtrl.removeMember(trip.id, member.userId);
+      await tripCtrl.removeMember(effectiveId, member.userId);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Đã xóa ${member.name} khỏi nhóm')),
@@ -470,6 +472,7 @@ class TripDetailPage extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, Trip trip, TripController tripCtrl) async {
+    final effectiveId = trip.id ?? tripId;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -490,7 +493,7 @@ class TripDetailPage extends StatelessWidget {
     );
 
     if (confirmed == true) {
-      final ok = await tripCtrl.deleteTrip(trip.id);
+      final ok = await tripCtrl.deleteTrip(effectiveId);
       if (context.mounted) {
         if (ok) {
           ScaffoldMessenger.of(context).showSnackBar(

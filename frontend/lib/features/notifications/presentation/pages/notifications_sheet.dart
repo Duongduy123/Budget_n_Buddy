@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_routes.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../domain/entities/notification_item.dart';
@@ -22,7 +23,23 @@ class NotificationsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authCtrl = context.read<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
+    final user = authCtrl.user;
+    if (user == null) {
+      return Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: const Center(
+          child: Text(
+            'Vui lòng đăng nhập để xem thông báo',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          ),
+        ),
+      );
+    }
+    final userId = user.id;
 
     return Container(
       decoration: const BoxDecoration(
@@ -80,6 +97,60 @@ class NotificationsSheet extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
+          // Permission banner if push notification is not enabled
+          Consumer<NotificationController>(
+            builder: (context, ctrl, _) {
+              if (ctrl.isPushPermissionGranted) return const SizedBox.shrink();
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.notifications_active_outlined, color: AppColors.primary, size: 22),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Bật thông báo đẩy',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Nhận cảnh báo chi tiêu tức thì trên trình duyệt.',
+                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: () => ctrl.requestPushPermission(userId),
+                      child: const Text('Bật', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+
           Expanded(
             child: Consumer<NotificationController>(
               builder: (context, ctrl, _) {
@@ -100,7 +171,28 @@ class NotificationsSheet extends StatelessWidget {
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final item = ctrl.notifications[index];
-                    return _NotificationTile(item: item, onRead: () => ctrl.markAsRead(item.id));
+                    return _NotificationTile(
+                      item: item,
+                      onRead: () {
+                        if (item.id != null) ctrl.markAsRead(item.id!);
+                        if (item.budgetId != null) {
+                          Navigator.of(context).pop();
+                          Navigator.of(context).pushNamed(
+                            AppRoutes.home,
+                            arguments: {'tab': 'budgets', 'budgetId': item.budgetId},
+                          );
+                        } else if (item.groupBudgetId != null || item.tripId != null) {
+                          Navigator.of(context).pop();
+                          Navigator.of(context).pushNamed(
+                            AppRoutes.trips,
+                            arguments: {
+                              'tripId': item.tripId,
+                              'groupBudgetId': item.groupBudgetId,
+                            },
+                          );
+                        }
+                      },
+                    );
                   },
                 );
               },

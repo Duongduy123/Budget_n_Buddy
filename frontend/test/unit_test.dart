@@ -3,6 +3,7 @@ import 'package:budget_buddy/core/constants/formatters.dart';
 import 'package:budget_buddy/core/services/ai_parser_service.dart';
 import 'package:budget_buddy/data/repos/mock_transaction_repo.dart';
 import 'package:budget_buddy/data/repos/mock_budget_repo.dart';
+import 'package:budget_buddy/domain/entities/category.dart';
 import 'package:budget_buddy/domain/entities/transaction.dart';
 import 'package:budget_buddy/domain/usecases/dashboard_usecases.dart';
 import 'package:budget_buddy/domain/usecases/budget_usecases.dart';
@@ -39,7 +40,7 @@ void main() {
       expect(candidates.isNotEmpty, true);
       final c = candidates.first;
       expect(c.title, 'Grab');
-      expect(c.categoryId, 'cat_transport');
+      expect(c.categoryId, 2);
       expect(c.amount, 85000);
     });
 
@@ -48,7 +49,7 @@ void main() {
       expect(candidates.isNotEmpty, true);
       final c = candidates.first;
       expect(c.title, 'Ăn trưa');
-      expect(c.categoryId, 'cat_food');
+      expect(c.categoryId, 1);
       expect(c.amount, 45000);
     });
 
@@ -57,7 +58,7 @@ void main() {
       expect(candidates.isNotEmpty, true);
       final c = candidates.first;
       expect(c.title, 'Cà phê');
-      expect(c.categoryId, 'cat_food');
+      expect(c.categoryId, 1);
       expect(c.amount, 35000);
     });
   });
@@ -67,27 +68,27 @@ void main() {
     final now = DateTime.now();
     final sampleTxs = [
       Transaction(
-        id: '1',
-        userId: 'u1',
-        categoryId: 'cat_food',
+        id: 1,
+        userId: 1,
+        categoryId: 1,
         amount: 50000,
         date: DateTime(now.year, now.month, 1),
         title: 'Ăn sáng phở',
         createdAt: now,
       ),
       Transaction(
-        id: '2',
-        userId: 'u1',
-        categoryId: 'cat_transport',
+        id: 2,
+        userId: 1,
+        categoryId: 2,
         amount: 120000,
         date: DateTime(now.year, now.month, 2),
         title: 'Grab xe máy',
         createdAt: now,
       ),
       Transaction(
-        id: '3',
-        userId: 'u1',
-        categoryId: 'cat_food',
+        id: 3,
+        userId: 1,
+        categoryId: 1,
         amount: 80000,
         date: DateTime(now.year, now.month, 3),
         title: 'Ăn tối bún bò',
@@ -96,9 +97,9 @@ void main() {
     ];
 
     test('filters by categoryId', () {
-      final result = filter(transactions: sampleTxs, categoryId: 'cat_food');
+      final result = filter(transactions: sampleTxs, categoryId: 1);
       expect(result.length, 2);
-      expect(result.every((t) => t.categoryId == 'cat_food'), true);
+      expect(result.every((t) => t.categoryId == 1), true);
     });
 
     test('filters by query', () {
@@ -129,7 +130,7 @@ void main() {
 
     test('GetDashboardSummary calculates totals for demo user', () async {
       final now = DateTime.now();
-      final summary = await getSummary('demo_user_001', now.year, now.month);
+      final summary = await getSummary(1, now.year, now.month);
       expect(summary.currentMonthTotal, greaterThan(0));
       expect(summary.recentTransactions.isNotEmpty, true);
       expect(summary.categoryBreakdown.isNotEmpty, true);
@@ -138,7 +139,7 @@ void main() {
 
     test('GetBudgetProgress calculates budget usage correctly', () async {
       final now = DateTime.now();
-      final progress = await getBudgetProgress('demo_user_001', now.year, now.month);
+      final progress = await getBudgetProgress(1, now.year, now.month);
       expect(progress, isNotNull);
       expect(progress!.budget.totalLimit, 5000000);
       expect(progress.percentUsed, greaterThanOrEqualTo(0));
@@ -156,17 +157,17 @@ void main() {
     });
 
     test('loads seed trips for demo user', () async {
-      await tripCtrl.load('demo_user_001');
+      await tripCtrl.load(1);
       expect(tripCtrl.trips.isNotEmpty, true);
       expect(tripCtrl.trips.any((t) => t.name.contains('Đà Lạt')), true);
     });
 
     test('adds a new trip successfully', () async {
-      await tripCtrl.load('demo_user_001');
+      await tripCtrl.load(1);
       final initialCount = tripCtrl.trips.length;
 
       final success = await tripCtrl.addTrip(
-        ownerId: 'demo_user_001',
+        ownerId: 1,
         ownerName: 'Nguyễn Văn A',
         name: 'Vũng Tàu cuối tuần',
         startDate: DateTime(2026, 11, 20),
@@ -186,12 +187,12 @@ void main() {
     });
 
     test('adds and removes a trip member', () async {
-      await tripCtrl.load('demo_user_001');
-      final tripId = tripCtrl.trips.first.id;
+      await tripCtrl.load(1);
+      final tripId = tripCtrl.trips.first.id!;
       final initialMemberCount = tripCtrl.trips.first.members.length;
 
       const newMember = TripMember(
-        userId: 'friend_test_01',
+        userId: 99,
         name: 'Hoàng Văn E',
         email: 'hoangvane@example.com',
       );
@@ -200,25 +201,75 @@ void main() {
       expect(addOk, true);
       final updatedTrip = tripCtrl.findById(tripId);
       expect(updatedTrip!.members.length, initialMemberCount + 1);
-      expect(updatedTrip.members.any((m) => m.userId == 'friend_test_01'), true);
+      expect(updatedTrip.members.any((m) => m.userId == 99), true);
 
       // Remove the member
-      final removeOk = await tripCtrl.removeMember(tripId, 'friend_test_01');
+      final removeOk = await tripCtrl.removeMember(tripId, 99);
       expect(removeOk, true);
       final afterRemoveTrip = tripCtrl.findById(tripId);
       expect(afterRemoveTrip!.members.length, initialMemberCount);
-      expect(afterRemoveTrip.members.any((m) => m.userId == 'friend_test_01'), false);
+      expect(afterRemoveTrip.members.any((m) => m.userId == 99), false);
     });
 
     test('deletes a trip', () async {
-      await tripCtrl.load('demo_user_001');
+      await tripCtrl.load(1);
       final tripToDelete = tripCtrl.trips.first;
       final initialCount = tripCtrl.trips.length;
 
-      final ok = await tripCtrl.deleteTrip(tripToDelete.id);
+      final ok = await tripCtrl.deleteTrip(tripToDelete.id!);
       expect(ok, true);
       expect(tripCtrl.trips.length, initialCount - 1);
-      expect(tripCtrl.findById(tripToDelete.id), isNull);
+      expect(tripCtrl.findById(tripToDelete.id!), isNull);
+    });
+  });
+
+  group('Category Identity & Fallback Regression Tests', () {
+    test('Category.resolve preserves genuine category ID and does not forge fallback 8', () {
+      final known = Category.resolve(1);
+      expect(known, isNotNull);
+      expect(known!.id, 1);
+      expect(known.name, 'Ăn uống');
+
+      final customCategory = Category.resolve(99);
+      expect(customCategory, isNotNull);
+      expect(customCategory!.id, 99);
+      expect(customCategory.name, 'Danh mục #99');
+
+      final unassigned = Category.resolve(null);
+      expect(unassigned, isNull);
+
+      final invalidId = Category.resolve(-1);
+      expect(invalidId, isNull);
+    });
+
+    test('AiParserService produces nullable categoryId for ambiguous input without forging ID 8', () async {
+      final parser = MockAiParserService();
+      final results = await parser.parseExpenses('150000 đồng');
+      expect(results.isNotEmpty, true);
+      final item = results.first;
+      expect(item.categoryId, isNull);
+      expect(item.isUncertain, true);
+    });
+
+    test('Category spending JSON object with String keys safely deserializes to Integer keys', () {
+      final rawMap = <String, dynamic>{
+        '1': 50000,
+        '2': 120000,
+        'not_a_number': 99999,
+      };
+
+      final parsed = <int, int>{};
+      rawMap.forEach((k, v) {
+        final catId = int.tryParse(k);
+        if (catId != null && v is num) {
+          parsed[catId] = v.toInt();
+        }
+      });
+
+      expect(parsed.length, 2);
+      expect(parsed[1], 50000);
+      expect(parsed[2], 120000);
+      expect(parsed.containsKey(99), false);
     });
   });
 }

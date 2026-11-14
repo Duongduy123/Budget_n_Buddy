@@ -23,8 +23,10 @@ class _TripsPageState extends State<TripsPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authCtrl = context.read<AuthController>();
-      final userId = authCtrl.user?.id ?? 'demo_user_001';
-      context.read<TripController>().load(userId);
+      final user = authCtrl.user;
+      if (user != null) {
+        context.read<TripController>().load(user.id);
+      }
     });
   }
 
@@ -32,7 +34,20 @@ class _TripsPageState extends State<TripsPage> {
   Widget build(BuildContext context) {
     final tripCtrl = context.watch<TripController>();
     final authCtrl = context.watch<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
+    final user = authCtrl.user;
+    if (user == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text('Chuyến đi & Ngân sách nhóm')),
+        body: const Center(
+          child: Text(
+            'Vui lòng đăng nhập để xem danh sách chuyến đi',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          ),
+        ),
+      );
+    }
+    final userId = user.id;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -149,9 +164,10 @@ class _TripsPageState extends State<TripsPage> {
                     trip: trip,
                     currentUserId: userId,
                     onTap: () {
+                      if (trip.id == null) return;
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => TripDetailPage(tripId: trip.id),
+                          builder: (_) => TripDetailPage(tripId: trip.id!),
                         ),
                       );
                     },
@@ -169,7 +185,7 @@ class _TripsPageState extends State<TripsPage> {
 
 class _TripCard extends StatelessWidget {
   final Trip trip;
-  final String currentUserId;
+  final int currentUserId;
   final VoidCallback onTap;
 
   const _TripCard({

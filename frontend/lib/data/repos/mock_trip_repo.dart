@@ -1,21 +1,21 @@
-import 'package:uuid/uuid.dart';
 import '../../core/mock_data.dart';
+import '../../domain/entities/budget.dart';
 import '../../domain/entities/trip.dart';
 import '../../domain/repos/trip_repo.dart';
 
 /// Mock implementation of TripRepo.
 /// [MOCK] Prototype only. No real backend or collaboration.
 class MockTripRepo implements TripRepo {
-  static const _uuid = Uuid();
-
   late final List<Trip> _trips;
+  final Map<int, List<CategoryBudgetLimit>> _groupCategoryLimits = {};
+  int _nextId = 10;
 
   MockTripRepo() {
     _trips = List.from(MockData.seedTrips);
   }
 
   @override
-  Future<List<Trip>> getTrips(String userId) async {
+  Future<List<Trip>> getTrips(int userId) async {
     return _trips
         .where((t) => t.ownerId == userId || t.members.any((m) => m.userId == userId))
         .toList()
@@ -23,7 +23,7 @@ class MockTripRepo implements TripRepo {
   }
 
   @override
-  Future<Trip?> getTripById(String id) async {
+  Future<Trip?> getTripById(int id) async {
     try {
       return _trips.firstWhere((t) => t.id == id);
     } catch (_) {
@@ -33,8 +33,8 @@ class MockTripRepo implements TripRepo {
 
   @override
   Future<Trip> addTrip(Trip trip) async {
-    final t = trip.id.isEmpty
-        ? trip.copyWith(id: _uuid.v4(), createdAt: DateTime.now())
+    final t = (trip.id == null || trip.id! <= 0)
+        ? trip.copyWith(id: _nextId++, createdAt: DateTime.now())
         : trip;
     _trips.add(t);
     return t;
@@ -49,12 +49,12 @@ class MockTripRepo implements TripRepo {
   }
 
   @override
-  Future<void> deleteTrip(String id) async {
+  Future<void> deleteTrip(int id) async {
     _trips.removeWhere((t) => t.id == id);
   }
 
   @override
-  Future<void> addMember(String tripId, TripMember member) async {
+  Future<void> addMember(int tripId, TripMember member) async {
     final idx = _trips.indexWhere((t) => t.id == tripId);
     if (idx == -1) throw Exception('Trip not found: $tripId');
     final trip = _trips[idx];
@@ -63,12 +63,67 @@ class MockTripRepo implements TripRepo {
   }
 
   @override
-  Future<void> removeMember(String tripId, String userId) async {
+  Future<void> removeMember(int tripId, int userId) async {
     final idx = _trips.indexWhere((t) => t.id == tripId);
     if (idx == -1) throw Exception('Trip not found: $tripId');
     final trip = _trips[idx];
     _trips[idx] = trip.copyWith(
       members: trip.members.where((m) => m.userId != userId).toList(),
     );
+  }
+
+  @override
+  Future<void> updateBudgetLimit(int tripId, int? totalLimit) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
+    _trips[idx] = _trips[idx].copyWith(budgetLimit: totalLimit);
+  }
+
+  @override
+  Future<List<TripMember>> getMembers(int tripId) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
+    return _trips[idx].members;
+  }
+
+  @override
+  Future<List<CategoryBudgetLimit>> getGroupCategoryLimits(int tripId) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
+    return _groupCategoryLimits[tripId] ?? const [];
+  }
+
+  @override
+  Future<void> setGroupCategoryLimit(int tripId, int categoryId, int limit) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
+    final list = _groupCategoryLimits.putIfAbsent(tripId, () => []);
+    list.removeWhere((l) => l.categoryId == categoryId);
+    list.add(CategoryBudgetLimit(budgetId: tripId, categoryId: categoryId, limit: limit));
+  }
+
+  @override
+  Future<void> deleteGroupCategoryLimit(int tripId, int categoryId) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
+    _groupCategoryLimits[tripId]?.removeWhere((l) => l.categoryId == categoryId);
+  }
+
+  @override
+  Future<void> attachTransaction(int tripId, int transactionId) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
+  }
+
+  @override
+  Future<void> detachTransaction(int tripId, int transactionId) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
+  }
+
+  @override
+  Future<void> leaveTrip(int tripId) async {
+    final idx = _trips.indexWhere((t) => t.id == tripId);
+    if (idx == -1) throw Exception('Trip not found: $tripId');
   }
 }

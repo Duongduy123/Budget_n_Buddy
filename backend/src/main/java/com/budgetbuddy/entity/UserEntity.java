@@ -3,48 +3,89 @@ package com.budgetbuddy.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * User JPA entity aligned with PostgreSQL 16 V1 schema (users table).
+ *
+ * Persistence Columns:
+ * - id: INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+ * - name: VARCHAR(255) NOT NULL
+ * - email: VARCHAR(255) NOT NULL (Unique via DB index idx_users_email_unique)
+ * - password_hash: VARCHAR(255) NOT NULL
+ * - created_at: TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL (DB trigger authoritative)
+ * - updated_at: TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL (DB trigger authoritative)
+ *
+ * Transient Compatibility Fields:
+ * - currency, avatarUrl, notificationsEnabled, budgetAlertsEnabled are preserved
+ *   in-memory as @Transient fields to maintain 100% API contract compatibility
+ *   with the Flutter frontend and existing DTOs.
+ */
 @Entity
 @Table(name = "users")
 public class UserEntity {
 
     @Id
-    private String id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
 
-    @Column(nullable = false)
+    @Column(name = "name", nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "email", nullable = false)
     private String email;
 
-    @Column(nullable = false)
-    private String password;
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
 
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", insertable = false, updatable = false)
+    private LocalDateTime updatedAt;
+
+    // ── Transient compatibility fields (NOT mapped to SQL columns) ───────────
+    @Transient
     private String currency = "VND";
 
+    @Transient
+    private String avatarUrl;
+
+    @Transient
     private boolean notificationsEnabled = true;
 
+    @Transient
     private boolean budgetAlertsEnabled = true;
-
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     public UserEntity() {}
 
-    public UserEntity(String id, String name, String email, String password, String currency, boolean notificationsEnabled, boolean budgetAlertsEnabled, LocalDateTime createdAt) {
+    public UserEntity(String name, String email, String passwordHash) {
+        this.name = name;
+        this.email = email;
+        this.passwordHash = passwordHash;
+    }
+
+    public UserEntity(Integer id, String name, String email, String passwordHash) {
         this.id = id;
         this.name = name;
         this.email = email;
-        this.password = password;
-        this.currency = currency;
-        this.notificationsEnabled = notificationsEnabled;
-        this.budgetAlertsEnabled = budgetAlertsEnabled;
-        this.createdAt = createdAt != null ? createdAt : LocalDateTime.now();
+        this.passwordHash = passwordHash;
     }
 
-    public String getId() {
+    public UserEntity(Integer id, String name, String email, String passwordHash, String currency, String avatarUrl, boolean notificationsEnabled, boolean budgetAlertsEnabled) {
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.currency = currency != null ? currency : "VND";
+        this.avatarUrl = avatarUrl;
+        this.notificationsEnabled = notificationsEnabled;
+        this.budgetAlertsEnabled = budgetAlertsEnabled;
+    }
+
+    public Integer getId() {
         return id;
     }
 
-    public void setId(String id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 
@@ -64,12 +105,37 @@ public class UserEntity {
         this.email = email;
     }
 
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    // Backwards-compatible alias for authentication services
     public String getPassword() {
-        return password;
+        return passwordHash;
     }
 
     public void setPassword(String password) {
-        this.password = password;
+        this.passwordHash = password;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     public String getCurrency() {
@@ -78,6 +144,14 @@ public class UserEntity {
 
     public void setCurrency(String currency) {
         this.currency = currency;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
     }
 
     public boolean isNotificationsEnabled() {
@@ -95,13 +169,4 @@ public class UserEntity {
     public void setBudgetAlertsEnabled(boolean budgetAlertsEnabled) {
         this.budgetAlertsEnabled = budgetAlertsEnabled;
     }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
 }
-

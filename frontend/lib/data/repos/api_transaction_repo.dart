@@ -1,180 +1,145 @@
-import 'dart:developer' as dev;
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/transaction.dart';
 import '../../domain/repos/transaction_repo.dart';
-import 'mock_transaction_repo.dart';
 
 /// Production-ready API-backed implementation of TransactionRepo.
-/// Connects to the Spring Boot Java Backend with fallback to mock data when backend is unreachable.
+/// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).
 class ApiTransactionRepo implements TransactionRepo {
   final ApiClient _client;
-  final MockTransactionRepo _fallbackRepo;
 
-  ApiTransactionRepo({
-    ApiClient? client,
-    MockTransactionRepo? fallbackRepo,
-  })  : _client = client ?? ApiClient(),
-        _fallbackRepo = fallbackRepo ?? MockTransactionRepo();
+  ApiTransactionRepo({ApiClient? client}) : _client = client ?? ApiClient();
 
   @override
-  Future<List<Transaction>> getTransactions(String userId) async {
-    try {
-      final data = await _client.get(
-        ApiConstants.transactions,
-        queryParams: {'userId': userId},
-      );
-      if (data is List) {
-        return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
-      }
-    } catch (e) {
-      dev.log('API getTransactions failed, falling back to mock: $e');
+  Future<List<Transaction>> getTransactions(int userId) async {
+    final data = await _client.get(
+      ApiConstants.transactions,
+      queryParams: {'userId': userId.toString()},
+    );
+    if (data is List) {
+      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
     }
-    return _fallbackRepo.getTransactions(userId);
+    return [];
   }
 
   @override
-  Future<Transaction?> getTransactionById(String id) async {
-    try {
-      final data = await _client.get('${ApiConstants.transactions}/$id');
-      if (data != null) {
-        return _fromJson(data as Map<String, dynamic>);
-      }
-    } catch (e) {
-      dev.log('API getTransactionById failed, falling back to mock: $e');
+  Future<Transaction?> getTransactionById(int id) async {
+    final data = await _client.get('${ApiConstants.transactions}/$id');
+    if (data != null && data is Map<String, dynamic>) {
+      return _fromJson(data);
     }
-    return _fallbackRepo.getTransactionById(id);
+    return null;
   }
 
   @override
   Future<Transaction> addTransaction(Transaction transaction) async {
-    try {
-      final body = _toJson(transaction);
-      final data = await _client.post(ApiConstants.transactions, body: body);
-      if (data != null) {
-        final created = _fromJson(data as Map<String, dynamic>);
-        // Also keep fallback repository in sync
-        _fallbackRepo.addTransaction(created);
-        return created;
-      }
-    } catch (e) {
-      dev.log('API addTransaction failed, falling back to mock: $e');
+    final body = _toJson(transaction);
+    final data = await _client.post(ApiConstants.transactions, body: body);
+    if (data != null && data is Map<String, dynamic>) {
+      return _fromJson(data);
     }
-    return _fallbackRepo.addTransaction(transaction);
+    throw Exception('Không nhận được phản hồi tạo giao dịch từ server.');
   }
 
   @override
   Future<Transaction> updateTransaction(Transaction transaction) async {
-    try {
-      final body = _toJson(transaction);
-      final data = await _client.put('${ApiConstants.transactions}/${transaction.id}', body: body);
-      if (data != null) {
-        final updated = _fromJson(data as Map<String, dynamic>);
-        _fallbackRepo.updateTransaction(updated);
-        return updated;
-      }
-    } catch (e) {
-      dev.log('API updateTransaction failed, falling back to mock: $e');
+    final body = _toJson(transaction);
+    final data = await _client.put('${ApiConstants.transactions}/${transaction.id}', body: body);
+    if (data != null && data is Map<String, dynamic>) {
+      return _fromJson(data);
     }
-    return _fallbackRepo.updateTransaction(transaction);
+    throw Exception('Không thể cập nhật giao dịch trên server.');
   }
 
   @override
-  Future<void> deleteTransaction(String id) async {
-    try {
-      await _client.delete('${ApiConstants.transactions}/$id');
-      _fallbackRepo.deleteTransaction(id);
-      return;
-    } catch (e) {
-      dev.log('API deleteTransaction failed, falling back to mock: $e');
-    }
-    return _fallbackRepo.deleteTransaction(id);
+  Future<void> deleteTransaction(int id) async {
+    await _client.delete('${ApiConstants.transactions}/$id');
   }
 
   @override
   Future<List<Transaction>> getTransactionsByMonth(
-      String userId, int year, int month) async {
-    try {
-      final data = await _client.get(
-        ApiConstants.transactions,
-        queryParams: {
-          'userId': userId,
-          'year': year.toString(),
-          'month': month.toString(),
-        },
-      );
-      if (data is List) {
-        return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
-      }
-    } catch (e) {
-      dev.log('API getTransactionsByMonth failed, falling back to mock: $e');
+      int userId, int year, int month) async {
+    final data = await _client.get(
+      ApiConstants.transactions,
+      queryParams: {
+        'userId': userId.toString(),
+        'year': year.toString(),
+        'month': month.toString(),
+      },
+    );
+    if (data is List) {
+      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
     }
-    return _fallbackRepo.getTransactionsByMonth(userId, year, month);
+    return [];
   }
 
   @override
   Future<List<Transaction>> getTransactionsByDateRange(
-      String userId, DateTime start, DateTime end) async {
-    try {
-      final all = await getTransactions(userId);
-      return all
-          .where((t) => !t.date.isBefore(start) && !t.date.isAfter(end))
-          .toList();
-    } catch (e) {
-      return _fallbackRepo.getTransactionsByDateRange(userId, start, end);
+      int userId, DateTime start, DateTime end) async {
+    final data = await _client.get(
+      ApiConstants.transactions,
+      queryParams: {
+        'userId': userId.toString(),
+        'startDate': start.toIso8601String(),
+        'endDate': end.toIso8601String(),
+      },
+    );
+    if (data is List) {
+      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
     }
+    return [];
   }
 
   @override
   Future<int> getTotalSpendingForMonth(
-      String userId, int year, int month) async {
-    try {
-      final data = await _client.get(
-        '${ApiConstants.transactions}/summary',
-        queryParams: {
-          'userId': userId,
-          'year': year.toString(),
-          'month': month.toString(),
-        },
-      );
-      if (data != null && data['totalSpending'] != null) {
-        return (data['totalSpending'] as num).toInt();
-      }
-    } catch (e) {
-      dev.log('API getTotalSpendingForMonth failed, falling back to mock: $e');
+      int userId, int year, int month) async {
+    final data = await _client.get(
+      '${ApiConstants.transactions}/summary',
+      queryParams: {
+        'userId': userId.toString(),
+        'year': year.toString(),
+        'month': month.toString(),
+      },
+    );
+    if (data != null && data['totalSpending'] != null) {
+      return (data['totalSpending'] as num).toInt();
     }
-    return _fallbackRepo.getTotalSpendingForMonth(userId, year, month);
+    return 0;
   }
 
   @override
-  Future<Map<String, int>> getSpendingByCategory(
-      String userId, int year, int month) async {
-    try {
-      final data = await _client.get(
-        '${ApiConstants.transactions}/summary',
-        queryParams: {
-          'userId': userId,
-          'year': year.toString(),
-          'month': month.toString(),
-        },
-      );
-      if (data != null && data['categorySpending'] != null) {
-        final rawMap = data['categorySpending'] as Map<String, dynamic>;
-        return rawMap.map((k, v) => MapEntry(k, (v as num).toInt()));
-      }
-    } catch (e) {
-      dev.log('API getSpendingByCategory failed, falling back to mock: $e');
+  Future<Map<int, int>> getSpendingByCategory(
+      int userId, int year, int month) async {
+    final data = await _client.get(
+      '${ApiConstants.transactions}/summary',
+      queryParams: {
+        'userId': userId.toString(),
+        'year': year.toString(),
+        'month': month.toString(),
+      },
+    );
+    if (data != null && data['categorySpending'] != null) {
+      final rawMap = data['categorySpending'] as Map<String, dynamic>;
+      final result = <int, int>{};
+      rawMap.forEach((k, v) {
+        final catId = int.tryParse(k.toString());
+        if (catId != null && v is num) {
+          result[catId] = v.toInt();
+        }
+      });
+      return result;
     }
-    return _fallbackRepo.getSpendingByCategory(userId, year, month);
+    return {};
   }
 
   Transaction _fromJson(Map<String, dynamic> json) {
     return Transaction(
-      id: json['id']?.toString() ?? '',
-      userId: json['userId']?.toString() ?? '',
-      categoryId: json['categoryId']?.toString() ?? 'cat_other',
+      id: (json['id'] as num?)?.toInt(),
+      userId: (json['userId'] as num).toInt(),
+      categoryId: (json['categoryId'] as num).toInt(),
       amount: (json['amount'] as num?)?.toInt() ?? 0,
       date: json['date'] != null ? DateTime.parse(json['date'].toString()) : DateTime.now(),
       title: json['title']?.toString() ?? '',
@@ -190,8 +155,7 @@ class ApiTransactionRepo implements TransactionRepo {
   }
 
   Map<String, dynamic> _toJson(Transaction tx) {
-    return {
-      'id': tx.id,
+    final map = <String, dynamic>{
       'userId': tx.userId,
       'categoryId': tx.categoryId,
       'amount': tx.amount,
@@ -202,6 +166,9 @@ class ApiTransactionRepo implements TransactionRepo {
       'createdAt': tx.createdAt.toIso8601String(),
       'updatedAt': tx.updatedAt?.toIso8601String(),
     };
+    if (tx.id != null) {
+      map['id'] = tx.id;
+    }
+    return map;
   }
 }
-

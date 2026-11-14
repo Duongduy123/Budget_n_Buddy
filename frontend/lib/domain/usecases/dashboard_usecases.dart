@@ -5,7 +5,7 @@ import '../repos/budget_repo.dart';
 class WeeklySpending {
   final DateTime weekStart;
   final int total;
-  final Map<String, int> byCategory;
+  final Map<int, int> byCategory;
 
   const WeeklySpending({
     required this.weekStart,
@@ -18,7 +18,7 @@ class DashboardSummary {
   final int currentMonthTotal;
   final int? budgetLimit;
   final int budgetUsedPercent;
-  final Map<String, int> categoryBreakdown;
+  final Map<int, int> categoryBreakdown;
   final List<Transaction> recentTransactions;
   final List<WeeklySpending> weeklyData;
 
@@ -44,12 +44,12 @@ class GetDashboardSummary {
 
   GetDashboardSummary(this._transactionRepo, this._budgetRepo);
 
-  Future<DashboardSummary> call(String userId, int year, int month) async {
+  Future<DashboardSummary> call(int userId, int year, int month) async {
     final transactions = await _transactionRepo.getTransactionsByMonth(userId, year, month);
     final budget = await _budgetRepo.getBudgetForMonth(userId, year, month);
 
     final totalSpending = transactions.fold<int>(0, (sum, t) => sum + t.amount);
-    final categoryBreakdown = <String, int>{};
+    final categoryBreakdown = <int, int>{};
     for (final tx in transactions) {
       categoryBreakdown[tx.categoryId] =
           (categoryBreakdown[tx.categoryId] ?? 0) + tx.amount;
@@ -93,7 +93,7 @@ class GetDashboardSummary {
           !t.date.isBefore(weekStart) && !t.date.isAfter(effectiveEnd));
 
       final total = weekTxs.fold<int>(0, (sum, t) => sum + t.amount);
-      final byCategory = <String, int>{};
+      final byCategory = <int, int>{};
       for (final tx in weekTxs) {
         byCategory[tx.categoryId] = (byCategory[tx.categoryId] ?? 0) + tx.amount;
       }
@@ -117,7 +117,7 @@ class GetMonthlyTrend {
   GetMonthlyTrend(this._transactionRepo);
 
   /// Returns spending totals for the last [months] months (oldest first).
-  Future<List<Map<String, dynamic>>> call(String userId, {int months = 6}) async {
+  Future<List<Map<String, dynamic>>> call(int userId, {int months = 6}) async {
     final now = DateTime.now();
     final result = <Map<String, dynamic>>[];
 

@@ -1,6 +1,6 @@
 class Budget {
-  final String id;
-  final String userId;
+  final int? id;
+  final int userId;
   final int year;
   final int month;
   final int totalLimit; // VND integer
@@ -9,7 +9,7 @@ class Budget {
   final DateTime? updatedAt;
 
   const Budget({
-    required this.id,
+    this.id,
     required this.userId,
     required this.year,
     required this.month,
@@ -20,8 +20,8 @@ class Budget {
   });
 
   Budget copyWith({
-    String? id,
-    String? userId,
+    int? id,
+    int? userId,
     int? year,
     int? month,
     int? totalLimit,
@@ -45,19 +45,19 @@ class Budget {
 }
 
 class CategoryBudgetLimit {
-  final String budgetId;
-  final String categoryId;
+  final int? budgetId;
+  final int categoryId;
   final int limit; // VND integer
 
   const CategoryBudgetLimit({
-    required this.budgetId,
+    this.budgetId,
     required this.categoryId,
     required this.limit,
   });
 
   CategoryBudgetLimit copyWith({
-    String? budgetId,
-    String? categoryId,
+    int? budgetId,
+    int? categoryId,
     int? limit,
   }) {
     return CategoryBudgetLimit(

@@ -1,7 +1,7 @@
 
 class ParsedExpenseCandidate {
   final String title;
-  final String categoryId;
+  final int? categoryId;
   final int amount;
   final DateTime date;
   final String? note;
@@ -10,7 +10,7 @@ class ParsedExpenseCandidate {
 
   const ParsedExpenseCandidate({
     required this.title,
-    required this.categoryId,
+    this.categoryId,
     required this.amount,
     required this.date,
     this.note,
@@ -20,7 +20,7 @@ class ParsedExpenseCandidate {
 
   ParsedExpenseCandidate copyWith({
     String? title,
-    String? categoryId,
+    int? categoryId,
     int? amount,
     DateTime? date,
     String? note,
@@ -63,14 +63,14 @@ class MockAiParserService implements AiParserService {
     // Simple pattern-matching for Vietnamese expense descriptions
     // Pattern: look for amounts in đồng/k/nghìn patterns
 
-    // Grab / taxi / xe ôm
+    // Grab / taxi / xe ôm (Category 2: Transportation)
     final grabMatch = RegExp(r'grab[^\d]*(\d[\d.,]*)').firstMatch(normalized);
     if (grabMatch != null) {
       final amount = _parseAmount(grabMatch.group(1) ?? '0');
       if (amount > 0) {
         results.add(ParsedExpenseCandidate(
           title: 'Grab',
-          categoryId: 'cat_transport',
+          categoryId: 2,
           amount: amount,
           date: today,
           note: 'Di chuyển bằng Grab',
@@ -78,7 +78,7 @@ class MockAiParserService implements AiParserService {
       }
     }
 
-    // Ăn trưa / ăn sáng / ăn tối / ăn uống
+    // Ăn trưa / ăn sáng / ăn tối / ăn uống (Category 1: Food & Beverage)
     final mealPatterns = [
       RegExp(r'ăn trưa[^\d]*(\d[\d.,]*)'),
       RegExp(r'ăn sáng[^\d]*(\d[\d.,]*)'),
@@ -112,7 +112,7 @@ class MockAiParserService implements AiParserService {
         if (amount > 0) {
           results.add(ParsedExpenseCandidate(
             title: title,
-            categoryId: 'cat_food',
+            categoryId: 1,
             amount: amount,
             date: today,
           ));
@@ -120,35 +120,35 @@ class MockAiParserService implements AiParserService {
       }
     }
 
-    // Cà phê / cafe / coffee
+    // Cà phê / cafe / coffee (Category 1: Food & Beverage)
     final coffeeMatch = RegExp(r'(?:cà phê|cafe|coffee)[^\d]*(\d[\d.,]*)').firstMatch(normalized);
     if (coffeeMatch != null) {
       final amount = _parseAmount(coffeeMatch.group(1) ?? '0');
       if (amount > 0) {
         results.add(ParsedExpenseCandidate(
           title: 'Cà phê',
-          categoryId: 'cat_food',
+          categoryId: 1,
           amount: amount,
           date: today,
         ));
       }
     }
 
-    // Siêu thị / mua sắm / shopping
+    // Siêu thị / mua sắm / shopping (Category 3: Shopping)
     final shoppingMatch = RegExp(r'(?:siêu thị|mua sắm|shopping)[^\d]*(\d[\d.,]*)').firstMatch(normalized);
     if (shoppingMatch != null) {
       final amount = _parseAmount(shoppingMatch.group(1) ?? '0');
       if (amount > 0) {
         results.add(ParsedExpenseCandidate(
           title: 'Mua sắm',
-          categoryId: 'cat_shopping',
+          categoryId: 3,
           amount: amount,
           date: today,
         ));
       }
     }
 
-    // Điện / nước / internet / utilities
+    // Điện / nước / internet / utilities (Category 5: Bills & Utilities)
     final utilityMatch = RegExp(r'(?:tiền điện|tiền nước|internet|điện thoại)[^\d]*(\d[\d.,]*)').firstMatch(normalized);
     if (utilityMatch != null) {
       final amount = _parseAmount(utilityMatch.group(1) ?? '0');
@@ -167,14 +167,14 @@ class MockAiParserService implements AiParserService {
       if (amount > 0) {
         results.add(ParsedExpenseCandidate(
           title: title,
-          categoryId: 'cat_utilities',
+          categoryId: 5,
           amount: amount,
           date: today,
         ));
       }
     }
 
-    // Generic fallback: find any amount with context
+    // Generic fallback: find any amount with context (Category 8: Other)
     if (results.isEmpty) {
       // Try to find a single amount and create uncertain candidate
       final amountMatch = RegExp(r'(\d[\d.,]*)\s*(?:đồng|nghìn|k|triệu)').firstMatch(normalized);
@@ -183,7 +183,7 @@ class MockAiParserService implements AiParserService {
         if (amount > 0) {
           results.add(ParsedExpenseCandidate(
             title: 'Chi tiêu',
-            categoryId: 'cat_other',
+            categoryId: null,
             amount: amount,
             date: today,
             isUncertain: true,

@@ -74,9 +74,38 @@ class _AddTripSheetState extends State<AddTripSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (_endDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng chọn ngày kết thúc chuyến đi'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    if (_endDate!.isBefore(_startDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ngày kết thúc không thể trước ngày bắt đầu'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     final authCtrl = context.read<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
-    final userName = authCtrl.user?.name ?? 'Bạn';
+    final user = authCtrl.user;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng đăng nhập để tạo chuyến đi'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    final userId = user.id;
+    final userName = user.name;
 
     int? budgetLimit;
     final rawBudget = _budgetCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');

@@ -1,4 +1,3 @@
-import 'package:uuid/uuid.dart';
 import '../../core/mock_data.dart';
 import '../../domain/entities/activity_template.dart';
 import '../../domain/repos/template_repo.dart';
@@ -6,7 +5,7 @@ import '../../domain/repos/template_repo.dart';
 /// In-memory mock implementation of TemplateRepo.
 /// Draws from MockData.activityTemplates and allows adding/editing/deleting custom templates.
 class MockTemplateRepo implements TemplateRepo {
-  static const _uuid = Uuid();
+  int _nextId = 20;
   final List<ActivityTemplate> _templates = [];
 
   MockTemplateRepo() {
@@ -21,7 +20,7 @@ class MockTemplateRepo implements TemplateRepo {
   @override
   Future<ActivityTemplate> addTemplate(ActivityTemplate template) async {
     final newTemplate = template.copyWith(
-      id: template.id.isEmpty ? 'tmpl_custom_${_uuid.v4().substring(0, 8)}' : template.id,
+      id: (template.id == null || template.id! <= 0) ? _nextId++ : template.id,
       isCustom: true,
     );
     _templates.add(newTemplate);
@@ -41,7 +40,7 @@ class MockTemplateRepo implements TemplateRepo {
   }
 
   @override
-  Future<void> deleteTemplate(String id) async {
+  Future<void> deleteTemplate(int id) async {
     final idx = _templates.indexWhere((t) => t.id == id);
     if (idx == -1) return;
     if (!_templates[idx].isCustom) {

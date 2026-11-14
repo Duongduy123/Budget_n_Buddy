@@ -3,7 +3,7 @@ import '../repos/budget_repo.dart';
 import '../repos/transaction_repo.dart';
 
 class CategoryBudgetProgress {
-  final String categoryId;
+  final int categoryId;
   final int limit;
   final int spent;
   final int percentUsed;
@@ -44,7 +44,7 @@ class GetBudgetProgress {
 
   GetBudgetProgress(this._budgetRepo, this._transactionRepo);
 
-  Future<BudgetProgress?> call(String userId, int year, int month) async {
+  Future<BudgetProgress?> call(int userId, int year, int month) async {
     final budget = await _budgetRepo.getBudgetForMonth(userId, year, month);
     if (budget == null) return null;
 

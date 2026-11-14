@@ -14,6 +14,7 @@ public class AuthResponse {
                 userEntity.getId(),
                 userEntity.getName(),
                 userEntity.getEmail(),
+                userEntity.getAvatarUrl(),
                 userEntity.getCurrency(),
                 userEntity.isNotificationsEnabled(),
                 userEntity.isBudgetAlertsEnabled()
@@ -37,29 +38,35 @@ public class AuthResponse {
     }
 
     public static class UserDto {
-        private String id;
+        private Integer id;
         private String name;
         private String email;
+        private String avatarUrl;
         private String currency;
         private boolean notificationsEnabled;
         private boolean budgetAlertsEnabled;
 
         public UserDto() {}
 
-        public UserDto(String id, String name, String email, String currency, boolean notificationsEnabled, boolean budgetAlertsEnabled) {
+        public UserDto(Integer id, String name, String email, String avatarUrl, String currency, boolean notificationsEnabled, boolean budgetAlertsEnabled) {
             this.id = id;
             this.name = name;
             this.email = email;
-            this.currency = currency;
+            this.avatarUrl = avatarUrl;
+            this.currency = currency != null ? currency : "VND";
             this.notificationsEnabled = notificationsEnabled;
             this.budgetAlertsEnabled = budgetAlertsEnabled;
         }
 
-        public String getId() {
+        public UserDto(Integer id, String name, String email, String currency, boolean notificationsEnabled, boolean budgetAlertsEnabled) {
+            this(id, name, email, null, currency, notificationsEnabled, budgetAlertsEnabled);
+        }
+
+        public Integer getId() {
             return id;
         }
 
-        public void setId(String id) {
+        public void setId(Integer id) {
             this.id = id;
         }
 
@@ -77,6 +84,14 @@ public class AuthResponse {
 
         public void setEmail(String email) {
             this.email = email;
+        }
+
+        public String getAvatarUrl() {
+            return avatarUrl;
+        }
+
+        public void setAvatarUrl(String avatarUrl) {
+            this.avatarUrl = avatarUrl;
         }
 
         public String getCurrency() {

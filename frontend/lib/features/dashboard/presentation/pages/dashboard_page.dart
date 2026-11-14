@@ -6,9 +6,9 @@ import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/transaction_tile.dart';
-import '../../../../domain/entities/category.dart';
 import '../../../../domain/usecases/dashboard_usecases.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
 import '../controllers/dashboard_controller.dart';
@@ -40,16 +40,31 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void _loadData() {
     final authCtrl = context.read<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
-    context.read<DashboardController>().load(userId);
-    context.read<NotificationController>().load(userId);
+    final user = authCtrl.user;
+    if (user != null) {
+      context.read<DashboardController>().load(user.id);
+      context.read<NotificationController>().load(user.id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final authCtrl = context.watch<AuthController>();
     final user = authCtrl.user;
-    final userId = user?.id ?? 'demo_user_001';
+    if (user == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: const SafeArea(
+          child: Center(
+            child: Text(
+              'Vui lòng đăng nhập để xem tổng quan',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+            ),
+          ),
+        ),
+      );
+    }
+    final userId = user.id;
     final dashCtrl = context.watch<DashboardController>();
 
     return Scaffold(
@@ -75,8 +90,8 @@ class _DashboardPageState extends State<DashboardPage> {
                             radius: 22,
                             backgroundColor: AppColors.primaryLight,
                             child: Text(
-                              (user?.name.isNotEmpty ?? false)
-                                  ? user!.name.substring(0, 1).toUpperCase()
+                              user.name.isNotEmpty
+                                  ? user.name.substring(0, 1).toUpperCase()
                                   : 'A',
                               style: const TextStyle(
                                 fontSize: 18,
@@ -90,7 +105,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Xin chào, ${user?.name ?? 'Nguyễn Văn A'} 👋',
+                                'Xin chào, ${user.name} 👋',
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -572,13 +587,10 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           const SizedBox(height: 14),
           ...sortedEntries.take(5).map((entry) {
-            final cat = Category.findById(entry.key) ??
-                const Category(
-                  id: 'cat_other',
-                  name: 'Khác',
-                  icon: Icons.more_horiz,
-                  color: AppColors.catOther,
-                );
+            final cat = context.watch<CategoryController>().resolve(entry.key);
+            final catName = cat?.name ?? 'Danh mục không khả dụng';
+            final catIcon = cat?.icon ?? Icons.help_outline;
+            final catColor = cat?.color ?? Colors.grey;
             final percent = totalSpent > 0 ? ((entry.value / totalSpent) * 100).round() : 0;
 
             return Padding(
@@ -590,15 +602,15 @@ class _DashboardPageState extends State<DashboardPage> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: cat.color.withValues(alpha: 0.15),
+                          color: catColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Icon(cat.icon, color: cat.color, size: 16),
+                        child: Icon(catIcon, color: catColor, size: 16),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          cat.name,
+                          catName,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -625,7 +637,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       value: (percent / 100.0).clamp(0.0, 1.0),
                       minHeight: 5,
                       backgroundColor: AppColors.divider,
-                      valueColor: AlwaysStoppedAnimation(cat.color),
+                      valueColor: AlwaysStoppedAnimation(catColor),
                     ),
                   ),
                 ],

@@ -4,8 +4,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/transaction_tile.dart';
-import '../../../../domain/entities/category.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../categories/presentation/controllers/category_controller.dart';
 import '../controllers/transaction_controller.dart';
 import '../widgets/add_transaction_sheet.dart';
 import '../widgets/ai_expense_sheet.dart';
@@ -25,8 +25,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authCtrl = context.read<AuthController>();
-      final userId = authCtrl.user?.id ?? 'demo_user_001';
-      context.read<TransactionController>().loadTransactions(userId);
+      final user = authCtrl.user;
+      if (user != null) {
+        context.read<TransactionController>().loadTransactions(user.id);
+      }
     });
   }
 
@@ -40,7 +42,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
   Widget build(BuildContext context) {
     final txCtrl = context.watch<TransactionController>();
     final authCtrl = context.watch<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
+    final user = authCtrl.user;
+    if (user == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text('Lịch sử giao dịch')),
+        body: const Center(
+          child: Text(
+            'Vui lòng đăng nhập để xem lịch sử giao dịch',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          ),
+        ),
+      );
+    }
+    final userId = user.id;
 
     final totalFiltered = txCtrl.transactions.fold<int>(0, (sum, t) => sum + t.amount);
 
@@ -91,51 +106,80 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 const SizedBox(height: 10),
 
                 // Category Filter Chips
-                SizedBox(
-                  height: 36,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: FilterChip(
-                          label: const Text('Tất cả'),
-                          selected: txCtrl.filterCategory.isEmpty,
-                          onSelected: (_) => txCtrl.updateCategoryFilter(''),
-                          selectedColor: AppColors.primary,
-                          labelStyle: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: txCtrl.filterCategory.isEmpty ? Colors.white : AppColors.textPrimary,
-                          ),
-                          backgroundColor: AppColors.background,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                          side: BorderSide.none,
-                        ),
-                      ),
-                      ...Category.defaultCategories.map((cat) {
-                        final isSel = txCtrl.filterCategory == cat.id;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: FilterChip(
-                            label: Text(cat.name),
-                            selected: isSel,
-                            onSelected: (_) => txCtrl.updateCategoryFilter(isSel ? '' : cat.id),
-                            selectedColor: cat.color,
-                            avatar: Icon(cat.icon, size: 14, color: isSel ? Colors.white : cat.color),
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: isSel ? Colors.white : AppColors.textPrimary,
+                Builder(
+                  builder: (context) {
+                    final catCtrl = context.watch<CategoryController>();
+                    final categories = catCtrl.visibleCategories;
+
+                    return SizedBox(
+                      height: 36,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: FilterChip(
+                              label: const Text('Tất cả'),
+                              selected: txCtrl.filterCategory == null,
+                              onSelected: (_) => txCtrl.updateCategoryFilter(null),
+                              selectedColor: AppColors.primary,
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: txCtrl.filterCategory == null ? Colors.white : AppColors.textPrimary,
+                              ),
+                              backgroundColor: AppColors.background,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              side: BorderSide.none,
                             ),
-                            backgroundColor: cat.color.withValues(alpha: 0.1),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                            side: BorderSide.none,
                           ),
-                        );
-                      }),
-                    ],
-                  ),
+                          if (catCtrl.isLoading && !catCtrl.isLoaded)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              ),
+                            )
+                          else if (catCtrl.errorMessage != null && !catCtrl.isLoaded)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: catCtrl.refreshCategories,
+                                  child: const Text('Thử lại', style: TextStyle(fontSize: 12)),
+                                ),
+                              ),
+                            )
+                          else
+                            ...categories.map((cat) {
+                              final isSel = txCtrl.filterCategory == cat.id;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: FilterChip(
+                                  label: Text(cat.name),
+                                  selected: isSel,
+                                  onSelected: (_) => txCtrl.updateCategoryFilter(isSel ? null : cat.id),
+                                  selectedColor: cat.color,
+                                  avatar: Icon(cat.icon, size: 14, color: isSel ? Colors.white : cat.color),
+                                  labelStyle: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: isSel ? Colors.white : AppColors.textPrimary,
+                                  ),
+                                  backgroundColor: cat.color.withValues(alpha: 0.1),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                  side: BorderSide.none,
+                                ),
+                              );
+                            }),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -228,7 +272,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 );
                               },
                               onDismissed: (_) {
-                                txCtrl.deleteTransaction(tx.id);
+                                if (tx.id != null) {
+                                  txCtrl.deleteTransaction(tx.id!);
+                                }
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text('Đã xóa giao dịch "${tx.title}"'),

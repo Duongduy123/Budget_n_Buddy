@@ -7,8 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/transactions")
@@ -22,16 +22,21 @@ public class TransactionController {
 
     @GetMapping
     public ResponseEntity<List<TransactionEntity>> getTransactions(
-            @RequestParam String userId,
+            @RequestParam Integer userId,
             @RequestParam(required = false) Integer year,
-            @RequestParam(required = false) Integer month
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) LocalDateTime startDate,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate
     ) {
+        if (startDate != null && endDate != null) {
+            return ResponseEntity.ok(transactionService.getTransactionsByDateRange(userId, startDate, endDate));
+        }
         List<TransactionEntity> list = transactionService.getTransactions(userId, year, month);
         return ResponseEntity.ok(list);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getTransactionById(@PathVariable String id) {
+    public ResponseEntity<?> getTransactionById(@PathVariable Integer id) {
         return transactionService.getTransactionById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -44,27 +49,23 @@ public class TransactionController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateTransaction(
-            @PathVariable String id,
+    public ResponseEntity<TransactionEntity> updateTransaction(
+            @PathVariable Integer id,
             @RequestBody TransactionEntity transaction
     ) {
-        try {
-            TransactionEntity updated = transactionService.updateTransaction(id, transaction);
-            return ResponseEntity.ok(updated);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
-        }
+        TransactionEntity updated = transactionService.updateTransaction(id, transaction);
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTransaction(@PathVariable String id) {
+    public ResponseEntity<Void> deleteTransaction(@PathVariable Integer id) {
         transactionService.deleteTransaction(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/summary")
     public ResponseEntity<SpendingSummaryDto> getSpendingSummary(
-            @RequestParam String userId,
+            @RequestParam Integer userId,
             @RequestParam int year,
             @RequestParam int month
     ) {
@@ -72,4 +73,3 @@ public class TransactionController {
         return ResponseEntity.ok(summary);
     }
 }
-

@@ -1,38 +1,49 @@
 package com.budgetbuddy.config;
 
-import com.budgetbuddy.entity.BudgetEntity;
-import com.budgetbuddy.entity.CategoryLimitEntity;
-import com.budgetbuddy.entity.TransactionEntity;
-import com.budgetbuddy.entity.UserEntity;
+import com.budgetbuddy.entity.*;
 import com.budgetbuddy.repository.BudgetRepository;
+import com.budgetbuddy.repository.CategoryRepository;
 import com.budgetbuddy.repository.TransactionRepository;
 import com.budgetbuddy.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Component
 @Order(1)
+@Profile("!prod") // Development-only initialization guard
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final BudgetRepository budgetRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
+                           CategoryRepository categoryRepository,
                            TransactionRepository transactionRepository,
-                           BudgetRepository budgetRepository) {
+                           BudgetRepository budgetRepository,
+                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
         this.budgetRepository = budgetRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     public void run(String... args) {
+        if (categoryRepository.count() == 0) {
+            seedCategories();
+        }
         if (userRepository.count() == 0) {
             seedUsers();
         }
@@ -44,27 +55,33 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 
+    private void seedCategories() {
+        List<CategoryEntity> list = List.of(
+                new CategoryEntity("Ăn uống", true),
+                new CategoryEntity("Di chuyển", true),
+                new CategoryEntity("Mua sắm", true),
+                new CategoryEntity("Thực phẩm", true),
+                new CategoryEntity("Giải trí", true),
+                new CategoryEntity("Tiện ích", true),
+                new CategoryEntity("Giáo dục", true),
+                new CategoryEntity("Sức khỏe", true),
+                new CategoryEntity("Nhà ở", true),
+                new CategoryEntity("Khác", true)
+        );
+        categoryRepository.saveAll(list);
+    }
+
     private void seedUsers() {
         UserEntity demoUser = new UserEntity(
-                "demo_user_001",
                 "Nguyễn Văn A",
                 "demo@budgetbuddy.vn",
-                "demo123",
-                "VND",
-                true,
-                true,
-                LocalDateTime.of(2024, 1, 15, 0, 0)
+                passwordEncoder.encode("demo123")
         );
 
         UserEntity testUser = new UserEntity(
-                "test_user_002",
                 "Trần Thị B",
                 "test@budgetbuddy.vn",
-                "test123",
-                "VND",
-                false,
-                true,
-                LocalDateTime.of(2024, 3, 1, 0, 0)
+                passwordEncoder.encode("test123")
         );
 
         userRepository.saveAll(List.of(demoUser, testUser));
@@ -72,46 +89,60 @@ public class DataInitializer implements CommandLineRunner {
 
     private void seedTransactions() {
         LocalDateTime now = LocalDateTime.now();
-        String userId = "demo_user_001";
+        UserEntity demo = userRepository.findByEmail("demo@budgetbuddy.vn").orElse(null);
+        Integer userId = demo != null ? demo.getId() : 1;
+
+        List<CategoryEntity> cats = categoryRepository.findAll();
+        Integer catFood = !cats.isEmpty() ? cats.get(0).getId() : 1;
+        Integer catTransport = cats.size() > 1 ? cats.get(1).getId() : 1;
+        Integer catShopping = cats.size() > 2 ? cats.get(2).getId() : 1;
+        Integer catGroceries = cats.size() > 3 ? cats.get(3).getId() : 1;
+        Integer catEntertainment = cats.size() > 4 ? cats.get(4).getId() : 1;
+        Integer catUtilities = cats.size() > 5 ? cats.get(5).getId() : 1;
 
         List<TransactionEntity> list = List.of(
-                new TransactionEntity("seed_tx_001", userId, "cat_food", 45000, now.minusDays(1), "Grab", null, "Ví MoMo", now.minusDays(1), null),
-                new TransactionEntity("seed_tx_002", userId, "cat_food", 60000, now.minusDays(1), "Ăn trưa văn phòng", null, "Tiền mặt", now.minusDays(1), null),
-                new TransactionEntity("seed_tx_003", userId, "cat_food", 30000, now.minusDays(1), "Cà phê", null, "Tiền mặt", now.minusDays(1), null),
-                new TransactionEntity("seed_tx_004", userId, "cat_transport", 85000, now.minusDays(2), "Xăng xe", null, "Chuyển khoản", now.minusDays(2), null),
-                new TransactionEntity("seed_tx_005", userId, "cat_food", 120000, now.minusDays(2), "Ăn tối gia đình", "Nhà hàng Phở Hà Nội", "Thẻ tín dụng", now.minusDays(2), null),
-                new TransactionEntity("seed_tx_006", userId, "cat_shopping", 350000, now.minusDays(3), "Mua quần áo", "Uniqlo", "Thẻ tín dụng", now.minusDays(3), null),
-                new TransactionEntity("seed_tx_007", userId, "cat_groceries", 280000, now.minusDays(4), "Siêu thị VinMart", null, "Ví MoMo", now.minusDays(4), null),
-                new TransactionEntity("seed_tx_008", userId, "cat_entertainment", 150000, now.minusDays(5), "Xem phim", "CGV", "Ví MoMo", now.minusDays(5), null),
-                new TransactionEntity("seed_tx_009", userId, "cat_utilities", 320000, now.minusDays(6), "Hóa đơn điện", null, "Chuyển khoản", now.minusDays(6), null)
+                new TransactionEntity(userId, catFood, 45000L, now.minusDays(1), "Grab", "MANUAL", null),
+                new TransactionEntity(userId, catFood, 60000L, now.minusDays(1), "Ăn trưa văn phòng", "MANUAL", null),
+                new TransactionEntity(userId, catFood, 30000L, now.minusDays(1), "Cà phê", "MANUAL", null),
+                new TransactionEntity(userId, catTransport, 85000L, now.minusDays(2), "Xăng xe", "MANUAL", null),
+                new TransactionEntity(userId, catFood, 120000L, now.minusDays(2), "Ăn tối gia đình", "MANUAL", null),
+                new TransactionEntity(userId, catShopping, 350000L, now.minusDays(3), "Mua quần áo", "MANUAL", null),
+                new TransactionEntity(userId, catGroceries, 280000L, now.minusDays(4), "Siêu thị VinMart", "MANUAL", null),
+                new TransactionEntity(userId, catEntertainment, 150000L, now.minusDays(5), "Xem phim", "MANUAL", null),
+                new TransactionEntity(userId, catUtilities, 320000L, now.minusDays(6), "Hóa đơn điện", "MANUAL", null)
         );
 
         transactionRepository.saveAll(list);
     }
 
     private void seedBudgets() {
-        LocalDateTime now = LocalDateTime.now();
-        String userId = "demo_user_001";
+        LocalDate nowMonth = LocalDate.now().withDayOfMonth(1);
+        UserEntity demo = userRepository.findByEmail("demo@budgetbuddy.vn").orElse(null);
+        Integer userId = demo != null ? demo.getId() : 1;
 
-        List<CategoryLimitEntity> limits = new ArrayList<>(List.of(
-                new CategoryLimitEntity("cat_food", 3000000),
-                new CategoryLimitEntity("cat_transport", 1000000),
-                new CategoryLimitEntity("cat_shopping", 1500000),
-                new CategoryLimitEntity("cat_utilities", 1000000),
-                new CategoryLimitEntity("cat_groceries", 2000000)
-        ));
+        List<CategoryEntity> cats = categoryRepository.findAll();
+        Integer catFood = !cats.isEmpty() ? cats.get(0).getId() : 1;
+        Integer catTransport = cats.size() > 1 ? cats.get(1).getId() : 1;
+        Integer catShopping = cats.size() > 2 ? cats.get(2).getId() : 1;
+        Integer catUtilities = cats.size() > 5 ? cats.get(5).getId() : 1;
+        Integer catGroceries = cats.size() > 3 ? cats.get(3).getId() : 1;
 
         BudgetEntity currentMonthBudget = new BudgetEntity(
-                "seed_budget_current",
                 userId,
-                now.getYear(),
-                now.getMonthValue(),
-                10000000, // 10,000,000 VND
-                limits,
-                now,
-                null
+                nowMonth,
+                10000000L, // 10,000,000 VND
+                new ArrayList<>()
         );
+        currentMonthBudget = budgetRepository.save(currentMonthBudget);
 
+        List<BudgetCategoryLimitEntity> limits = List.of(
+                new BudgetCategoryLimitEntity(currentMonthBudget.getId(), catFood, 3000000L),
+                new BudgetCategoryLimitEntity(currentMonthBudget.getId(), catTransport, 1000000L),
+                new BudgetCategoryLimitEntity(currentMonthBudget.getId(), catShopping, 1500000L),
+                new BudgetCategoryLimitEntity(currentMonthBudget.getId(), catUtilities, 1000000L),
+                new BudgetCategoryLimitEntity(currentMonthBudget.getId(), catGroceries, 2000000L)
+        );
+        currentMonthBudget.getCategoryLimits().addAll(limits);
         budgetRepository.save(currentMonthBudget);
     }
 }

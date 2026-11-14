@@ -3,80 +3,128 @@ package com.budgetbuddy.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * Transaction JPA entity aligned with PostgreSQL 16 V1 schema (transactions table).
+ *
+ * Persistence Columns:
+ * - id: INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+ * - user_id: INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE
+ * - category_id: INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT
+ * - amount: BIGINT NOT NULL (Constraint: amount > 0)
+ * - date: TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL (Occurred-at time)
+ * - note: TEXT NULL
+ * - input_source: VARCHAR(32) NOT NULL DEFAULT 'MANUAL' (Constraint: MANUAL or AI)
+ * - trip_id: INTEGER NULL REFERENCES trips(id) ON DELETE SET NULL
+ * - created_at: TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL (DB trigger authoritative)
+ * - updated_at: TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL (DB trigger authoritative)
+ *
+ * Transient Compatibility Fields:
+ * - title, paymentMethod: Kept as @Transient in-memory fields so existing frontend
+ *   JSON payloads and DTOs continue to be received and returned without schema error.
+ */
 @Entity
 @Table(name = "transactions")
 public class TransactionEntity {
 
     @Id
-    private String id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
 
-    @Column(nullable = false)
-    private String userId;
+    @Column(name = "user_id", nullable = false)
+    private Integer userId;
 
-    @Column(nullable = false)
-    private String categoryId;
+    @Column(name = "category_id", nullable = false)
+    private Integer categoryId;
 
-    @Column(nullable = false)
-    private long amount;
+    @Column(name = "amount", nullable = false)
+    private Long amount;
 
-    @Column(nullable = false)
+    @Column(name = "date", nullable = false)
     private LocalDateTime date;
 
-    @Column(nullable = false)
-    private String title;
-
+    @Column(name = "note")
     private String note;
 
-    private String paymentMethod;
+    @Column(name = "input_source", nullable = false)
+    private String inputSource = "MANUAL";
 
-    private LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "trip_id")
+    private Integer tripId;
 
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
+
+    // ── Transient compatibility fields (NOT mapped to SQL columns) ───────────
+    @Transient
+    private String title;
+
+    @Transient
+    private String paymentMethod;
 
     public TransactionEntity() {}
 
-    public TransactionEntity(String id, String userId, String categoryId, long amount, LocalDateTime date, String title, String note, String paymentMethod, LocalDateTime createdAt, LocalDateTime updatedAt) {
-        this.id = id;
+    public TransactionEntity(Integer userId, Integer categoryId, Long amount, LocalDateTime date) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId cannot be null");
+        }
+        if (categoryId == null) {
+            throw new IllegalArgumentException("categoryId cannot be null");
+        }
         this.userId = userId;
         this.categoryId = categoryId;
         this.amount = amount;
-        this.date = date;
-        this.title = title;
-        this.note = note;
-        this.paymentMethod = paymentMethod;
-        this.createdAt = createdAt != null ? createdAt : LocalDateTime.now();
-        this.updatedAt = updatedAt;
+        this.date = date != null ? date : java.time.Instant.now().atZone(java.time.ZoneOffset.UTC).toLocalDateTime();
+        this.inputSource = "MANUAL";
     }
 
-    public String getId() {
+    public TransactionEntity(Integer userId, Integer categoryId, Long amount, LocalDateTime date, String note, String inputSource, Integer tripId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("userId cannot be null");
+        }
+        if (categoryId == null) {
+            throw new IllegalArgumentException("categoryId cannot be null");
+        }
+        this.userId = userId;
+        this.categoryId = categoryId;
+        this.amount = amount;
+        this.date = date != null ? date : java.time.Instant.now().atZone(java.time.ZoneOffset.UTC).toLocalDateTime();
+        this.note = note;
+        this.inputSource = inputSource != null ? inputSource : "MANUAL";
+        this.tripId = tripId;
+    }
+
+    public Integer getId() {
         return id;
     }
 
-    public void setId(String id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 
-    public String getUserId() {
+    public Integer getUserId() {
         return userId;
     }
 
-    public void setUserId(String userId) {
+    public void setUserId(Integer userId) {
         this.userId = userId;
     }
 
-    public String getCategoryId() {
+    public Integer getCategoryId() {
         return categoryId;
     }
 
-    public void setCategoryId(String categoryId) {
+    public void setCategoryId(Integer categoryId) {
         this.categoryId = categoryId;
     }
 
-    public long getAmount() {
+    public Long getAmount() {
         return amount;
     }
 
-    public void setAmount(long amount) {
+    public void setAmount(Long amount) {
         this.amount = amount;
     }
 
@@ -88,14 +136,6 @@ public class TransactionEntity {
         this.date = date;
     }
 
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
     public String getNote() {
         return note;
     }
@@ -104,12 +144,20 @@ public class TransactionEntity {
         this.note = note;
     }
 
-    public String getPaymentMethod() {
-        return paymentMethod;
+    public String getInputSource() {
+        return inputSource;
     }
 
-    public void setPaymentMethod(String paymentMethod) {
-        this.paymentMethod = paymentMethod;
+    public void setInputSource(String inputSource) {
+        this.inputSource = inputSource != null ? inputSource : "MANUAL";
+    }
+
+    public Integer getTripId() {
+        return tripId;
+    }
+
+    public void setTripId(Integer tripId) {
+        this.tripId = tripId;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -127,5 +175,20 @@ public class TransactionEntity {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
-}
 
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+}

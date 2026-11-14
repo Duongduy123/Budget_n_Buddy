@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:uuid/uuid.dart';
 import '../../../../domain/entities/transaction.dart';
 import '../../../../domain/usecases/transaction_usecases.dart';
 
@@ -11,8 +10,6 @@ class TransactionController extends ChangeNotifier {
   final UpdateTransaction _updateTransaction;
   final DeleteTransaction _deleteTransaction;
   final SearchAndFilterTransactions _searchFilter;
-
-  static const _uuid = Uuid();
 
   TransactionController(
     this._getTransactions,
@@ -27,7 +24,7 @@ class TransactionController extends ChangeNotifier {
   List<Transaction> _filteredTransactions = [];
   String? _errorMessage;
   String _searchQuery = '';
-  String _filterCategory = '';
+  int? _filterCategory;
   DateTime? _filterStartDate;
   DateTime? _filterEndDate;
   String _sortBy = 'date_desc';
@@ -38,18 +35,18 @@ class TransactionController extends ChangeNotifier {
   List<Transaction> get allTransactions => _allTransactions;
   String? get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;
-  String get filterCategory => _filterCategory;
+  int? get filterCategory => _filterCategory;
   DateTime? get filterStartDate => _filterStartDate;
   DateTime? get filterEndDate => _filterEndDate;
   String get sortBy => _sortBy;
   bool get isSubmitting => _isSubmitting;
   bool get hasActiveFilters =>
       _searchQuery.isNotEmpty ||
-      _filterCategory.isNotEmpty ||
+      _filterCategory != null ||
       _filterStartDate != null ||
       _filterEndDate != null;
 
-  Future<void> loadTransactions(String userId) async {
+  Future<void> loadTransactions(int userId) async {
     _state = TransactionLoadState.loading;
     notifyListeners();
     try {
@@ -64,8 +61,8 @@ class TransactionController extends ChangeNotifier {
   }
 
   Future<bool> addTransaction({
-    required String userId,
-    required String categoryId,
+    required int userId,
+    required int categoryId,
     required int amount,
     required DateTime date,
     required String title,
@@ -77,7 +74,7 @@ class TransactionController extends ChangeNotifier {
     notifyListeners();
     try {
       final tx = Transaction(
-        id: _uuid.v4(),
+        id: null,
         userId: userId,
         categoryId: categoryId,
         amount: amount,
@@ -121,7 +118,7 @@ class TransactionController extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteTransaction(String id) async {
+  Future<bool> deleteTransaction(int id) async {
     try {
       await _deleteTransaction(id);
       _allTransactions.removeWhere((t) => t.id == id);
@@ -141,7 +138,7 @@ class TransactionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateCategoryFilter(String categoryId) {
+  void updateCategoryFilter(int? categoryId) {
     _filterCategory = categoryId;
     _applyFilters();
     notifyListeners();
@@ -162,7 +159,7 @@ class TransactionController extends ChangeNotifier {
 
   void clearFilters() {
     _searchQuery = '';
-    _filterCategory = '';
+    _filterCategory = null;
     _filterStartDate = null;
     _filterEndDate = null;
     _sortBy = 'date_desc';

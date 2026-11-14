@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:uuid/uuid.dart';
 import '../../../../domain/entities/budget.dart';
 import '../../../../domain/repos/budget_repo.dart';
 import '../../../../domain/usecases/budget_usecases.dart';
@@ -9,8 +8,6 @@ enum BudgetLoadState { initial, loading, loaded, error }
 class BudgetController extends ChangeNotifier {
   final BudgetRepo _budgetRepo;
   final GetBudgetProgress _getBudgetProgress;
-
-  static const _uuid = Uuid();
 
   BudgetController(this._budgetRepo, this._getBudgetProgress);
 
@@ -30,8 +27,7 @@ class BudgetController extends ChangeNotifier {
   Budget? get currentBudget => _budgets.firstWhere(
         (b) => b.year == _selectedMonth.year && b.month == _selectedMonth.month,
         orElse: () => Budget(
-          id: '',
-          userId: '',
+          userId: 0,
           year: _selectedMonth.year,
           month: _selectedMonth.month,
           totalLimit: 0,
@@ -40,10 +36,10 @@ class BudgetController extends ChangeNotifier {
       );
 
   bool get hasCurrentBudget => _budgets.any(
-        (b) => b.year == _selectedMonth.year && b.month == _selectedMonth.month && b.id.isNotEmpty,
+        (b) => b.year == _selectedMonth.year && b.month == _selectedMonth.month && b.id != null && b.id! > 0,
       );
 
-  Future<void> load(String userId) async {
+  Future<void> load(int userId) async {
     _state = BudgetLoadState.loading;
     notifyListeners();
     try {
@@ -58,7 +54,7 @@ class BudgetController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> refreshProgress(String userId) async {
+  Future<void> refreshProgress(int userId) async {
     try {
       _currentProgress = await _getBudgetProgress(
           userId, _selectedMonth.year, _selectedMonth.month);
@@ -67,10 +63,10 @@ class BudgetController extends ChangeNotifier {
   }
 
   Future<bool> saveBudget({
-    required String userId,
+    required int userId,
     required int totalLimit,
     required List<CategoryBudgetLimit> categoryLimits,
-    String? existingId,
+    int? existingId,
   }) async {
     if (_isSubmitting) return false;
     if (totalLimit <= 0) {
@@ -82,7 +78,7 @@ class BudgetController extends ChangeNotifier {
     notifyListeners();
     try {
       final budget = Budget(
-        id: existingId ?? _uuid.v4(),
+        id: existingId,
         userId: userId,
         year: _selectedMonth.year,
         month: _selectedMonth.month,
@@ -92,7 +88,7 @@ class BudgetController extends ChangeNotifier {
       );
 
       Budget saved;
-      if (existingId != null && existingId.isNotEmpty) {
+      if (existingId != null && existingId > 0) {
         saved = await _budgetRepo.updateBudget(budget);
         final idx = _budgets.indexWhere((b) => b.id == saved.id);
         if (idx != -1) _budgets[idx] = saved;
@@ -116,7 +112,7 @@ class BudgetController extends ChangeNotifier {
     }
   }
 
-  void selectMonth(DateTime month, String userId) {
+  void selectMonth(DateTime month, int userId) {
     _selectedMonth = month;
     load(userId);
   }

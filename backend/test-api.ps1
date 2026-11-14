@@ -63,7 +63,8 @@ Test-Endpoint "3. Register New User (POST /api/auth/register)" {
 
 # 4. Get Transactions
 $txList = Test-Endpoint "4. Get Transactions (GET /api/transactions)" {
-    $res = Invoke-RestMethod -Uri "$baseUrl/transactions?userId=demo_user_001" -Method Get
+    $demoId = $auth.user.id
+    $res = Invoke-RestMethod -Uri "$baseUrl/transactions?userId=$demoId" -Method Get
     if (-not ($res -is [array])) { throw "Response is not an array" }
     Write-Host "       Found $($res.Count) seeded transactions" -ForegroundColor Gray
     $res
@@ -71,10 +72,11 @@ $txList = Test-Endpoint "4. Get Transactions (GET /api/transactions)" {
 
 # 5. Create Transaction
 $createdTx = Test-Endpoint "5. Create New Transaction (POST /api/transactions)" {
+    $demoId = $auth.user.id
     $nowIso = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss")
     $body = @{
-        userId = "demo_user_001"
-        categoryId = "cat_food"
+        userId = $demoId
+        categoryId = 1
         amount = 55000
         date = $nowIso
         title = "Quick Test Ăn Trưa"
@@ -89,15 +91,17 @@ $createdTx = Test-Endpoint "5. Create New Transaction (POST /api/transactions)" 
 
 # 6. Spending Summary
 Test-Endpoint "6. Get Spending Summary (GET /api/transactions/summary)" {
+    $demoId = $auth.user.id
     $now = Get-Date
-    $res = Invoke-RestMethod -Uri "$baseUrl/transactions/summary?userId=demo_user_001&year=$($now.Year)&month=$($now.Month)" -Method Get
+    $res = Invoke-RestMethod -Uri "$baseUrl/transactions/summary?userId=$demoId&year=$($now.Year)&month=$($now.Month)" -Method Get
     Write-Host "       Total Spending: $($res.totalSpending) VND ($($res.transactionCount) transactions)" -ForegroundColor Gray
 }
 
 # 7. Get Monthly Budget
 Test-Endpoint "7. Get Monthly Budget (GET /api/budgets/month)" {
+    $demoId = $auth.user.id
     $now = Get-Date
-    $res = Invoke-RestMethod -Uri "$baseUrl/budgets/month?userId=demo_user_001&year=$($now.Year)&month=$($now.Month)" -Method Get
+    $res = Invoke-RestMethod -Uri "$baseUrl/budgets/month?userId=$demoId&year=$($now.Year)&month=$($now.Month)" -Method Get
     if (-not $res.totalLimit) { throw "No budget found" }
     Write-Host "       Monthly Budget Limit: $($res.totalLimit) VND across $($res.categoryLimits.Count) categories" -ForegroundColor Gray
 }

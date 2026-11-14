@@ -1,11 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:budget_buddy/app.dart';
+import 'package:budget_buddy/data/repos/mock_auth_repo.dart';
+import 'package:budget_buddy/data/repos/mock_category_repo.dart';
+import 'package:budget_buddy/data/repos/mock_transaction_repo.dart';
+import 'package:budget_buddy/data/repos/mock_budget_repo.dart';
+import 'package:budget_buddy/core/services/ai_parser_service.dart';
 
 void main() {
   testWidgets('App launch, login screen and demo navigation to dashboard smoke test', (WidgetTester tester) async {
-    // 1. Launch the application
-    await tester.pumpWidget(const BudgetBuddyApp());
+    // 1. Launch the application with isolated mock repositories
+    await tester.pumpWidget(BudgetBuddyApp(
+      authRepo: MockAuthRepo(),
+      categoryRepo: MockCategoryRepo(),
+      transactionRepo: MockTransactionRepo(),
+      budgetRepo: MockBudgetRepo(),
+      aiParser: MockAiParserService(),
+    ));
     await tester.pumpAndSettle();
 
     // 2. Verify LoginPage renders
@@ -16,8 +27,8 @@ void main() {
     // 3. Tap "Dùng thử (Demo)" to trigger mock auth flow
     await tester.tap(find.text('Dùng thử (Demo)'));
 
-    // Wait for mock login delay (500ms) and navigation transition
-    await tester.pump(const Duration(milliseconds: 600));
+    // Wait for mock login delay (800ms) and navigation transition
+    await tester.pump(const Duration(milliseconds: 1000));
     await tester.pumpAndSettle();
 
     // 4. Verify that we have navigated to Dashboard / HomeShell
@@ -32,12 +43,18 @@ void main() {
   });
 
   testWidgets('Navigation to Profile and Trips prototype smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const BudgetBuddyApp());
+    await tester.pumpWidget(BudgetBuddyApp(
+      authRepo: MockAuthRepo(),
+      categoryRepo: MockCategoryRepo(),
+      transactionRepo: MockTransactionRepo(),
+      budgetRepo: MockBudgetRepo(),
+      aiParser: MockAiParserService(),
+    ));
     await tester.pumpAndSettle();
 
     // Tap Demo
     await tester.tap(find.text('Dùng thử (Demo)'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1000));
     await tester.pumpAndSettle();
 
     // Tap "Cá nhân" tab

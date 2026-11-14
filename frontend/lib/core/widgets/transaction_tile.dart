@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../domain/entities/transaction.dart';
 import '../../domain/entities/category.dart';
+import '../../features/categories/presentation/controllers/category_controller.dart';
 import '../constants/formatters.dart';
 
 class TransactionTile extends StatelessWidget {
@@ -17,14 +19,16 @@ class TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final category = Category.findById(transaction.categoryId);
-    final cat = category ??
-        const Category(
-          id: 'cat_other',
-          name: 'Khác',
-          icon: Icons.more_horiz,
-          color: Color(0xFF78909C),
-        );
+    Category? cat;
+    try {
+      cat = context.watch<CategoryController>().resolve(transaction.categoryId);
+    } catch (_) {
+      cat = null;
+    }
+
+    final catName = cat?.name ?? 'Danh mục không khả dụng';
+    final catIcon = cat?.icon ?? Icons.help_outline;
+    final catColor = cat?.color ?? Colors.grey;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -32,10 +36,10 @@ class TransactionTile extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: cat.color.withValues(alpha: 0.15),
+          color: catColor.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(cat.icon, color: cat.color, size: 22),
+        child: Icon(catIcon, color: catColor, size: 22),
       ),
       title: Text(
         transaction.title,
@@ -48,7 +52,7 @@ class TransactionTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        '${cat.name} • ${Formatters.formatDate(transaction.date)}',
+        '$catName • ${Formatters.formatDate(transaction.date)}',
         style: const TextStyle(
           fontSize: 12,
           color: Color(0xFF6B7280),

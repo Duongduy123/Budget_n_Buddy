@@ -4,9 +4,9 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/services/ai_parser_service.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../domain/entities/category.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
+import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../controllers/transaction_controller.dart';
 import 'add_transaction_sheet.dart';
@@ -86,13 +86,34 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
 
   Future<void> _saveCandidate(ParsedExpenseCandidate c) async {
     final authCtrl = context.read<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
+    final user = authCtrl.user;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng đăng nhập để lưu chi tiêu'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    final userId = user.id;
+
+    if (c.categoryId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng chọn danh mục cho chi tiêu này trước khi lưu'),
+          backgroundColor: AppColors.warning,
+        ),
+      );
+      _editCandidate(c);
+      return;
+    }
 
     setState(() => _isSaving = true);
     final txCtrl = context.read<TransactionController>();
     final success = await txCtrl.addTransaction(
       userId: userId,
-      categoryId: c.categoryId,
+      categoryId: c.categoryId!,
       amount: c.amount,
       date: c.date,
       title: c.title,
@@ -300,13 +321,10 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
               ),
               const SizedBox(height: 10),
               ..._candidates.map((c) {
-                final cat = Category.findById(c.categoryId) ??
-                    const Category(
-                      id: 'cat_other',
-                      name: 'Khác',
-                      icon: Icons.more_horiz,
-                      color: AppColors.catOther,
-                    );
+                final cat = context.watch<CategoryController>().resolve(c.categoryId);
+                final catName = cat?.name ?? 'Chưa phân loại';
+                final catIcon = cat?.icon ?? Icons.help_outline;
+                final catColor = cat?.color ?? Colors.grey;
 
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -324,10 +342,10 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: cat.color.withValues(alpha: 0.15),
+                              color: catColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(cat.icon, color: cat.color, size: 20),
+                            child: Icon(catIcon, color: catColor, size: 20),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -343,7 +361,7 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                                   ),
                                 ),
                                 Text(
-                                  '${cat.name} • ${Formatters.formatDate(c.date)}',
+                                  '$catName • ${Formatters.formatDate(c.date)}',
                                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                 ),
                               ],

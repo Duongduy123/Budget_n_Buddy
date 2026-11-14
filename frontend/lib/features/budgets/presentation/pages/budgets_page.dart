@@ -7,8 +7,8 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../domain/entities/budget.dart';
-import '../../../../domain/entities/category.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../controllers/budget_controller.dart';
 
@@ -25,8 +25,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authCtrl = context.read<AuthController>();
-      final userId = authCtrl.user?.id ?? 'demo_user_001';
-      context.read<BudgetController>().load(userId);
+      final user = authCtrl.user;
+      if (user != null) {
+        context.read<BudgetController>().load(user.id);
+      }
     });
   }
 
@@ -41,7 +43,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(currentBudget != null && currentBudget.id.isNotEmpty
+        title: Text(currentBudget != null && currentBudget.id != null
             ? 'Chỉnh sửa ngân sách tháng'
             : 'Thiết lập ngân sách tháng'),
         content: Column(
@@ -82,7 +84,20 @@ class _BudgetsPageState extends State<BudgetsPage> {
               if (limit == null || limit <= 0) return;
 
               final authCtrl = context.read<AuthController>();
-              final userId = authCtrl.user?.id ?? 'demo_user_001';
+              final user = authCtrl.user;
+              if (user == null) {
+                if (ctx.mounted) {
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Vui lòng đăng nhập để lưu ngân sách'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+                return;
+              }
+              final userId = user.id;
               final budgetCtrl = context.read<BudgetController>();
 
               final ok = await budgetCtrl.saveBudget(
@@ -116,7 +131,15 @@ class _BudgetsPageState extends State<BudgetsPage> {
   Widget build(BuildContext context) {
     final budgetCtrl = context.watch<BudgetController>();
     final authCtrl = context.watch<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
+    final user = authCtrl.user;
+    if (user == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text('Quản lý ngân sách')),
+        body: const Center(child: Text('Vui lòng đăng nhập để xem ngân sách')),
+      );
+    }
+    final userId = user.id;
     final progress = budgetCtrl.currentProgress;
 
     return Scaffold(
@@ -286,13 +309,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                   ),
                   const SizedBox(height: 12),
                   ...progress.categoryProgress.map((cp) {
-                    final cat = Category.findById(cp.categoryId) ??
-                        const Category(
-                          id: 'cat_other',
-                          name: 'Khác',
-                          icon: Icons.more_horiz,
-                          color: AppColors.catOther,
-                        );
+                    final cat = context.watch<CategoryController>().resolve(cp.categoryId);
+                    final catName = cat?.name ?? 'Danh mục không khả dụng';
+                    final catIcon = cat?.icon ?? Icons.help_outline;
+                    final catColor = cat?.color ?? Colors.grey;
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -306,10 +326,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: cat.color.withValues(alpha: 0.15),
+                                    color: catColor.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Icon(cat.icon, color: cat.color, size: 18),
+                                  child: Icon(catIcon, color: catColor, size: 18),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -317,7 +337,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        cat.name,
+                                        catName,
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,

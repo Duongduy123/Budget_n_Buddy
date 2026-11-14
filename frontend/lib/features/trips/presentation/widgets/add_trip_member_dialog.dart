@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../domain/entities/trip.dart';
 
 class AddTripMemberDialog extends StatefulWidget {
-  final String tripId;
+  final int tripId;
 
   const AddTripMemberDialog({super.key, required this.tripId});
 
-  static Future<TripMember?> show(BuildContext context, String tripId) {
+  static Future<TripMember?> show(BuildContext context, int tripId) {
     return showDialog<TripMember>(
       context: context,
       builder: (_) => AddTripMemberDialog(tripId: tripId),
@@ -23,7 +22,6 @@ class _AddTripMemberDialogState extends State<AddTripMemberDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
-  static const _uuid = Uuid();
 
   @override
   void dispose() {
@@ -36,7 +34,7 @@ class _AddTripMemberDialogState extends State<AddTripMemberDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final member = TripMember(
-      userId: 'mock_user_${_uuid.v4().substring(0, 8)}',
+      userId: DateTime.now().millisecondsSinceEpoch % 1000000 + 100,
       name: _nameCtrl.text.trim(),
       email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
       isOwner: false,

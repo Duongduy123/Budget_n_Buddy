@@ -1,5 +1,5 @@
 class User {
-  final String id;
+  final int id;
   final String name;
   final String email;
   final String? avatarUrl;
@@ -20,7 +20,7 @@ class User {
   });
 
   User copyWith({
-    String? id,
+    int? id,
     String? name,
     String? email,
     String? avatarUrl,

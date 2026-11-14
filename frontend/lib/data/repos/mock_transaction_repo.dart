@@ -1,4 +1,3 @@
-import 'package:uuid/uuid.dart';
 import '../../core/mock_data.dart';
 import '../../domain/entities/transaction.dart';
 import '../../domain/repos/transaction_repo.dart';
@@ -6,17 +5,15 @@ import '../../domain/repos/transaction_repo.dart';
 /// Mock implementation of TransactionRepo.
 /// [MOCK] Data is stored in-memory and reset on app restart.
 class MockTransactionRepo implements TransactionRepo {
-  static const _uuid = Uuid();
-
-  // Mutable in-memory store initialized from seed data
   late final List<Transaction> _transactions;
+  int _nextId = 1000;
 
   MockTransactionRepo() {
     _transactions = List.from(MockData.seedTransactions);
   }
 
   @override
-  Future<List<Transaction>> getTransactions(String userId) async {
+  Future<List<Transaction>> getTransactions(int userId) async {
     return _transactions
         .where((t) => t.userId == userId)
         .toList()
@@ -24,7 +21,7 @@ class MockTransactionRepo implements TransactionRepo {
   }
 
   @override
-  Future<Transaction?> getTransactionById(String id) async {
+  Future<Transaction?> getTransactionById(int id) async {
     try {
       return _transactions.firstWhere((t) => t.id == id);
     } catch (_) {
@@ -34,8 +31,8 @@ class MockTransactionRepo implements TransactionRepo {
 
   @override
   Future<Transaction> addTransaction(Transaction transaction) async {
-    final tx = transaction.id.isEmpty
-        ? transaction.copyWith(id: _uuid.v4(), createdAt: DateTime.now())
+    final tx = (transaction.id == null || transaction.id! <= 0)
+        ? transaction.copyWith(id: _nextId++, createdAt: DateTime.now())
         : transaction;
     _transactions.add(tx);
     return tx;
@@ -51,13 +48,13 @@ class MockTransactionRepo implements TransactionRepo {
   }
 
   @override
-  Future<void> deleteTransaction(String id) async {
+  Future<void> deleteTransaction(int id) async {
     _transactions.removeWhere((t) => t.id == id);
   }
 
   @override
   Future<List<Transaction>> getTransactionsByMonth(
-      String userId, int year, int month) async {
+      int userId, int year, int month) async {
     return _transactions
         .where((t) =>
             t.userId == userId &&
@@ -69,7 +66,7 @@ class MockTransactionRepo implements TransactionRepo {
 
   @override
   Future<List<Transaction>> getTransactionsByDateRange(
-      String userId, DateTime start, DateTime end) async {
+      int userId, DateTime start, DateTime end) async {
     return _transactions
         .where((t) =>
             t.userId == userId &&
@@ -81,7 +78,7 @@ class MockTransactionRepo implements TransactionRepo {
 
   @override
   Future<int> getTotalSpendingForMonth(
-      String userId, int year, int month) async {
+      int userId, int year, int month) async {
     return _transactions
         .where((t) =>
             t.userId == userId &&
@@ -91,9 +88,9 @@ class MockTransactionRepo implements TransactionRepo {
   }
 
   @override
-  Future<Map<String, int>> getSpendingByCategory(
-      String userId, int year, int month) async {
-    final result = <String, int>{};
+  Future<Map<int, int>> getSpendingByCategory(
+      int userId, int year, int month) async {
+    final result = <int, int>{};
     for (final tx in _transactions.where((t) =>
         t.userId == userId &&
         t.date.year == year &&

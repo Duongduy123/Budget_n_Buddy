@@ -5,11 +5,11 @@ import java.util.Map;
 public class SpendingSummaryDto {
     private long totalSpending;
     private int transactionCount;
-    private Map<String, Long> categorySpending;
+    private Map<Integer, Long> categorySpending;
 
     public SpendingSummaryDto() {}
 
-    public SpendingSummaryDto(long totalSpending, int transactionCount, Map<String, Long> categorySpending) {
+    public SpendingSummaryDto(long totalSpending, int transactionCount, Map<Integer, Long> categorySpending) {
         this.totalSpending = totalSpending;
         this.transactionCount = transactionCount;
         this.categorySpending = categorySpending;
@@ -31,11 +31,11 @@ public class SpendingSummaryDto {
         this.transactionCount = transactionCount;
     }
 
-    public Map<String, Long> getCategorySpending() {
+    public Map<Integer, Long> getCategorySpending() {
         return categorySpending;
     }
 
-    public void setCategorySpending(Map<String, Long> categorySpending) {
+    public void setCategorySpending(Map<Integer, Long> categorySpending) {
         this.categorySpending = categorySpending;
     }
 }

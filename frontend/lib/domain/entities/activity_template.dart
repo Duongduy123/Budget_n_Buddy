@@ -1,14 +1,14 @@
 class ActivityTemplate {
-  final String id;
+  final int? id;
   final String name;
-  final String categoryId;
+  final int categoryId;
   final int? suggestedAmount; // VND integer, optional
   final String? description;
   final String emoji;
   final bool isCustom;
 
   const ActivityTemplate({
-    required this.id,
+    this.id,
     required this.name,
     required this.categoryId,
     this.suggestedAmount,
@@ -18,9 +18,9 @@ class ActivityTemplate {
   });
 
   ActivityTemplate copyWith({
-    String? id,
+    int? id,
     String? name,
-    String? categoryId,
+    int? categoryId,
     int? suggestedAmount,
     String? description,
     String? emoji,

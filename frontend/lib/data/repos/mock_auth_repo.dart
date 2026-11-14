@@ -1,4 +1,3 @@
-import 'package:uuid/uuid.dart';
 import '../../core/mock_data.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repos/auth_repo.dart';
@@ -6,7 +5,7 @@ import '../../domain/repos/auth_repo.dart';
 /// Mock implementation of AuthRepo.
 /// [MOCK] No real authentication. Not for production use.
 class MockAuthRepo implements AuthRepo {
-  static const _uuid = Uuid();
+  int _nextUserId = 100;
 
   // In-memory registered users (extends seed data with runtime registrations)
   final Map<String, Map<String, dynamic>> _users = {
@@ -36,7 +35,7 @@ class MockAuthRepo implements AuthRepo {
     final emailLower = email.toLowerCase();
     if (_users.containsKey(emailLower)) return null; // Email already taken
     final user = User(
-      id: _uuid.v4(),
+      id: _nextUserId++,
       name: name,
       email: email,
       createdAt: DateTime.now(),
@@ -54,7 +53,7 @@ class MockAuthRepo implements AuthRepo {
   }
 
   @override
-  Future<void> logout() async {
+  Future<void> logout({String? deviceToken}) async {
     _currentUser = null;
   }
 

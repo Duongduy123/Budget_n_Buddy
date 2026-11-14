@@ -10,17 +10,30 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
-public interface TransactionRepository extends JpaRepository<TransactionEntity, String> {
+public interface TransactionRepository extends JpaRepository<TransactionEntity, Integer> {
 
-    List<TransactionEntity> findByUserIdOrderByDateDesc(String userId);
+    List<TransactionEntity> findByUserIdOrderByDateDesc(Integer userId);
 
-    List<TransactionEntity> findByUserIdAndDateBetweenOrderByDateDesc(String userId, LocalDateTime start, LocalDateTime end);
-
-    @Query("SELECT t FROM TransactionEntity t WHERE t.userId = :userId AND YEAR(t.date) = :year AND MONTH(t.date) = :month ORDER BY t.date DESC")
-    List<TransactionEntity> findByUserIdAndYearAndMonth(
-            @Param("userId") String userId,
-            @Param("year") int year,
-            @Param("month") int month
+    @Query("SELECT t FROM TransactionEntity t WHERE t.userId = :userId AND t.date >= :startDate AND t.date < :endDate ORDER BY t.date DESC")
+    List<TransactionEntity> findByUserIdAndDateRange(
+            @Param("userId") Integer userId,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
     );
-}
 
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.userId = :userId AND t.date >= :startDate AND t.date < :endDate")
+    Long sumAmountByUserIdAndDateRange(
+            @Param("userId") Integer userId,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
+    );
+
+    @Query("SELECT t.categoryId, COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.userId = :userId AND t.date >= :startDate AND t.date < :endDate GROUP BY t.categoryId")
+    List<Object[]> sumAmountByCategoryAndDateRange(
+            @Param("userId") Integer userId,
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
+    );
+
+    void deleteByUserId(Integer userId);
+}

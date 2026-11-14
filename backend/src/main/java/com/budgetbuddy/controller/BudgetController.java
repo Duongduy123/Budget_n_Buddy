@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/budgets")
@@ -20,13 +19,13 @@ public class BudgetController {
     }
 
     @GetMapping
-    public ResponseEntity<List<BudgetEntity>> getBudgets(@RequestParam String userId) {
+    public ResponseEntity<List<BudgetEntity>> getBudgets(@RequestParam Integer userId) {
         return ResponseEntity.ok(budgetService.getBudgetsByUser(userId));
     }
 
     @GetMapping("/month")
     public ResponseEntity<?> getBudgetForMonth(
-            @RequestParam String userId,
+            @RequestParam Integer userId,
             @RequestParam int year,
             @RequestParam int month
     ) {
@@ -42,20 +41,16 @@ public class BudgetController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateBudget(
-            @PathVariable String id,
+    public ResponseEntity<BudgetEntity> updateBudget(
+            @PathVariable Integer id,
             @RequestBody BudgetEntity budget
     ) {
-        try {
-            BudgetEntity updated = budgetService.updateBudget(id, budget);
-            return ResponseEntity.ok(updated);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
-        }
+        BudgetEntity updated = budgetService.updateBudget(id, budget);
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBudget(@PathVariable String id) {
+    public ResponseEntity<Void> deleteBudget(@PathVariable Integer id) {
         budgetService.deleteBudget(id);
         return ResponseEntity.noContent().build();
     }

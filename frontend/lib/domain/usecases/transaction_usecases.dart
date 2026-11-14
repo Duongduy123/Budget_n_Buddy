@@ -16,13 +16,13 @@ class UpdateTransaction {
 class DeleteTransaction {
   final TransactionRepo _repo;
   DeleteTransaction(this._repo);
-  Future<void> call(String id) => _repo.deleteTransaction(id);
+  Future<void> call(int id) => _repo.deleteTransaction(id);
 }
 
 class GetTransactions {
   final TransactionRepo _repo;
   GetTransactions(this._repo);
-  Future<List<Transaction>> call(String userId) => _repo.getTransactions(userId);
+  Future<List<Transaction>> call(int userId) => _repo.getTransactions(userId);
 }
 
 class SearchAndFilterTransactions {
@@ -30,7 +30,7 @@ class SearchAndFilterTransactions {
   List<Transaction> call({
     required List<Transaction> transactions,
     String? query,
-    String? categoryId,
+    int? categoryId,
     DateTime? startDate,
     DateTime? endDate,
     String sortBy = 'date_desc',
@@ -40,7 +40,7 @@ class SearchAndFilterTransactions {
           t.title.toLowerCase().contains(query.toLowerCase()) ||
           (t.note?.toLowerCase().contains(query.toLowerCase()) ?? false);
       final matchesCategory =
-          categoryId == null || categoryId.isEmpty || t.categoryId == categoryId;
+          categoryId == null || t.categoryId == categoryId;
       final matchesStart = startDate == null || !t.date.isBefore(startDate);
       final matchesEnd = endDate == null || !t.date.isAfter(endDate);
       return matchesQuery && matchesCategory && matchesStart && matchesEnd;

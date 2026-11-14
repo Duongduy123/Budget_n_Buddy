@@ -4,8 +4,29 @@ import '../constants/api_constants.dart';
 
 class ApiClient {
   final http.Client _client;
+  String? _authToken;
 
   ApiClient({http.Client? client}) : _client = client ?? http.Client();
+
+  /// Set or clear the active session bearer token
+  void setAuthToken(String? token) {
+    _authToken = token;
+  }
+
+  String? get authToken => _authToken;
+
+  Map<String, String> _buildHeaders([Map<String, String>? extra]) {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+    };
+    if (_authToken != null && _authToken!.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $_authToken';
+    }
+    if (extra != null) {
+      headers.addAll(extra);
+    }
+    return headers;
+  }
 
   /// Check if the backend is reachable
   Future<bool> isBackendAvailable() async {
@@ -27,7 +48,7 @@ class ApiClient {
 
     final response = await _client.get(
       uri,
-      headers: {'Accept': 'application/json'},
+      headers: _buildHeaders(),
     ).timeout(ApiConstants.timeout);
 
     return _handleResponse(response);
@@ -38,10 +59,7 @@ class ApiClient {
     final uri = Uri.parse(url);
     final response = await _client.post(
       uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
+      headers: _buildHeaders({'Content-Type': 'application/json'}),
       body: body != null ? jsonEncode(body) : null,
     ).timeout(ApiConstants.timeout);
 
@@ -53,10 +71,19 @@ class ApiClient {
     final uri = Uri.parse(url);
     final response = await _client.put(
       uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
+      headers: _buildHeaders({'Content-Type': 'application/json'}),
+      body: body != null ? jsonEncode(body) : null,
+    ).timeout(ApiConstants.timeout);
+
+    return _handleResponse(response);
+  }
+
+  /// PATCH request
+  Future<dynamic> patch(String url, {Map<String, dynamic>? body}) async {
+    final uri = Uri.parse(url);
+    final response = await _client.patch(
+      uri,
+      headers: _buildHeaders({'Content-Type': 'application/json'}),
       body: body != null ? jsonEncode(body) : null,
     ).timeout(ApiConstants.timeout);
 
@@ -68,7 +95,7 @@ class ApiClient {
     final uri = Uri.parse(url);
     final response = await _client.delete(
       uri,
-      headers: {'Accept': 'application/json'},
+      headers: _buildHeaders(),
     ).timeout(ApiConstants.timeout);
 
     return _handleResponse(response);

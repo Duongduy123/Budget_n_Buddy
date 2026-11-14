@@ -1,7 +1,7 @@
 class Transaction {
-  final String id;
-  final String userId;
-  final String categoryId;
+  final int? id;
+  final int userId;
+  final int categoryId;
   final int amount; // VND integer
   final DateTime date;
   final String title;
@@ -11,7 +11,7 @@ class Transaction {
   final DateTime? updatedAt;
 
   const Transaction({
-    required this.id,
+    this.id,
     required this.userId,
     required this.categoryId,
     required this.amount,
@@ -24,9 +24,9 @@ class Transaction {
   });
 
   Transaction copyWith({
-    String? id,
-    String? userId,
-    String? categoryId,
+    int? id,
+    int? userId,
+    int? categoryId,
     int? amount,
     DateTime? date,
     String? title,

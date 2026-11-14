@@ -5,13 +5,13 @@ import java.time.LocalDateTime;
 public class ParsedExpenseDto {
     private String title;
     private long amount;
-    private String categoryId;
+    private Integer categoryId;
     private LocalDateTime date;
     private String rawSnippet;
 
     public ParsedExpenseDto() {}
 
-    public ParsedExpenseDto(String title, long amount, String categoryId, LocalDateTime date, String rawSnippet) {
+    public ParsedExpenseDto(String title, long amount, Integer categoryId, LocalDateTime date, String rawSnippet) {
         this.title = title;
         this.amount = amount;
         this.categoryId = categoryId;
@@ -35,11 +35,11 @@ public class ParsedExpenseDto {
         this.amount = amount;
     }
 
-    public String getCategoryId() {
+    public Integer getCategoryId() {
         return categoryId;
     }
 
-    public void setCategoryId(String categoryId) {
+    public void setCategoryId(Integer categoryId) {
         this.categoryId = categoryId;
     }
 

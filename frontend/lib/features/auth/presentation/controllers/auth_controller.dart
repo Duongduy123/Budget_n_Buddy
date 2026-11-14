@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../core/services/push_notification_service.dart';
 import '../../../../domain/entities/user.dart';
 import '../../../../domain/repos/auth_repo.dart';
 
@@ -6,8 +7,14 @@ enum AuthState { initial, loading, authenticated, unauthenticated, error }
 
 class AuthController extends ChangeNotifier {
   final AuthRepo _authRepo;
+  final Future<dynamic> Function()? onPreLogout;
+  final String? Function()? deviceTokenProvider;
 
-  AuthController(this._authRepo);
+  AuthController(
+    this._authRepo, {
+    this.onPreLogout,
+    this.deviceTokenProvider,
+  });
 
   AuthState _state = AuthState.initial;
   User? _user;
@@ -70,8 +77,40 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> logout() async {
-    await _authRepo.logout();
+  Future<void> logout({String? deviceToken}) async {
+    // 1. Initial token check (from parameter or provider)
+    String? tokenToRevoke = deviceToken ?? deviceTokenProvider?.call();
+
+    // 2. Execute pre-logout hook (e.g. unregisterCurrentDevice with bounded timeout)
+    if (onPreLogout != null) {
+      try {
+        final preLogoutResult = await Future.any<dynamic>([
+          onPreLogout!(),
+          Future<dynamic>.delayed(const Duration(seconds: 3), () {
+            debugPrint('[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.');
+            return null;
+          }),
+        ]);
+
+        // If initial token was null, adopt the token resolved during unregisterCurrentDevice
+        if (tokenToRevoke == null || tokenToRevoke.isEmpty) {
+          if (preLogoutResult is UnregisterDeviceResult) {
+            tokenToRevoke = preLogoutResult.token;
+          } else if (preLogoutResult is String) {
+            tokenToRevoke = preLogoutResult;
+          }
+        }
+      } catch (e) {
+        debugPrint('[Auth] onPreLogout hook failed: $e. Proceeding with logout.');
+      }
+    }
+
+    // 3. Fallback: if tokenToRevoke is still null, query deviceTokenProvider once more
+    // to capture any token resolved and cached during pre-logout
+    tokenToRevoke ??= deviceTokenProvider?.call();
+
+    // 4. Perform authenticated backend logout carrying the resolved device token
+    await _authRepo.logout(deviceToken: tokenToRevoke);
     _user = null;
     _setState(AuthState.unauthenticated);
   }

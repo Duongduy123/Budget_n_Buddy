@@ -34,7 +34,7 @@ class TemplateController extends ChangeNotifier {
 
   Future<bool> addCustomTemplate({
     required String name,
-    required String categoryId,
+    required int categoryId,
     int? suggestedAmount,
     String? description,
     String emoji = '📝',
@@ -54,7 +54,7 @@ class TemplateController extends ChangeNotifier {
     notifyListeners();
     try {
       final template = ActivityTemplate(
-        id: '',
+        id: null,
         name: name.trim(),
         categoryId: categoryId,
         suggestedAmount: suggestedAmount,
@@ -113,7 +113,7 @@ class TemplateController extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteCustomTemplate(String id) async {
+  Future<bool> deleteCustomTemplate(int id) async {
     try {
       await _repo.deleteTemplate(id);
       _templates = _templates.where((t) => t.id != id).toList();

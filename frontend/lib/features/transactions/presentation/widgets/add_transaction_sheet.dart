@@ -5,16 +5,16 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/category_chip.dart';
-import '../../../../domain/entities/category.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
+import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../controllers/transaction_controller.dart';
 
 class AddTransactionSheet extends StatefulWidget {
   final String? initialTitle;
   final int? initialAmount;
-  final String? initialCategoryId;
+  final int? initialCategoryId;
   final String? initialNote;
   final DateTime? initialDate;
 
@@ -30,7 +30,7 @@ class AddTransactionSheet extends StatefulWidget {
   static Future<bool?> show(BuildContext context, {
     String? initialTitle,
     int? initialAmount,
-    String? initialCategoryId,
+    int? initialCategoryId,
     String? initialNote,
     DateTime? initialDate,
   }) {
@@ -57,7 +57,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   late final TextEditingController _titleCtrl;
   late final TextEditingController _amountCtrl;
   late final TextEditingController _noteCtrl;
-  late String _selectedCategory;
+  int? _selectedCategory;
   late DateTime _selectedDate;
   bool _isSaving = false;
 
@@ -71,7 +71,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
           : '',
     );
     _noteCtrl = TextEditingController(text: widget.initialNote ?? '');
-    _selectedCategory = widget.initialCategoryId ?? 'cat_food';
+    _selectedCategory = widget.initialCategoryId;
     _selectedDate = widget.initialDate ?? DateTime.now();
   }
 
@@ -124,14 +124,36 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     }
 
     final authCtrl = context.read<AuthController>();
-    final userId = authCtrl.user?.id ?? 'demo_user_001';
+    final user = authCtrl.user;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng đăng nhập để thêm giao dịch'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
+    final catCtrl = context.read<CategoryController>();
+    final validCategory = catCtrl.findById(_selectedCategory ?? 0);
+    if (_selectedCategory == null || validCategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng chọn danh mục chi tiêu hợp lệ'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    final userId = user.id;
 
     setState(() => _isSaving = true);
 
     final txCtrl = context.read<TransactionController>();
     final success = await txCtrl.addTransaction(
       userId: userId,
-      categoryId: _selectedCategory,
+      categoryId: _selectedCategory!,
       amount: rawAmount,
       date: _selectedDate,
       title: _titleCtrl.text.trim(),
@@ -274,21 +296,73 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: Category.defaultCategories.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final cat = Category.defaultCategories[index];
-                    return CategoryChip(
-                      category: cat,
-                      isSelected: _selectedCategory == cat.id,
-                      onTap: () => setState(() => _selectedCategory = cat.id),
+              Builder(
+                builder: (context) {
+                  final catCtrl = context.watch<CategoryController>();
+
+                  if (catCtrl.isLoading && !catCtrl.isLoaded) {
+                    return const SizedBox(
+                      height: 40,
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
                     );
-                  },
-                ),
+                  }
+
+                  if (catCtrl.errorMessage != null && !catCtrl.isLoaded) {
+                    return SizedBox(
+                      height: 40,
+                      child: Row(
+                        children: [
+                          const Text(
+                            'Không tải được danh mục',
+                            style: TextStyle(fontSize: 12, color: AppColors.error),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: catCtrl.refreshCategories,
+                            child: const Text('Thử lại', style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  final categories = catCtrl.visibleCategories;
+                  if (categories.isEmpty) {
+                    return const SizedBox(
+                      height: 40,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Chưa có danh mục khả dụng',
+                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return SizedBox(
+                    height: 40,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: categories.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final cat = categories[index];
+                        return CategoryChip(
+                          category: cat,
+                          isSelected: _selectedCategory == cat.id,
+                          onTap: () => setState(() => _selectedCategory = cat.id),
+                        );
+                      },
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 16),
 
