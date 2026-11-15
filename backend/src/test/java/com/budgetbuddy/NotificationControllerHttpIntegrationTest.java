@@ -59,6 +59,7 @@ public class NotificationControllerHttpIntegrationTest {
 
     private UserRepository userRepository;
     private BudgetRepository budgetRepository;
+    private GroupBudgetRepository groupBudgetRepository;
     private BudgetAlertStateRepository budgetAlertStateRepository;
     private NotificationRepository notificationRepository;
 
@@ -112,6 +113,7 @@ public class NotificationControllerHttpIntegrationTest {
 
         userRepository = repoFactory.getRepository(UserRepository.class);
         budgetRepository = repoFactory.getRepository(BudgetRepository.class);
+        groupBudgetRepository = repoFactory.getRepository(GroupBudgetRepository.class);
         budgetAlertStateRepository = repoFactory.getRepository(BudgetAlertStateRepository.class);
         notificationRepository = repoFactory.getRepository(NotificationRepository.class);
 
@@ -145,8 +147,13 @@ public class NotificationControllerHttpIntegrationTest {
         em.getTransaction().begin();
         em.createNativeQuery("DELETE FROM notifications").executeUpdate();
         em.createNativeQuery("DELETE FROM budget_alert_states").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_alert_evaluation_jobs").executeUpdate();
         em.createNativeQuery("DELETE FROM alert_evaluation_jobs").executeUpdate();
         em.createNativeQuery("DELETE FROM transactions").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_budget_category_limits").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_budget_members").executeUpdate();
+        em.createNativeQuery("DELETE FROM trips").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_budgets").executeUpdate();
         em.createNativeQuery("DELETE FROM budget_category_limits").executeUpdate();
         em.createNativeQuery("DELETE FROM budgets").executeUpdate();
         em.createNativeQuery("DELETE FROM categories").executeUpdate();
@@ -619,6 +626,55 @@ public class NotificationControllerHttpIntegrationTest {
         em.clear();
         NotificationEntity inDb = notificationRepository.findById(notif.getId()).orElseThrow();
         assertEquals(res1.getReadAt(), inDb.getReadAt(), "Database readAt must match the first written timestamp");
+    }
+
+    @Test
+    @DisplayName("HTTP 15: Group budget notification correctly exposes groupBudgetId, amounts, and mapped type")
+    void test15_GroupBudgetNotification_ExposesGroupBudgetIdAndAmounts() throws Exception {
+        UserEntity user = registerUser("GroupNotifUser", "groupnotif@example.com");
+        String token = createSessionToken(user);
+
+        em.getTransaction().begin();
+        GroupBudgetEntity groupBudget = groupBudgetRepository.save(new GroupBudgetEntity(user.getId(), 10_000_000L));
+        BudgetAlertStateEntity state = new BudgetAlertStateEntity(
+                user.getId(),
+                "GROUP",
+                "group:" + groupBudget.getId(),
+                null,
+                groupBudget.getId(),
+                null,
+                "OVERRUN"
+        );
+        state.setIsBreached(true);
+        state.setBreachEpisode(1);
+        state = budgetAlertStateRepository.save(state);
+
+        NotificationEntity notif = new NotificationEntity(
+                user.getId(),
+                state.getId(),
+                1,
+                "GROUP_OVERRUN",
+                "Cảnh báo vượt tổng ngân sách Chuyến đi",
+                "Chi tiêu nhóm đã đạt 12.000.000 VND, vượt hạn mức 10.000.000 VND."
+        );
+        notif.setGroupBudgetId(groupBudget.getId());
+        notif.setObservedAmount(12_000_000L);
+        notif.setThresholdAmount(10_000_000L);
+        notif.setStatus("PENDING");
+        notif.setChannel("PUSH");
+        notif = notificationRepository.save(notif);
+        em.getTransaction().commit();
+
+        mockMvc.perform(get("/api/notifications")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].notificationType", is("GROUP_OVERRUN")))
+                .andExpect(jsonPath("$[0].type", is("budgetAlert")))
+                .andExpect(jsonPath("$[0].groupBudgetId", is(groupBudget.getId())))
+                .andExpect(jsonPath("$[0].observedAmount", is(12_000_000)))
+                .andExpect(jsonPath("$[0].thresholdAmount", is(10_000_000)))
+                .andExpect(jsonPath("$[0].title", is("Cảnh báo vượt tổng ngân sách Chuyến đi")));
     }
 }
 

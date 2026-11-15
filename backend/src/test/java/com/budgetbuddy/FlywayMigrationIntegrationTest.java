@@ -121,16 +121,16 @@ public class FlywayMigrationIntegrationTest {
         // 1. Clean isolated test schema
         flyway.clean();
 
-        // 2. Migrate V1 and V2
+        // 2. Migrate V1, V2, and V3
         MigrateResult result = flyway.migrate();
         assertTrue(result.success, "Migration must be successful on test database");
-        assertEquals(2, result.migrationsExecuted, "Expected 2 migrations executed (V1, V2)");
-        assertEquals("2", result.targetSchemaVersion, "Target schema version must be 2");
+        assertEquals(3, result.migrationsExecuted, "Expected 3 migrations executed (V1, V2, V3)");
+        assertEquals("3", result.targetSchemaVersion, "Target schema version must be 3");
 
         // 3. Validate
         assertDoesNotThrow(flyway::validate, "Flyway validate must pass without checksum or schema mismatches");
 
-        // 4. Verify V2 schema structure via JDBC metadata
+        // 4. Verify V2 and V3 schema structure via JDBC metadata
         try (Connection conn = DriverManager.getConnection(SAFE_TEST_DB_URL, USER, PASS)) {
             DatabaseMetaData metaData = conn.getMetaData();
             try (ResultSet rs = metaData.getColumns(null, null, "push_subscriptions", null)) {
@@ -143,8 +143,22 @@ public class FlywayMigrationIntegrationTest {
                 assertFalse(columnNames.contains("p256dh"), "V2 push_subscriptions must NOT contain 'p256dh'");
                 assertFalse(columnNames.contains("auth_key"), "V2 push_subscriptions must NOT contain 'auth_key'");
             }
+
+            try (ResultSet rs = metaData.getColumns(null, null, "group_alert_evaluation_jobs", null)) {
+                List<String> columnNames = new ArrayList<>();
+                while (rs.next()) {
+                    columnNames.add(rs.getString("COLUMN_NAME").toLowerCase());
+                }
+                assertTrue(columnNames.contains("id"), "V3 group_alert_evaluation_jobs must contain 'id'");
+                assertTrue(columnNames.contains("group_budget_id"), "V3 group_alert_evaluation_jobs must contain 'group_budget_id'");
+                assertTrue(columnNames.contains("requested_version"), "V3 group_alert_evaluation_jobs must contain 'requested_version'");
+                assertTrue(columnNames.contains("processed_version"), "V3 group_alert_evaluation_jobs must contain 'processed_version'");
+                assertTrue(columnNames.contains("status"), "V3 group_alert_evaluation_jobs must contain 'status'");
+                assertTrue(columnNames.contains("available_at"), "V3 group_alert_evaluation_jobs must contain 'available_at'");
+                assertTrue(columnNames.contains("locked_until"), "V3 group_alert_evaluation_jobs must contain 'locked_until'");
+            }
         } catch (SQLException e) {
-            fail("Failed to verify V2 schema metadata: " + e.getMessage());
+            fail("Failed to verify schema metadata: " + e.getMessage());
         }
 
         // 5. Repeat / Idempotence check

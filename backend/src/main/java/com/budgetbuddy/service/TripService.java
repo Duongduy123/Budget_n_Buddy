@@ -21,6 +21,7 @@ public class TripService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
+    private final GroupAlertEvaluationJobEnqueueService groupJobEnqueueService;
 
     public TripService(
             TripRepository tripRepository,
@@ -31,6 +32,22 @@ public class TripService {
             CategoryRepository categoryRepository,
             TransactionRepository transactionRepository
     ) {
+        this(tripRepository, groupBudgetRepository, groupBudgetMemberRepository,
+                groupBudgetCategoryLimitRepository, userRepository, categoryRepository,
+                transactionRepository, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public TripService(
+            TripRepository tripRepository,
+            GroupBudgetRepository groupBudgetRepository,
+            GroupBudgetMemberRepository groupBudgetMemberRepository,
+            GroupBudgetCategoryLimitRepository groupBudgetCategoryLimitRepository,
+            UserRepository userRepository,
+            CategoryRepository categoryRepository,
+            TransactionRepository transactionRepository,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) GroupAlertEvaluationJobEnqueueService groupJobEnqueueService
+    ) {
         this.tripRepository = tripRepository;
         this.groupBudgetRepository = groupBudgetRepository;
         this.groupBudgetMemberRepository = groupBudgetMemberRepository;
@@ -38,6 +55,13 @@ public class TripService {
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
+        this.groupJobEnqueueService = groupJobEnqueueService;
+    }
+
+    private void enqueueGroupJob(Integer groupBudgetId) {
+        if (groupBudgetId != null && groupJobEnqueueService != null) {
+            groupJobEnqueueService.enqueue(groupBudgetId);
+        }
     }
 
     /**
@@ -163,13 +187,17 @@ public class TripService {
             member.setLeftAt(null);
             member.setJoinedAt(LocalDateTime.now());
             member.setRole("MEMBER");
-            return groupBudgetMemberRepository.save(member);
+            GroupBudgetMemberEntity saved = groupBudgetMemberRepository.save(member);
+            enqueueGroupJob(trip.getGroupBudgetId());
+            return saved;
         }
 
         GroupBudgetMemberEntity newMember = new GroupBudgetMemberEntity(
                 trip.getGroupBudgetId(), newUserId, "MEMBER", LocalDateTime.now()
         );
-        return groupBudgetMemberRepository.save(newMember);
+        GroupBudgetMemberEntity saved = groupBudgetMemberRepository.save(newMember);
+        enqueueGroupJob(trip.getGroupBudgetId());
+        return saved;
     }
 
     public List<GroupBudgetMemberEntity> listActiveMembers(Integer tripId, Integer currentUserId) {
@@ -198,7 +226,9 @@ public class TripService {
         }
 
         target.setLeftAt(LocalDateTime.now());
-        return groupBudgetMemberRepository.save(target);
+        GroupBudgetMemberEntity saved = groupBudgetMemberRepository.save(target);
+        enqueueGroupJob(trip.getGroupBudgetId());
+        return saved;
     }
 
     @Transactional
@@ -218,7 +248,9 @@ public class TripService {
         }
 
         member.setLeftAt(LocalDateTime.now());
-        return groupBudgetMemberRepository.save(member);
+        GroupBudgetMemberEntity saved = groupBudgetMemberRepository.save(member);
+        enqueueGroupJob(trip.getGroupBudgetId());
+        return saved;
     }
 
     public GroupBudgetEntity getGroupBudget(Integer tripId, Integer currentUserId) {
@@ -242,7 +274,9 @@ public class TripService {
         GroupBudgetEntity budget = groupBudgetRepository.findById(trip.getGroupBudgetId())
                 .orElseThrow(() -> new NoSuchElementException("Group budget not found: " + trip.getGroupBudgetId()));
         budget.setTotalLimit(totalLimit);
-        return groupBudgetRepository.save(budget);
+        GroupBudgetEntity saved = groupBudgetRepository.save(budget);
+        enqueueGroupJob(saved.getId());
+        return saved;
     }
 
     @Transactional
@@ -274,7 +308,9 @@ public class TripService {
             limitEntity = new GroupBudgetCategoryLimitEntity(trip.getGroupBudgetId(), categoryId, limit);
         }
 
-        return groupBudgetCategoryLimitRepository.save(limitEntity);
+        GroupBudgetCategoryLimitEntity saved = groupBudgetCategoryLimitRepository.save(limitEntity);
+        enqueueGroupJob(trip.getGroupBudgetId());
+        return saved;
     }
 
     @Transactional
@@ -283,6 +319,7 @@ public class TripService {
                 .orElseThrow(() -> new NoSuchElementException("Trip not found: " + tripId));
         checkOwnerAccess(trip.getGroupBudgetId(), currentUserId);
         groupBudgetCategoryLimitRepository.deleteByGroupBudgetIdAndCategoryId(trip.getGroupBudgetId(), categoryId);
+        enqueueGroupJob(trip.getGroupBudgetId());
     }
 
     public List<GroupBudgetCategoryLimitEntity> listGroupCategoryLimits(Integer tripId, Integer currentUserId) {
@@ -305,8 +342,14 @@ public class TripService {
                 .orElseThrow(() -> new NoSuchElementException("Trip not found: " + tripId));
         checkActiveMemberAccess(trip.getGroupBudgetId(), currentUserId);
 
+        Integer oldTripId = tx.getTripId();
         tx.setTripId(tripId);
-        return transactionRepository.save(tx);
+        TransactionEntity saved = transactionRepository.save(tx);
+        if (oldTripId != null && !oldTripId.equals(tripId)) {
+            tripRepository.findById(oldTripId).ifPresent(t -> enqueueGroupJob(t.getGroupBudgetId()));
+        }
+        enqueueGroupJob(trip.getGroupBudgetId());
+        return saved;
     }
 
     @Transactional
@@ -324,8 +367,13 @@ public class TripService {
             }
         }
 
+        Integer oldTripId = tx.getTripId();
         tx.setTripId(null);
-        return transactionRepository.save(tx);
+        TransactionEntity saved = transactionRepository.save(tx);
+        if (oldTripId != null) {
+            tripRepository.findById(oldTripId).ifPresent(t -> enqueueGroupJob(t.getGroupBudgetId()));
+        }
+        return saved;
     }
 
     @Transactional

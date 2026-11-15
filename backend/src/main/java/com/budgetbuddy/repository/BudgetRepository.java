@@ -17,6 +17,8 @@ public interface BudgetRepository extends JpaRepository<BudgetEntity, Integer> {
 
     List<BudgetEntity> findByUserId(Integer userId);
 
+    List<BudgetEntity> findByMonth(LocalDate month);
+
     Optional<BudgetEntity> findByUserIdAndMonth(Integer userId, LocalDate month);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

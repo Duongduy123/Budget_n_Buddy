@@ -25,6 +25,7 @@ public class TransactionService {
     private final TripRepository tripRepository;
     private final GroupBudgetMemberRepository groupBudgetMemberRepository;
     private final AlertEvaluationJobEnqueueService jobEnqueueService;
+    private final GroupAlertEvaluationJobEnqueueService groupJobEnqueueService;
 
     public TransactionService(TransactionRepository transactionRepository, CategoryRepository categoryRepository) {
         this.transactionRepository = Objects.requireNonNull(transactionRepository, "transactionRepository cannot be null");
@@ -32,6 +33,7 @@ public class TransactionService {
         this.tripRepository = null;
         this.groupBudgetMemberRepository = null;
         this.jobEnqueueService = null;
+        this.groupJobEnqueueService = null;
     }
 
     public TransactionService(
@@ -45,6 +47,17 @@ public class TransactionService {
         this.tripRepository = tripRepository;
         this.groupBudgetMemberRepository = groupBudgetMemberRepository;
         this.jobEnqueueService = null;
+        this.groupJobEnqueueService = null;
+    }
+
+    public TransactionService(
+            TransactionRepository transactionRepository,
+            CategoryRepository categoryRepository,
+            TripRepository tripRepository,
+            GroupBudgetMemberRepository groupBudgetMemberRepository,
+            AlertEvaluationJobEnqueueService jobEnqueueService
+    ) {
+        this(transactionRepository, categoryRepository, tripRepository, groupBudgetMemberRepository, jobEnqueueService, null);
     }
 
     @Autowired
@@ -53,13 +66,15 @@ public class TransactionService {
             CategoryRepository categoryRepository,
             TripRepository tripRepository,
             GroupBudgetMemberRepository groupBudgetMemberRepository,
-            AlertEvaluationJobEnqueueService jobEnqueueService
+            AlertEvaluationJobEnqueueService jobEnqueueService,
+            @Autowired(required = false) GroupAlertEvaluationJobEnqueueService groupJobEnqueueService
     ) {
         this.transactionRepository = Objects.requireNonNull(transactionRepository, "transactionRepository cannot be null");
         this.categoryRepository = Objects.requireNonNull(categoryRepository, "categoryRepository cannot be null");
         this.tripRepository = tripRepository;
         this.groupBudgetMemberRepository = groupBudgetMemberRepository;
         this.jobEnqueueService = Objects.requireNonNull(jobEnqueueService, "jobEnqueueService cannot be null");
+        this.groupJobEnqueueService = groupJobEnqueueService;
     }
 
     private void enqueueJob(Integer userId, LocalDate budgetMonth) {
@@ -67,6 +82,16 @@ public class TransactionService {
             throw new IllegalStateException("AlertEvaluationJobEnqueueService is required to perform financial mutations");
         }
         jobEnqueueService.enqueue(userId, budgetMonth);
+    }
+
+    private void enqueueGroupJobForTrip(Integer tripId) {
+        if (tripId != null && groupJobEnqueueService != null && tripRepository != null) {
+            tripRepository.findById(tripId).ifPresent(trip -> {
+                if (trip.getGroupBudgetId() != null) {
+                    groupJobEnqueueService.enqueue(trip.getGroupBudgetId());
+                }
+            });
+        }
     }
 
     public List<TransactionEntity> getTransactions(Integer userId, Integer year, Integer month) {
@@ -126,6 +151,7 @@ public class TransactionService {
         TransactionEntity saved = transactionRepository.save(transaction);
         LocalDate budgetMonth = saved.getDate().toLocalDate().withDayOfMonth(1);
         enqueueJob(saved.getUserId(), budgetMonth);
+        enqueueGroupJobForTrip(saved.getTripId());
         return saved;
     }
 
@@ -136,6 +162,7 @@ public class TransactionService {
 
         Integer userId = existing.getUserId();
         LocalDate oldMonth = existing.getDate().toLocalDate().withDayOfMonth(1);
+        Integer oldTripId = existing.getTripId();
 
         if (updated.getCategoryId() != null) {
             CategoryEntity cat = categoryRepository.findById(updated.getCategoryId())
@@ -182,6 +209,10 @@ public class TransactionService {
         if (!newMonth.equals(oldMonth)) {
             enqueueJob(userId, newMonth);
         }
+        enqueueGroupJobForTrip(oldTripId);
+        if (saved.getTripId() != null && !Objects.equals(saved.getTripId(), oldTripId)) {
+            enqueueGroupJobForTrip(saved.getTripId());
+        }
 
         return saved;
     }
@@ -209,9 +240,14 @@ public class TransactionService {
         if (!isMember) {
             throw new SecurityException("User is not an active member of trip: " + tripId);
         }
+        Integer oldTripId = existing.getTripId();
         existing.setTripId(tripId);
         TransactionEntity saved = transactionRepository.save(existing);
         enqueueJob(saved.getUserId(), saved.getDate().toLocalDate().withDayOfMonth(1));
+        enqueueGroupJobForTrip(oldTripId);
+        if (saved.getTripId() != null && !Objects.equals(saved.getTripId(), oldTripId)) {
+            enqueueGroupJobForTrip(saved.getTripId());
+        }
         return saved;
     }
 
@@ -230,9 +266,11 @@ public class TransactionService {
                 throw new IllegalArgumentException("Transaction " + transactionId + " is not attached to trip " + tripId);
             }
         }
+        Integer oldTripId = existing.getTripId();
         existing.setTripId(null);
         TransactionEntity saved = transactionRepository.save(existing);
         enqueueJob(saved.getUserId(), saved.getDate().toLocalDate().withDayOfMonth(1));
+        enqueueGroupJobForTrip(oldTripId);
         return saved;
     }
 
@@ -247,9 +285,11 @@ public class TransactionService {
                 .orElseThrow(() -> new NoSuchElementException("Transaction not found: " + id));
         Integer userId = existing.getUserId();
         LocalDate budgetMonth = existing.getDate().toLocalDate().withDayOfMonth(1);
+        Integer oldTripId = existing.getTripId();
 
         transactionRepository.delete(existing);
         enqueueJob(userId, budgetMonth);
+        enqueueGroupJobForTrip(oldTripId);
     }
 
     public SpendingSummaryDto getSpendingSummary(Integer userId, int year, int month) {

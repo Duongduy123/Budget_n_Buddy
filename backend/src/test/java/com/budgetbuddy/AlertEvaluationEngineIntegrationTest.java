@@ -132,8 +132,13 @@ public class AlertEvaluationEngineIntegrationTest {
         em.getTransaction().begin();
         em.createNativeQuery("DELETE FROM notifications").executeUpdate();
         em.createNativeQuery("DELETE FROM budget_alert_states").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_alert_evaluation_jobs").executeUpdate();
         em.createNativeQuery("DELETE FROM alert_evaluation_jobs").executeUpdate();
         em.createNativeQuery("DELETE FROM transactions").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_budget_category_limits").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_budget_members").executeUpdate();
+        em.createNativeQuery("DELETE FROM trips").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_budgets").executeUpdate();
         em.createNativeQuery("DELETE FROM budget_category_limits").executeUpdate();
         em.createNativeQuery("DELETE FROM budgets").executeUpdate();
         em.createNativeQuery("DELETE FROM categories").executeUpdate();

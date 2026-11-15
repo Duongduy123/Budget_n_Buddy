@@ -31,5 +31,15 @@ public interface BudgetAlertStateRepository extends JpaRepository<BudgetAlertSta
     List<BudgetAlertStateEntity> findByBudgetId(Integer budgetId);
 
     List<BudgetAlertStateEntity> findByGroupBudgetId(Integer groupBudgetId);
+
+    @Query("""
+        SELECT DISTINCT b.userId, b.month
+        FROM BudgetAlertStateEntity s
+        JOIN BudgetEntity b ON s.budgetId = b.id
+        WHERE s.alertType = 'FORECAST_OVERRUN'
+          AND s.isBreached = true
+          AND b.month < :currentMonth
+        """)
+    List<Object[]> findPriorMonthActiveForecastBreaches(@Param("currentMonth") java.time.LocalDate currentMonth);
 }
 

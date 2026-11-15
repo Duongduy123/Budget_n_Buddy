@@ -116,6 +116,9 @@ public class TripAndGroupBudgetServiceIntegrationTest {
 
         // Clean tables in testdb before each test
         em.getTransaction().begin();
+        em.createNativeQuery("DELETE FROM notifications").executeUpdate();
+        em.createNativeQuery("DELETE FROM budget_alert_states").executeUpdate();
+        em.createNativeQuery("DELETE FROM group_alert_evaluation_jobs").executeUpdate();
         em.createNativeQuery("DELETE FROM alert_evaluation_jobs").executeUpdate();
         em.createNativeQuery("DELETE FROM transactions").executeUpdate();
         em.createNativeQuery("DELETE FROM budget_category_limits").executeUpdate();

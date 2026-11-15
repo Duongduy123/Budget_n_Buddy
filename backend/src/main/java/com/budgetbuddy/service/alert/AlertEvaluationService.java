@@ -58,9 +58,11 @@ public class AlertEvaluationService {
         return defaultPolicy;
     }
 
+    public static final java.time.ZoneId BUSINESS_ZONE = java.time.ZoneId.of("Asia/Ho_Chi_Minh");
+
     @Transactional
     public AlertEvaluationResult evaluateUserMonth(Integer userId, LocalDate budgetMonth) {
-        return evaluateUserMonth(userId, budgetMonth, LocalDateTime.now(), this.defaultPolicy);
+        return evaluateUserMonth(userId, budgetMonth, LocalDateTime.now(BUSINESS_ZONE), this.defaultPolicy);
     }
 
     @Transactional
@@ -78,7 +80,7 @@ public class AlertEvaluationService {
         Objects.requireNonNull(userId, "userId cannot be null");
         Objects.requireNonNull(budgetMonth, "budgetMonth cannot be null");
         if (evaluationTime == null) {
-            evaluationTime = LocalDateTime.now();
+            evaluationTime = LocalDateTime.now(BUSINESS_ZONE);
         }
         AlertEvaluationPolicy activePolicy = policy != null ? policy : this.defaultPolicy;
 

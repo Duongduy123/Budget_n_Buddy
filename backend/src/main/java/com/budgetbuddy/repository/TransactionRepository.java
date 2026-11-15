@@ -35,5 +35,13 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
             @Param("endDate") LocalDateTime endDate
     );
 
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.tripId = :tripId")
+    Long sumAmountByTripId(@Param("tripId") Integer tripId);
+
+    @Query("SELECT t.categoryId, COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.tripId = :tripId GROUP BY t.categoryId")
+    List<Object[]> sumAmountByTripIdGroupedByCategory(@Param("tripId") Integer tripId);
+
+    List<TransactionEntity> findByTripId(Integer tripId);
+
     void deleteByUserId(Integer userId);
 }

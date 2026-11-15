@@ -25,9 +25,19 @@ public class ThresholdAlertEvaluationPolicy implements AlertEvaluationPolicy {
     @FunctionalInterface
     public interface ForecastCalculator {
         /**
-         * Calculates projected spending for the period, or returns null if history is insufficient.
+         * Calculates projected spending for the period, rounded HALF_UP to whole VND,
+         * or returns null if history is insufficient or period is ineligible.
          */
         Long calculateForecast(long observedSpent, long limitAmount, LocalDate budgetMonth, LocalDateTime evaluationTime);
+
+        /**
+         * Evaluates whether an unrounded forecast mathematically breaches the threshold (BR-F01, BR-F06).
+         * Default fallback compares the rounded forecast against the limit.
+         */
+        default boolean isForecastBreached(long observedSpent, long limitAmount, LocalDate budgetMonth, LocalDateTime evaluationTime) {
+            Long forecast = calculateForecast(observedSpent, limitAmount, budgetMonth, evaluationTime);
+            return forecast != null && forecast >= limitAmount;
+        }
     }
 
     private final ForecastCalculator forecastCalculator;
@@ -96,7 +106,8 @@ public class ThresholdAlertEvaluationPolicy implements AlertEvaluationPolicy {
         if (forecastCalculator != null && evaluationTime != null) {
             if (observedSpent < limitAmount) {
                 Long forecast = forecastCalculator.calculateForecast(observedSpent, limitAmount, budgetMonth, evaluationTime);
-                if (forecast != null && forecast >= limitAmount) {
+                boolean isBreached = forecastCalculator.isForecastBreached(observedSpent, limitAmount, budgetMonth, evaluationTime);
+                if (isBreached && forecast != null) {
                     String notificationType = "BUDGET".equalsIgnoreCase(scopeType)
                             ? NOTIFICATION_TYPE_BUDGET_WARNING
                             : NOTIFICATION_TYPE_CATEGORY_WARNING;
