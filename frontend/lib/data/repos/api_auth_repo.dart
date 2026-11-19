@@ -13,7 +13,19 @@ class ApiAuthRepo implements AuthRepo {
 
   @override
   Future<User?> getCurrentUser() async {
-    return _currentUser;
+    if (_currentUser != null) {
+      return _currentUser;
+    }
+    try {
+      final response = await _client.get(ApiConstants.authMe);
+      if (response != null && response is Map<String, dynamic> && response['id'] != null) {
+        _currentUser = _userFromJson(response);
+        return _currentUser;
+      }
+    } catch (_) {
+      // Session missing or expired
+    }
+    return null;
   }
 
   @override

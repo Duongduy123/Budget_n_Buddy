@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
+import 'http_client_factory.dart'
+    if (dart.library.js_interop) 'http_client_factory_web.dart'
+    if (dart.library.html) 'http_client_factory_web.dart';
 
 class ApiClient {
   final http.Client _client;
   String? _authToken;
 
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client}) : _client = client ?? createHttpClient();
 
   /// Set or clear the active session bearer token
   void setAuthToken(String? token) {

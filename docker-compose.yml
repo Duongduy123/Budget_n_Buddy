@@ -13,7 +13,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U budgetbuddy -d budgetbuddydb"]
+      test: [ "CMD-SHELL", "pg_isready -U budgetbuddy -d budgetbuddydb" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -38,6 +38,7 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: none
       SPRING_FLYWAY_ENABLED: "true"
       SPRING_PROFILES_ACTIVE: postgres
+      BUDGETBUDDY_PUSH_TRANSPORT_MODE: ${BUDGETBUDDY_PUSH_TRANSPORT_MODE:-simulated}
     # Uncomment below if you want to use a local .env file instead:
     # env_file:
     #   - ./backend/.env
@@ -45,4 +46,3 @@ services:
 volumes:
   postgres_data:
     driver: local
-

@@ -25,6 +25,22 @@ class AuthController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _state == AuthState.authenticated && _user != null;
 
+  /// Restore active session on app startup / page reload without requiring re-login
+  Future<bool> checkAuth() async {
+    try {
+      final user = await _authRepo.getCurrentUser();
+      if (user != null) {
+        _user = user;
+        _setState(AuthState.authenticated);
+        return true;
+      }
+    } catch (_) {
+      // Session missing or expired
+    }
+    _setState(AuthState.unauthenticated);
+    return false;
+  }
+
   Future<bool> login(String email, String password) async {
     _setState(AuthState.loading);
     try {

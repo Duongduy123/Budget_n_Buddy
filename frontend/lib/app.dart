@@ -165,6 +165,11 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
 
     // Trigger initial category and trip load if already authenticated (e.g. session restored)
     _onAuthChanged();
+
+    // Check for active HTTP session from backend / cookies (page reload or app return)
+    if (!_authController.isAuthenticated && !isDemoMode) {
+      _authController.checkAuth();
+    }
   }
 
   TransactionRepo _deleteTransactionRepo() => _transactionRepo;

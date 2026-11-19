@@ -91,6 +91,17 @@ public class NotificationController {
     // ── Security Authentication Resolver ──────────────────────────────────────
 
     private Integer resolveAuthenticatedUserId(String authHeader) {
+        // 1. Check active HTTP session (PostgreSQL-persisted session for browser/Flutter Web)
+        org.springframework.web.context.request.RequestAttributes attrs =
+                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttrs) {
+            jakarta.servlet.http.HttpSession session = servletAttrs.getRequest().getSession(false);
+            if (session != null && session.getAttribute(AuthController.SESSION_USER_ID_KEY) instanceof Integer uid) {
+                return uid;
+            }
+        }
+
+        // 2. Fall back to Bearer token (mobile apps & automated test suites)
         if (authHeader == null || authHeader.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing or empty Authorization header");
         }

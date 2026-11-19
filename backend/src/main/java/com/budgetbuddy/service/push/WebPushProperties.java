@@ -23,7 +23,7 @@ public class WebPushProperties {
     private String vapidSubject = "mailto:admin@budgetbuddy.vn";
 
     // Transport configuration
-    private String transportMode = "real"; // "real" or "simulated"
+    private String transportMode = "simulated"; // "real" or "simulated"
     private boolean allowLocalEndpoints = false; // SSRF safety: reject internal/loopback IPs by default
     private int connectTimeoutSeconds = 10;
     private int requestTimeoutSeconds = 15;
@@ -33,7 +33,8 @@ public class WebPushProperties {
     private String fcmCredentialsJson;
     private String fcmProjectId;
 
-    public WebPushProperties() {}
+    public WebPushProperties() {
+    }
 
     public String getFcmCredentialsPath() {
         return fcmCredentialsPath;
@@ -191,4 +192,3 @@ public class WebPushProperties {
         this.vapidSubject = vapidSubject;
     }
 }
-

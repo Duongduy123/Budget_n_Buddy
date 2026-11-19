@@ -121,11 +121,11 @@ public class FlywayMigrationIntegrationTest {
         // 1. Clean isolated test schema
         flyway.clean();
 
-        // 2. Migrate V1, V2, and V3
+        // 2. Migrate V1, V2, V3, and V4
         MigrateResult result = flyway.migrate();
         assertTrue(result.success, "Migration must be successful on test database");
-        assertEquals(3, result.migrationsExecuted, "Expected 3 migrations executed (V1, V2, V3)");
-        assertEquals("3", result.targetSchemaVersion, "Target schema version must be 3");
+        assertEquals(4, result.migrationsExecuted, "Expected 4 migrations executed (V1, V2, V3, V4)");
+        assertEquals("4", result.targetSchemaVersion, "Target schema version must be 4");
 
         // 3. Validate
         assertDoesNotThrow(flyway::validate, "Flyway validate must pass without checksum or schema mismatches");
@@ -156,6 +156,19 @@ public class FlywayMigrationIntegrationTest {
                 assertTrue(columnNames.contains("status"), "V3 group_alert_evaluation_jobs must contain 'status'");
                 assertTrue(columnNames.contains("available_at"), "V3 group_alert_evaluation_jobs must contain 'available_at'");
                 assertTrue(columnNames.contains("locked_until"), "V3 group_alert_evaluation_jobs must contain 'locked_until'");
+            }
+
+            try (ResultSet rs = metaData.getColumns(null, null, "spring_session", null)) {
+                List<String> columnNames = new ArrayList<>();
+                while (rs.next()) {
+                    columnNames.add(rs.getString("COLUMN_NAME").toLowerCase());
+                }
+                assertTrue(columnNames.contains("primary_id"), "V4 spring_session must contain 'primary_id'");
+                assertTrue(columnNames.contains("session_id"), "V4 spring_session must contain 'session_id'");
+                assertTrue(columnNames.contains("creation_time"), "V4 spring_session must contain 'creation_time'");
+                assertTrue(columnNames.contains("last_access_time"), "V4 spring_session must contain 'last_access_time'");
+                assertTrue(columnNames.contains("max_inactive_interval"), "V4 spring_session must contain 'max_inactive_interval'");
+                assertTrue(columnNames.contains("expiry_time"), "V4 spring_session must contain 'expiry_time'");
             }
         } catch (SQLException e) {
             fail("Failed to verify schema metadata: " + e.getMessage());

@@ -31,6 +31,7 @@ class ApiConstants {
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
   static String get authLogout => '$baseUrl/auth/logout';
+  static String get authMe => '$baseUrl/auth/me';
   static String get transactions => '$baseUrl/transactions';
   static String get budgets => '$baseUrl/budgets';
   static String get categories => '$baseUrl/categories';

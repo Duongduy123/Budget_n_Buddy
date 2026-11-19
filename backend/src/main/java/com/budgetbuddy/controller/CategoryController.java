@@ -28,15 +28,25 @@ public class CategoryController {
             @RequestParam(value = "userId", required = false) Integer userIdParam
     ) {
         Integer userId = null;
-        if (authHeader != null && !authHeader.isBlank()) {
+        // 1. Check active HTTP session (PostgreSQL-persisted session for browser/Flutter Web)
+        org.springframework.web.context.request.RequestAttributes attrs =
+                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttrs) {
+            jakarta.servlet.http.HttpSession session = servletAttrs.getRequest().getSession(false);
+            if (session != null && session.getAttribute(AuthController.SESSION_USER_ID_KEY) instanceof Integer uid) {
+                userId = uid;
+            }
+        }
+
+        if (userId == null && authHeader != null && !authHeader.isBlank()) {
             String token = authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : authHeader.trim();
             userId = authService.getUserIdByToken(token);
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
-        } else if (userIdParam != null) {
+        } else if (userId == null && userIdParam != null) {
             userId = userIdParam;
-        } else {
+        } else if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
