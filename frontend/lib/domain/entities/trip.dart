@@ -21,6 +21,39 @@ class Trip {
     required this.createdAt,
   });
 
+  factory Trip.fromJson(Map<String, dynamic> json) {
+    return Trip(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      ownerId: json['ownerId'] as String,
+      startDate: DateTime.parse(json['startDate'] as String),
+      endDate: json['endDate'] != null ? DateTime.parse(json['endDate'] as String) : null,
+      budgetLimit: (json['budgetLimit'] as num?)?.toInt(),
+      description: json['description'] as String?,
+      members: (json['members'] as List<dynamic>?)
+              ?.map((m) => TripMember.fromJson(m as Map<String, dynamic>))
+              .toList() ??
+          [],
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'] as String)
+          : DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'ownerId': ownerId,
+      'startDate': startDate.toIso8601String().substring(0, 10),
+      'endDate': endDate?.toIso8601String().substring(0, 10),
+      'budgetLimit': budgetLimit,
+      'description': description,
+      'members': members.map((m) => m.toJson()).toList(),
+      'createdAt': createdAt.toIso8601String(),
+    };
+  }
+
   Trip copyWith({
     String? id,
     String? name,
@@ -58,4 +91,22 @@ class TripMember {
     this.email,
     this.isOwner = false,
   });
+
+  factory TripMember.fromJson(Map<String, dynamic> json) {
+    return TripMember(
+      userId: json['userId'] as String,
+      name: json['name'] as String,
+      email: json['email'] as String?,
+      isOwner: json['isOwner'] as bool? ?? json['owner'] as bool? ?? false,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'userId': userId,
+      'name': name,
+      'email': email,
+      'isOwner': isOwner,
+    };
+  }
 }

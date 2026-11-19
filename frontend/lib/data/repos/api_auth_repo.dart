@@ -1,6 +1,5 @@
 import 'dart:developer' as dev;
 import '../../core/constants/api_constants.dart';
-import '../../core/mock_data.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repos/auth_repo.dart';

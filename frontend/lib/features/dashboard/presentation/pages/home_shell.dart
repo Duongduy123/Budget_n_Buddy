@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import 'dashboard_page.dart';
 import '../../../transactions/presentation/pages/transactions_page.dart';
-import '../../../budgets/presentation/pages/budgets_page.dart';
+import '../../../savings/presentation/pages/savings_goals_page.dart';
+import '../../../trips/presentation/pages/trips_page.dart';
 import '../../../auth/presentation/pages/profile_page.dart';
 import '../../../transactions/presentation/widgets/add_transaction_sheet.dart';
 import '../../../transactions/presentation/widgets/ai_expense_sheet.dart';
@@ -113,7 +114,8 @@ class _HomeShellState extends State<HomeShell> {
         onNavigateToBudgets: () => _onTabSelected(2),
       ),
       const TransactionsPage(),
-      const BudgetsPage(),
+      const SavingsGoalsPage(),
+      const TripsPage(),
       const ProfilePage(),
     ];
 
@@ -133,7 +135,7 @@ class _HomeShellState extends State<HomeShell> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
+        notchMargin: 6,
         elevation: 8,
         color: AppColors.surface,
         padding: EdgeInsets.zero,
@@ -154,18 +156,24 @@ class _HomeShellState extends State<HomeShell> {
                 isSelected: _currentIndex == 1,
                 onTap: () => _onTabSelected(1),
               ),
-              const SizedBox(width: 48), // Spacing for docked FAB
+              const SizedBox(width: 40), // Spacing for docked FAB
               _NavBarItem(
                 icon: Icons.savings_rounded,
-                label: 'Ngân sách',
+                label: 'Hũ tích lũy',
                 isSelected: _currentIndex == 2,
                 onTap: () => _onTabSelected(2),
               ),
               _NavBarItem(
-                icon: Icons.person_rounded,
-                label: 'Cá nhân',
+                icon: Icons.flight_takeoff_rounded,
+                label: 'Nhóm',
                 isSelected: _currentIndex == 3,
                 onTap: () => _onTabSelected(3),
+              ),
+              _NavBarItem(
+                icon: Icons.person_rounded,
+                label: 'Cá nhân',
+                isSelected: _currentIndex == 4,
+                onTap: () => _onTabSelected(4),
               ),
             ],
           ),

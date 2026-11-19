@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../domain/entities/trip.dart';
+import '../../../../domain/entities/trip_split.dart';
 import '../../../../domain/repos/trip_repo.dart';
 
-/// [FUTURE SCOPE] Trip controller - mock prototype only.
-/// Real collaboration requires a backend.
 class TripController extends ChangeNotifier {
   final TripRepo _repo;
   static const _uuid = Uuid();
@@ -16,10 +15,18 @@ class TripController extends ChangeNotifier {
   bool _isSubmitting = false;
   String? _errorMessage;
 
+  // Splitwise & group expense states
+  List<TripExpense> _tripExpenses = [];
+  SplitSummary? _splitSummary;
+  bool _isSplitLoading = false;
+
   List<Trip> get trips => _trips;
   bool get isLoading => _isLoading;
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
+  List<TripExpense> get tripExpenses => _tripExpenses;
+  SplitSummary? get splitSummary => _splitSummary;
+  bool get isSplitLoading => _isSplitLoading;
 
   Future<void> load(String userId) async {
     _isLoading = true;
@@ -116,6 +123,46 @@ class TripController extends ChangeNotifier {
       return true;
     } catch (e) {
       _errorMessage = 'Không thể xóa thành viên.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // --- Splitwise & Group Expenses ---
+
+  Future<void> loadTripExpensesAndSplit(String tripId) async {
+    _isSplitLoading = true;
+    notifyListeners();
+    try {
+      _tripExpenses = await _repo.getTripExpenses(tripId);
+      _splitSummary = await _repo.getSplitSummary(tripId);
+    } catch (e) {
+      _errorMessage = 'Không thể tính toán chi phí chia nhóm: $e';
+    } finally {
+      _isSplitLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> addTripExpense(String tripId, TripExpense expense) async {
+    try {
+      await _repo.addTripExpense(tripId, expense);
+      await loadTripExpensesAndSplit(tripId);
+      return true;
+    } catch (e) {
+      _errorMessage = 'Không thể thêm khoản chi tiêu nhóm.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteTripExpense(String tripId, String expenseId) async {
+    try {
+      await _repo.deleteTripExpense(tripId, expenseId);
+      await loadTripExpensesAndSplit(tripId);
+      return true;
+    } catch (e) {
+      _errorMessage = 'Không thể xóa khoản chi.';
       notifyListeners();
       return false;
     }

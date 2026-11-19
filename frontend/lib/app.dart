@@ -9,16 +9,20 @@ import 'core/services/api_ai_parser_service.dart';
 import 'data/repos/api_auth_repo.dart';
 import 'data/repos/api_budget_repo.dart';
 import 'data/repos/api_transaction_repo.dart';
+import 'data/repos/api_trip_repo.dart';
+import 'data/repos/api_savings_goal_repo.dart';
 import 'data/repos/mock_auth_repo.dart';
 import 'data/repos/mock_budget_repo.dart';
 import 'data/repos/mock_transaction_repo.dart';
 import 'data/repos/mock_notification_repo.dart';
 import 'data/repos/mock_trip_repo.dart';
+import 'data/repos/mock_savings_goal_repo.dart';
 import 'domain/repos/auth_repo.dart';
 import 'domain/repos/transaction_repo.dart';
 import 'domain/repos/budget_repo.dart';
 import 'domain/repos/notification_repo.dart';
 import 'domain/repos/trip_repo.dart';
+import 'domain/repos/savings_goal_repo.dart';
 import 'domain/usecases/dashboard_usecases.dart';
 import 'domain/usecases/budget_usecases.dart';
 import 'domain/usecases/transaction_usecases.dart';
@@ -28,10 +32,12 @@ import 'features/transactions/presentation/controllers/transaction_controller.da
 import 'features/budgets/presentation/controllers/budget_controller.dart';
 import 'features/notifications/presentation/controllers/notification_controller.dart';
 import 'features/trips/presentation/controllers/trip_controller.dart';
+import 'features/savings/presentation/controllers/savings_goal_controller.dart';
 import 'features/auth/presentation/pages/login_page.dart';
 import 'features/auth/presentation/pages/register_page.dart';
 import 'features/dashboard/presentation/pages/home_shell.dart';
 import 'features/trips/presentation/pages/trips_page.dart';
+import 'features/savings/presentation/pages/savings_goals_page.dart';
 
 class BudgetBuddyApp extends StatefulWidget {
   final AuthRepo? authRepo;
@@ -39,6 +45,7 @@ class BudgetBuddyApp extends StatefulWidget {
   final BudgetRepo? budgetRepo;
   final NotificationRepo? notificationRepo;
   final TripRepo? tripRepo;
+  final SavingsGoalRepo? savingsGoalRepo;
   final AiParserService? aiParser;
 
   const BudgetBuddyApp({
@@ -48,6 +55,7 @@ class BudgetBuddyApp extends StatefulWidget {
     this.budgetRepo,
     this.notificationRepo,
     this.tripRepo,
+    this.savingsGoalRepo,
     this.aiParser,
   });
 
@@ -61,6 +69,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final BudgetRepo _budgetRepo;
   late final NotificationRepo _notificationRepo;
   late final TripRepo _tripRepo;
+  late final SavingsGoalRepo _savingsGoalRepo;
   late final AiParserService _aiParser;
 
   late final GetDashboardSummary _getDashboardSummary;
@@ -93,7 +102,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _transactionRepo = widget.transactionRepo ?? (inTest ? MockTransactionRepo() : ApiTransactionRepo());
     _budgetRepo = widget.budgetRepo ?? (inTest ? MockBudgetRepo() : ApiBudgetRepo());
     _notificationRepo = widget.notificationRepo ?? MockNotificationRepo();
-    _tripRepo = widget.tripRepo ?? MockTripRepo();
+    _tripRepo = widget.tripRepo ?? (inTest ? MockTripRepo() : ApiTripRepo());
+    _savingsGoalRepo = widget.savingsGoalRepo ?? (inTest ? MockSavingsGoalRepo() : ApiSavingsGoalRepo());
     _aiParser = widget.aiParser ?? (inTest ? MockAiParserService() : ApiAiParserService());
 
     _getDashboardSummary = GetDashboardSummary(_transactionRepo, _budgetRepo);
@@ -140,6 +150,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         ChangeNotifierProvider(
           create: (_) => TripController(_tripRepo),
         ),
+        ChangeNotifierProvider(
+          create: (_) => SavingsGoalController(_savingsGoalRepo),
+        ),
       ],
       child: MaterialApp(
         title: 'Budget&Buddy',
@@ -161,6 +174,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         return MaterialPageRoute(builder: (_) => const HomeShell());
       case AppRoutes.trips:
         return MaterialPageRoute(builder: (_) => const TripsPage());
+      case AppRoutes.savingsGoals:
+        return MaterialPageRoute(builder: (_) => const SavingsGoalsPage());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

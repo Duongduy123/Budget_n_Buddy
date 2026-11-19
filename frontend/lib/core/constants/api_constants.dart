@@ -33,6 +33,8 @@ class ApiConstants {
   static String get transactions => '$baseUrl/transactions';
   static String get budgets => '$baseUrl/budgets';
   static String get parseExpenses => '$baseUrl/expenses/parse';
+  static String get trips => '$baseUrl/trips';
+  static String get savingsGoals => '$baseUrl/savings-goals';
 
   /// Network timeout
   static const Duration timeout = Duration(seconds: 5);
