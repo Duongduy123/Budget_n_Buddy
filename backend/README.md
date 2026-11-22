@@ -25,8 +25,8 @@ run.bat
 ```
 
 Once started:
-- API Base URL: `http://localhost:8080/api`
-- H2 Console: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:./data/budgetbuddydb`, User: `sa`, Password: empty)
+- API Base URL: `http://localhost:8081/api`
+- H2 Console: `http://localhost:8081/h2-console` (JDBC URL: `jdbc:h2:file:./data/budgetbuddydb`, User: `sa`, Password: empty)
 
 ---
 

@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: budgetbuddy
       POSTGRES_PASSWORD: budgetbuddy_secret
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -29,7 +29,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "8081:8081"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/budgetbuddydb
       SPRING_DATASOURCE_USERNAME: budgetbuddy
@@ -40,8 +40,8 @@ services:
       SPRING_PROFILES_ACTIVE: postgres
       BUDGETBUDDY_PUSH_TRANSPORT_MODE: ${BUDGETBUDDY_PUSH_TRANSPORT_MODE:-simulated}
     # Uncomment below if you want to use a local .env file instead:
-    # env_file:
-    #   - ./backend/.env
+    env_file:
+      - ./backend/.env
 
 volumes:
   postgres_data:

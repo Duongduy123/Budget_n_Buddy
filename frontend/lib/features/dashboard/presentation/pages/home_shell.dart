@@ -6,6 +6,7 @@ import '../../../budgets/presentation/pages/budgets_page.dart';
 import '../../../auth/presentation/pages/profile_page.dart';
 import '../../../transactions/presentation/widgets/add_transaction_sheet.dart';
 import '../../../transactions/presentation/widgets/ai_expense_sheet.dart';
+import '../../../ai_buddy/presentation/widgets/floating_buddy_mascot.dart';
 
 class HomeShell extends StatefulWidget {
   final int initialTab;
@@ -125,9 +126,14 @@ class _HomeShellState extends State<HomeShell> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: pages,
+          ),
+          const FloatingBuddyMascot(),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddExpenseModal(context),

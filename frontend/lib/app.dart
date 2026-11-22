@@ -31,6 +31,9 @@ import 'features/transactions/presentation/controllers/transaction_controller.da
 import 'features/budgets/presentation/controllers/budget_controller.dart';
 import 'features/notifications/presentation/controllers/notification_controller.dart';
 import 'features/trips/presentation/controllers/trip_controller.dart';
+import 'features/ai_buddy/domain/repos/buddy_repo.dart';
+import 'features/ai_buddy/data/repos/api_buddy_repo.dart';
+import 'features/ai_buddy/presentation/controllers/buddy_controller.dart';
 import 'features/notifications/presentation/pages/notifications_sheet.dart';
 import 'features/auth/presentation/pages/login_page.dart';
 import 'features/auth/presentation/pages/register_page.dart';
@@ -85,12 +88,14 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final NotificationRepo _notificationRepo;
   late final TripRepo _tripRepo;
   late final AiParserService _aiParser;
+  late final BuddyRepo _buddyRepo;
 
   late final AuthController _authController;
   late final CategoryController _categoryController;
   late final TripController _tripController;
   late final NotificationController _notificationController;
   late final PushNotificationService _pushService;
+  late final BuddyController _buddyController;
 
   late final GetDashboardSummary _getDashboardSummary;
   late final GetMonthlyTrend _getMonthlyTrend;
@@ -116,6 +121,11 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _notificationRepo = widget.notificationRepo ??
         (isDemoMode ? MockNotificationRepo() : ApiNotificationRepo(client: client));
     _tripRepo = widget.tripRepo ?? (isDemoMode ? MockTripRepo() : ApiTripRepo(client: client));
+    _buddyRepo = ApiBuddyRepo(client: client);
+    _buddyController = BuddyController(
+      repo: _buddyRepo,
+      getUserId: () => _authController.user?.id,
+    );
 
     _pushService = widget.pushService ?? PushNotificationService(apiClient: client);
     _notificationController = widget.notificationController ??
@@ -218,6 +228,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     if (widget.pushService == null) {
       _pushService.dispose();
     }
+    _buddyController.dispose();
     super.dispose();
   }
 
@@ -233,9 +244,13 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         Provider<NotificationRepo>.value(value: _notificationRepo),
         Provider<PushNotificationService>.value(value: _pushService),
         Provider<AiParserService>.value(value: _aiParser),
+        Provider<BuddyRepo>.value(value: _buddyRepo),
 
         ChangeNotifierProvider<AuthController>.value(
           value: _authController,
+        ),
+        ChangeNotifierProvider<BuddyController>.value(
+          value: _buddyController,
         ),
         ChangeNotifierProvider<CategoryController>.value(
           value: _categoryController,

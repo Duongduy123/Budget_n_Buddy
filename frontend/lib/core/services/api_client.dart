@@ -57,14 +57,14 @@ class ApiClient {
     return _handleResponse(response);
   }
 
-  /// POST request
-  Future<dynamic> post(String url, {Map<String, dynamic>? body}) async {
+  /// POST request with optional custom timeout (overrides ApiConstants.timeout)
+  Future<dynamic> post(String url, {Map<String, dynamic>? body, Duration? timeout}) async {
     final uri = Uri.parse(url);
     final response = await _client.post(
       uri,
       headers: _buildHeaders({'Content-Type': 'application/json'}),
       body: body != null ? jsonEncode(body) : null,
-    ).timeout(ApiConstants.timeout);
+    ).timeout(timeout ?? ApiConstants.timeout);
 
     return _handleResponse(response);
   }

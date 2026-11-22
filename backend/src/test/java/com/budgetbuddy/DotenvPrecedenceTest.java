@@ -79,11 +79,11 @@ public class DotenvPrecedenceTest {
     void test03_DotenvOverridesApplicationPropertiesDefaults() {
         ConfigurableEnvironment env = new StandardEnvironment();
 
-        // Simulate application.properties already loaded by ConfigDataEnvironmentPostProcessor
+        // Simulate application.properties already loaded by
+        // ConfigDataEnvironmentPostProcessor
         env.getPropertySources().addLast(new MapPropertySource(
                 "applicationConfig: [classpath:/application.properties]",
-                Map.of("SERVER_PORT", "8080")
-        ));
+                Map.of("SERVER_PORT", "8081")));
 
         DotenvEnvironmentPostProcessor processor = new DotenvEnvironmentPostProcessor();
         SpringApplication app = new SpringApplication();

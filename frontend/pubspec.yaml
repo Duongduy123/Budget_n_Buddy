@@ -36,6 +36,8 @@ dependencies:
   firebase_core: ^5.1.0
   firebase_messaging: ^17.0.1
 
+  url_launcher: ^6.3.0 # Dùng để mở deep link Google Maps hoặc rạp phim khi bấm vào Card
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

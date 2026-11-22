@@ -1,11 +1,12 @@
 import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class ApiConstants {
   ApiConstants._();
 
   /// Default port for Spring Boot backend
-  static const int port = 8080;
+  static const int port = 8081;
 
   /// Determine host based on running platform
   static String get defaultHost {
@@ -40,7 +41,8 @@ class ApiConstants {
 
   /// Notification endpoints (Slice 4E.1 & 4E.3)
   static String get notifications => '$baseUrl/notifications';
-  static String get notificationsUnreadCount => '$baseUrl/notifications/unread-count';
+  static String get notificationsUnreadCount =>
+      '$baseUrl/notifications/unread-count';
   static String notificationRead(int id) => '$baseUrl/notifications/$id/read';
   static String get notificationsReadAll => '$baseUrl/notifications/read-all';
 
@@ -48,7 +50,11 @@ class ApiConstants {
   static String get pushSubscriptions => '$baseUrl/push-subscriptions';
   static String pushSubscription(int id) => '$baseUrl/push-subscriptions/$id';
 
+  /// AI Mascot Buddy Endpoints
+  static String get aiBuddyChat => '$baseUrl/ai/buddy/chat';
+  static String get aiBuddyExecuteAction => '$baseUrl/ai/buddy/execute-action';
+  static String get aiBuddyPlans => '$baseUrl/ai/buddy/plans';
+
   /// Network timeout
   static const Duration timeout = Duration(seconds: 5);
 }
-

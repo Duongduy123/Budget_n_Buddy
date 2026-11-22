@@ -1,5 +1,5 @@
 # Budget&Buddy API Quick Test Script
-$baseUrl = "http://localhost:8080/api"
+$baseUrl = "http://localhost:8081/api"
 
 Write-Host "===============================================" -ForegroundColor Cyan
 Write-Host "  Budget&Buddy Backend MVP - Quick Test Suite  " -ForegroundColor Cyan
@@ -17,7 +17,8 @@ function Test-Endpoint {
         $result = & $Action
         Write-Host "PASS" -ForegroundColor Green
         return $result
-    } catch {
+    }
+    catch {
         Write-Host "FAIL" -ForegroundColor Red
         Write-Host "  Error: $_" -ForegroundColor DarkRed
         return $null
@@ -52,8 +53,8 @@ $auth = Test-Endpoint "2. Demo Login (POST /api/auth/login)" {
 Test-Endpoint "3. Register New User (POST /api/auth/register)" {
     $rand = Get-Random -Minimum 1000 -Maximum 9999
     $body = @{
-        name = "Quick Test User $rand"
-        email = "test_$rand@budgetbuddy.vn"
+        name     = "Quick Test User $rand"
+        email    = "test_$rand@budgetbuddy.vn"
         password = "testpassword"
     } | ConvertTo-Json
     $res = Invoke-RestMethod -Uri "$baseUrl/auth/register" -Method Post -Body $body -ContentType "application/json"
@@ -75,12 +76,12 @@ $createdTx = Test-Endpoint "5. Create New Transaction (POST /api/transactions)" 
     $demoId = $auth.user.id
     $nowIso = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss")
     $body = @{
-        userId = $demoId
-        categoryId = 1
-        amount = 55000
-        date = $nowIso
-        title = "Quick Test Ăn Trưa"
-        note = "Automated test note"
+        userId        = $demoId
+        categoryId    = 1
+        amount        = 55000
+        date          = $nowIso
+        title         = "Quick Test Ăn Trưa"
+        note          = "Automated test note"
         paymentMethod = "Tiền mặt"
     } | ConvertTo-Json
     $res = Invoke-RestMethod -Uri "$baseUrl/transactions" -Method Post -Body $body -ContentType "application/json"
