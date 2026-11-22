@@ -74,6 +74,7 @@ class _SavingsGoalsPageState extends State<SavingsGoalsPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () {
           AddGoalSheet.show(
             context,

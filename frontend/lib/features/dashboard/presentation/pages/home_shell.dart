@@ -125,6 +125,7 @@ class _HomeShellState extends State<HomeShell> {
         children: pages,
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: null,
         onPressed: () => _showAddExpenseModal(context),
         backgroundColor: AppColors.primary,
         elevation: 4,

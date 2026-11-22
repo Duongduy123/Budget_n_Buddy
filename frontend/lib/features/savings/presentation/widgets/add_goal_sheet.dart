@@ -187,6 +187,7 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
               onPressed: _submit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
+                minimumSize: const Size.fromHeight(52),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),

@@ -230,6 +230,7 @@ class _SettlementSheetState extends State<SettlementSheet> {
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.success,
+                minimumSize: const Size.fromHeight(52),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
@@ -239,6 +240,7 @@ class _SettlementSheetState extends State<SettlementSheet> {
             onPressed: () => Navigator.of(context).pop(),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
+                minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Đóng', style: TextStyle(color: AppColors.textSecondary)),

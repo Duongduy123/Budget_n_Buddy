@@ -47,7 +47,7 @@ class AppButton extends StatelessWidget {
 
     if (isOutlined) {
       return SizedBox(
-        width: width,
+        width: width ?? double.infinity,
         child: OutlinedButton(
           onPressed: isLoading ? null : onPressed,
           style: OutlinedButton.styleFrom(
@@ -60,7 +60,7 @@ class AppButton extends StatelessWidget {
     }
 
     return SizedBox(
-      width: width,
+      width: width ?? double.infinity,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(

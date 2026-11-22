@@ -144,6 +144,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () {
           AddTripExpenseSheet.show(
             context,
