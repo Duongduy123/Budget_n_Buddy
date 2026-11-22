@@ -63,7 +63,7 @@ class _AddTripMemberDialogState extends State<AddTripMemberDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Thêm người bạn đồng hành vào chuyến đi (dữ liệu mô phỏng):',
+              'Thêm người bạn đồng hành vào chuyến đi:',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),

@@ -90,6 +90,22 @@ class TripController extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateTrip(Trip trip) async {
+    try {
+      final updated = await _repo.updateTrip(trip);
+      final idx = _trips.indexWhere((t) => t.id == trip.id);
+      if (idx != -1) {
+        _trips[idx] = updated;
+        notifyListeners();
+      }
+      return true;
+    } catch (e) {
+      _errorMessage = 'Không thể cập nhật chuyến đi.';
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> addMember(String tripId, TripMember member) async {
     try {
       await _repo.addMember(tripId, member);
@@ -151,6 +167,18 @@ class TripController extends ChangeNotifier {
       return true;
     } catch (e) {
       _errorMessage = 'Không thể thêm khoản chi tiêu nhóm.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateTripExpense(String tripId, TripExpense expense) async {
+    try {
+      await _repo.updateTripExpense(tripId, expense);
+      await loadTripExpensesAndSplit(tripId);
+      return true;
+    } catch (e) {
+      _errorMessage = 'Không thể cập nhật khoản chi tiêu nhóm.';
       notifyListeners();
       return false;
     }

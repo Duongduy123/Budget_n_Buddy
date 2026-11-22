@@ -118,14 +118,27 @@ class MockTripRepo implements TripRepo {
             tripId: tripId,
             title: expense.title,
             amount: expense.amount,
+            category: expense.category,
             payerUserId: expense.payerUserId,
             payerName: expense.payerName,
             splitMembers: expense.splitMembers,
+            receiptImageBase64: expense.receiptImageBase64,
             date: expense.date,
           )
         : expense;
     _expenses.add(exp);
     return exp;
+  }
+
+  @override
+  Future<TripExpense> updateTripExpense(String tripId, TripExpense expense) async {
+    final idx = _expenses.indexWhere((e) => e.id == expense.id);
+    if (idx != -1) {
+      _expenses[idx] = expense;
+    } else {
+      _expenses.add(expense);
+    }
+    return expense;
   }
 
   @override

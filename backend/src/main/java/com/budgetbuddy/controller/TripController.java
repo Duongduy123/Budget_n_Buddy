@@ -62,6 +62,11 @@ public class TripController {
         return ResponseEntity.ok(tripService.addExpense(tripId, dto));
     }
 
+    @PutMapping("/{tripId}/expenses/{expenseId}")
+    public ResponseEntity<TripExpenseDto> updateTripExpense(@PathVariable String tripId, @PathVariable String expenseId, @RequestBody TripExpenseDto dto) {
+        return ResponseEntity.ok(tripService.updateExpense(tripId, expenseId, dto));
+    }
+
     @DeleteMapping("/{tripId}/expenses/{expenseId}")
     public ResponseEntity<Void> deleteTripExpense(@PathVariable String tripId, @PathVariable String expenseId) {
         tripService.deleteExpense(expenseId);

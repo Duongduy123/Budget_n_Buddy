@@ -61,51 +61,6 @@ class _TripsPageState extends State<TripsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Future Scope Banner
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.explore_outlined, color: AppColors.primary, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Tính năng thử nghiệm (Future Scope Prototype)',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryDark,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'Quản lý ngân sách du lịch, theo dõi hạn mức nhóm và chia tiền bạn bè. Dữ liệu hiện được mô phỏng trong bộ nhớ.',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
               // Content: Loading / Empty / List
               if (tripCtrl.isLoading && tripCtrl.trips.isEmpty)
                 const Padding(

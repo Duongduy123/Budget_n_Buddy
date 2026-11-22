@@ -182,18 +182,6 @@ class _AddTripSheetState extends State<AddTripSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.blue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  '💡 Bản thử nghiệm (Prototype) — Dữ liệu lưu trong bộ nhớ phiên làm việc.',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF1D4ED8)),
-                ),
-              ),
               const SizedBox(height: 18),
 
               // Trip Name

@@ -3,9 +3,11 @@ class TripExpense {
   final String tripId;
   final String title;
   final int amount;
+  final String category; // 'dining', 'hotel', 'transport', 'activity', 'shopping', 'other'
   final String payerUserId;
   final String payerName;
   final List<String> splitMembers;
+  final String? receiptImageBase64;
   final DateTime date;
 
   const TripExpense({
@@ -13,11 +15,39 @@ class TripExpense {
     required this.tripId,
     required this.title,
     required this.amount,
+    this.category = 'dining',
     required this.payerUserId,
     required this.payerName,
     this.splitMembers = const [],
+    this.receiptImageBase64,
     required this.date,
   });
+
+  TripExpense copyWith({
+    String? id,
+    String? tripId,
+    String? title,
+    int? amount,
+    String? category,
+    String? payerUserId,
+    String? payerName,
+    List<String>? splitMembers,
+    String? receiptImageBase64,
+    DateTime? date,
+  }) {
+    return TripExpense(
+      id: id ?? this.id,
+      tripId: tripId ?? this.tripId,
+      title: title ?? this.title,
+      amount: amount ?? this.amount,
+      category: category ?? this.category,
+      payerUserId: payerUserId ?? this.payerUserId,
+      payerName: payerName ?? this.payerName,
+      splitMembers: splitMembers ?? this.splitMembers,
+      receiptImageBase64: receiptImageBase64 ?? this.receiptImageBase64,
+      date: date ?? this.date,
+    );
+  }
 
   factory TripExpense.fromJson(Map<String, dynamic> json) {
     return TripExpense(
@@ -25,9 +55,11 @@ class TripExpense {
       tripId: json['tripId'] as String,
       title: json['title'] as String,
       amount: (json['amount'] as num).toInt(),
+      category: json['category'] as String? ?? 'dining',
       payerUserId: json['payerUserId'] as String,
       payerName: json['payerName'] as String,
       splitMembers: (json['splitMembers'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      receiptImageBase64: json['receiptImageBase64'] as String?,
       date: json['date'] != null ? DateTime.parse(json['date'] as String) : DateTime.now(),
     );
   }
@@ -38,9 +70,11 @@ class TripExpense {
       'tripId': tripId,
       'title': title,
       'amount': amount,
+      'category': category,
       'payerUserId': payerUserId,
       'payerName': payerName,
       'splitMembers': splitMembers,
+      'receiptImageBase64': receiptImageBase64,
       'date': date.toIso8601String(),
     };
   }

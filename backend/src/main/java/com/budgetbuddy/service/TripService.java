@@ -97,13 +97,21 @@ public class TripService {
     @Transactional
     public TripExpenseDto addExpense(String tripId, TripExpenseDto dto) {
         TripEntity trip = tripRepository.findById(tripId).orElseThrow(() -> new RuntimeException("Trip not found"));
-        TripExpenseEntity entity = new TripExpenseEntity();
-        entity.setId(dto.getId() != null && !dto.getId().isEmpty() ? dto.getId() : UUID.randomUUID().toString());
+        TripExpenseEntity entity;
+        if (dto.getId() != null && tripExpenseRepository.existsById(dto.getId())) {
+            entity = tripExpenseRepository.findById(dto.getId()).get();
+        } else {
+            entity = new TripExpenseEntity();
+            entity.setId(dto.getId() != null && !dto.getId().isEmpty() ? dto.getId() : UUID.randomUUID().toString());
+        }
+
         entity.setTrip(trip);
         entity.setTitle(dto.getTitle());
         entity.setAmount(dto.getAmount());
+        entity.setCategory(dto.getCategory() != null ? dto.getCategory() : "dining");
         entity.setPayerUserId(dto.getPayerUserId());
         entity.setPayerName(dto.getPayerName());
+        entity.setReceiptImageBase64(dto.getReceiptImageBase64());
         try {
             entity.setSplitMembersJson(objectMapper.writeValueAsString(dto.getSplitMembers()));
         } catch (Exception e) {
@@ -113,6 +121,12 @@ public class TripService {
 
         TripExpenseEntity saved = tripExpenseRepository.save(entity);
         return toExpenseDto(saved);
+    }
+
+    @Transactional
+    public TripExpenseDto updateExpense(String tripId, String expenseId, TripExpenseDto dto) {
+        dto.setId(expenseId);
+        return addExpense(tripId, dto);
     }
 
     @Transactional
@@ -251,8 +265,10 @@ public class TripService {
         dto.setTripId(entity.getTrip().getId());
         dto.setTitle(entity.getTitle());
         dto.setAmount(entity.getAmount());
+        dto.setCategory(entity.getCategory() != null ? entity.getCategory() : "dining");
         dto.setPayerUserId(entity.getPayerUserId());
         dto.setPayerName(entity.getPayerName());
+        dto.setReceiptImageBase64(entity.getReceiptImageBase64());
         try {
             dto.setSplitMembers(objectMapper.readValue(entity.getSplitMembersJson(), new TypeReference<List<String>>() {}));
         } catch (Exception e) {

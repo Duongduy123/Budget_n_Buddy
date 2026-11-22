@@ -5,10 +5,14 @@ import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
 import '../../../../domain/entities/trip.dart';
+import '../../../../domain/entities/trip_split.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_expense_sheet.dart';
 import '../widgets/add_trip_member_dialog.dart';
+import '../widgets/edit_trip_sheet.dart';
+import '../widgets/receipt_viewer_dialog.dart';
+import '../widgets/settlement_sheet.dart';
 
 class TripDetailPage extends StatefulWidget {
   final String tripId;
@@ -26,6 +30,60 @@ class _TripDetailPageState extends State<TripDetailPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<TripController>().loadTripExpensesAndSplit(widget.tripId);
     });
+  }
+
+  IconData _getCategoryIcon(String cat) {
+    switch (cat) {
+      case 'hotel':
+        return Icons.hotel_outlined;
+      case 'transport':
+        return Icons.directions_car_outlined;
+      case 'activity':
+        return Icons.attractions_outlined;
+      case 'shopping':
+        return Icons.shopping_bag_outlined;
+      case 'other':
+        return Icons.more_horiz_outlined;
+      case 'dining':
+      default:
+        return Icons.restaurant_outlined;
+    }
+  }
+
+  Color _getCategoryColor(String cat) {
+    switch (cat) {
+      case 'hotel':
+        return AppColors.primary;
+      case 'transport':
+        return AppColors.catTransport;
+      case 'activity':
+        return AppColors.catEntertainment;
+      case 'shopping':
+        return AppColors.catShopping;
+      case 'other':
+        return AppColors.catOther;
+      case 'dining':
+      default:
+        return AppColors.catFood;
+    }
+  }
+
+  String _getCategoryName(String cat) {
+    switch (cat) {
+      case 'hotel':
+        return 'Chỗ ở';
+      case 'transport':
+        return 'Di chuyển';
+      case 'activity':
+        return 'Vui chơi';
+      case 'shopping':
+        return 'Mua sắm';
+      case 'other':
+        return 'Khác';
+      case 'dining':
+      default:
+        return 'Ăn uống';
+    }
   }
 
   @override
@@ -57,6 +115,27 @@ class _TripDetailPageState extends State<TripDetailPage> {
       appBar: AppBar(
         title: Text(trip.name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Chỉnh sửa',
+            onPressed: () {
+              EditTripSheet.show(
+                context,
+                trip: trip,
+                onSave: (updated) async {
+                  final ok = await tripCtrl.updateTrip(updated);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(ok ? 'Đã cập nhật thông tin chuyến đi' : 'Không thể cập nhật'),
+                        backgroundColor: ok ? AppColors.primary : AppColors.error,
+                      ),
+                    );
+                  }
+                },
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.delete_outline, color: AppColors.error),
             tooltip: 'Xóa chuyến đi',
@@ -229,6 +308,53 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       ],
                     ),
                   ],
+
+                  // Category Breakdown in Trip
+                  if (tripCtrl.tripExpenses.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Phân bổ chi tiêu theo danh mục',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    ),
+                    const SizedBox(height: 8),
+                    Builder(
+                      builder: (_) {
+                        final Map<String, int> catAmounts = {};
+                        for (final exp in tripCtrl.tripExpenses) {
+                          catAmounts[exp.category] = (catAmounts[exp.category] ?? 0) + exp.amount;
+                        }
+                        return Column(
+                          children: catAmounts.entries.map((entry) {
+                            final pct = actualTotalSpent > 0 ? (entry.value / actualTotalSpent * 100).round() : 0;
+                            final color = _getCategoryColor(entry.key);
+                            final icon = _getCategoryIcon(entry.key);
+                            final name = _getCategoryName(entry.key);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                children: [
+                                  Icon(icon, size: 16, color: color),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      name,
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                                    ),
+                                  ),
+                                  Text(
+                                    '$pct% (${Formatters.formatVND(entry.value)})',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        );
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -283,7 +409,39 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       final isMeDebtor = debt.fromUserId == currentUserId;
                       final isMeCreditor = debt.toUserId == currentUserId;
 
-                      return Container(
+                      return InkWell(
+                        onTap: () {
+                          SettlementSheet.show(
+                            context,
+                            trip: trip,
+                            debt: debt,
+                            currentUserId: currentUserId,
+                            onSettled: () async {
+                              // Record a settlement expense in the group
+                              final settleExpense = TripExpense(
+                                id: '',
+                                tripId: trip.id,
+                                title: 'Thanh toán nợ: ${debt.fromUserName} trả ${debt.toUserName}',
+                                amount: debt.amount,
+                                payerUserId: debt.fromUserId,
+                                payerName: debt.fromUserName,
+                                splitMembers: [debt.toUserId],
+                                date: DateTime.now(),
+                              );
+                              await tripCtrl.addTripExpense(trip.id, settleExpense);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Đã ghi nhận thanh toán quyết toán thành công!'),
+                                    backgroundColor: AppColors.success,
+                                  ),
+                                );
+                              }
+                            },
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -340,9 +498,11 @@ class _TripDetailPageState extends State<TripDetailPage> {
                                 ],
                               ),
                             ),
+                            const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
                           ],
                         ),
-                      );
+                      ),
+                    );
                     }),
                 ],
               ),
@@ -401,50 +561,64 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       final paid = splitSummary?.paidByUser[member.userId] ?? 0;
                       final net = splitSummary?.netBalanceByUser[member.userId] ?? 0;
 
-                      return ListTile(
-                        leading: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: member.isOwner ? AppColors.primary : const Color(0xFF6366F1),
-                          child: Text(
-                            initial,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
-                          ),
-                        ),
-                        title: Row(
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        child: Row(
                           children: [
-                            Text(member.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                            if (member.isOwner) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryLight,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Text(
-                                  'Trưởng nhóm',
-                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        subtitle: Text('Đã chi: ${Formatters.formatVND(paid)}', style: const TextStyle(fontSize: 11)),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              net >= 0 ? '+${Formatters.formatVND(net)}' : Formatters.formatVND(net),
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: net >= 0 ? AppColors.success : AppColors.error,
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor: member.isOwner ? AppColors.primary : const Color(0xFF6366F1),
+                              child: Text(
+                                initial,
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
                               ),
                             ),
-                            Text(
-                              net >= 0 ? 'nhận lại' : 'còn nợ',
-                              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(member.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                      if (member.isOwner) ...[
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primaryLight,
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: const Text(
+                                            'Trưởng nhóm',
+                                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text('Đã chi: ${Formatters.formatVND(paid)}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                                ],
+                              ),
+                            ),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  net >= 0 ? '+${Formatters.formatVND(net)}' : Formatters.formatVND(net),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: net >= 0 ? AppColors.success : AppColors.error,
+                                  ),
+                                ),
+                                Text(
+                                  net >= 0 ? 'nhận lại' : 'còn nợ',
+                                  style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -496,21 +670,95 @@ class _TripDetailPageState extends State<TripDetailPage> {
                       separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, index) {
                         final exp = tripCtrl.tripExpenses[index];
-                        return ListTile(
-                          title: Text(exp.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                          subtitle: Text(
-                            '${exp.payerName} đã trả • ${exp.splitMembers.length} người chia',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        final catColor = _getCategoryColor(exp.category);
+                        final catIcon = _getCategoryIcon(exp.category);
+                        final hasReceipt = exp.receiptImageBase64 != null && exp.receiptImageBase64!.isNotEmpty;
+
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          child: Row(
                             children: [
+                              CircleAvatar(
+                                backgroundColor: catColor.withValues(alpha: 0.15),
+                                child: Icon(catIcon, color: catColor, size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            exp.title,
+                                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (hasReceipt)
+                                          InkWell(
+                                            onTap: () {
+                                              ReceiptViewerDialog.show(
+                                                context,
+                                                title: exp.title,
+                                                receiptBase64: exp.receiptImageBase64!,
+                                              );
+                                            },
+                                            borderRadius: BorderRadius.circular(4),
+                                            child: const Padding(
+                                              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                              child: Icon(Icons.receipt_long, size: 18, color: AppColors.primary),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${exp.payerName} đã trả • ${_getCategoryName(exp.category)} • ${exp.splitMembers.length} người chia',
+                                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               Text(
                                 Formatters.formatVND(exp.amount),
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                               ),
                               IconButton(
+                                icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
+                                tooltip: 'Chỉnh sửa khoản chi',
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(6),
+                                onPressed: () {
+                                  AddTripExpenseSheet.show(
+                                    context,
+                                    trip: trip,
+                                    currentUserId: currentUserId,
+                                    existingExpense: exp,
+                                    onSave: (updatedExp) async {
+                                      final ok = await tripCtrl.updateTripExpense(trip.id, updatedExp);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(ok ? 'Đã cập nhật khoản chi' : 'Lỗi khi cập nhật'),
+                                            backgroundColor: ok ? AppColors.primary : AppColors.error,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  );
+                                },
+                              ),
+                              IconButton(
                                 icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
+                                tooltip: 'Xóa khoản chi',
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(6),
                                 onPressed: () => tripCtrl.deleteTripExpense(trip.id, exp.id),
                               ),
                             ],

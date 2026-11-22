@@ -71,6 +71,12 @@ class ApiTripRepo implements TripRepo {
   }
 
   @override
+  Future<TripExpense> updateTripExpense(String tripId, TripExpense expense) async {
+    final json = await _client.put('${ApiConstants.trips}/$tripId/expenses/${expense.id}', body: expense.toJson()) as Map<String, dynamic>;
+    return TripExpense.fromJson(json);
+  }
+
+  @override
   Future<void> deleteTripExpense(String tripId, String expenseId) async {
     await _client.delete('${ApiConstants.trips}/$tripId/expenses/$expenseId');
   }

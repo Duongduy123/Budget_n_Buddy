@@ -13,6 +13,7 @@ abstract class TripRepo {
   // Splitwise extension
   Future<List<TripExpense>> getTripExpenses(String tripId);
   Future<TripExpense> addTripExpense(String tripId, TripExpense expense);
+  Future<TripExpense> updateTripExpense(String tripId, TripExpense expense);
   Future<void> deleteTripExpense(String tripId, String expenseId);
   Future<SplitSummary> getSplitSummary(String tripId);
 }

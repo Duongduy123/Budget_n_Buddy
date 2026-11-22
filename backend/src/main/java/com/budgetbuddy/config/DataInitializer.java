@@ -78,9 +78,11 @@ public class DataInitializer implements CommandLineRunner {
                 savedTrip,
                 "Homestay Đà Lạt Villa (3 đêm)",
                 3600000L,
+                "hotel",
                 "demo_user_001",
                 "Demo User",
                 "[\"demo_user_001\",\"test_user_002\",\"user_003\",\"user_004\"]",
+                null,
                 LocalDateTime.now().minusDays(4)
         );
 
@@ -89,9 +91,11 @@ public class DataInitializer implements CommandLineRunner {
                 savedTrip,
                 "Lẩu gà lá é Tao Ngộ",
                 800000L,
+                "dining",
                 "test_user_002",
                 "Nguyễn Văn An",
                 "[\"demo_user_001\",\"test_user_002\",\"user_003\",\"user_004\"]",
+                null,
                 LocalDateTime.now().minusDays(3)
         );
 
@@ -100,9 +104,11 @@ public class DataInitializer implements CommandLineRunner {
                 savedTrip,
                 "Thuê xe máy 4 chiếc (3 ngày)",
                 1800000L,
+                "transport",
                 "user_003",
                 "Trần Thị Bình",
                 "[\"demo_user_001\",\"test_user_002\",\"user_003\",\"user_004\"]",
+                null,
                 LocalDateTime.now().minusDays(3)
         );
 

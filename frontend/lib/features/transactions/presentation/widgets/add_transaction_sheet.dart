@@ -37,6 +37,7 @@ class AddTransactionSheet extends StatefulWidget {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => AddTransactionSheet(
         initialTitle: initialTitle,
@@ -274,21 +275,16 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: Category.defaultCategories.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final cat = Category.defaultCategories[index];
-                    return CategoryChip(
-                      category: cat,
-                      isSelected: _selectedCategory == cat.id,
-                      onTap: () => setState(() => _selectedCategory = cat.id),
-                    );
-                  },
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: Category.defaultCategories.map((cat) {
+                  return CategoryChip(
+                    category: cat,
+                    isSelected: _selectedCategory == cat.id,
+                    onTap: () => setState(() => _selectedCategory = cat.id),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 16),
 
