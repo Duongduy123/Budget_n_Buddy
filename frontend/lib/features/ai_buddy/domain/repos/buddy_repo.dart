@@ -9,6 +9,8 @@ abstract class BuddyRepo {
     String? selectedPlan,
     String? selectedSubOption,
     required List<BuddyChatMessage> history,
+    String? imageBase64,
+    String? replyToText,
   });
 
   Future<Map<String, dynamic>> executeAction({

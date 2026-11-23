@@ -247,7 +247,7 @@ public class AiBuddyService {
                 (geminiApiKey != null ? "PRESENT(len=" + geminiApiKey.length() + ")" : "NULL") +
                 ", aiMode=" + aiMode + ", model=" + geminiModel);
         if (geminiApiKey != null && !geminiApiKey.isBlank() && !"simulated".equalsIgnoreCase(aiMode)) {
-            String geminiReply = callGeminiApi(msg, request.getHistory(), financialContext);
+            String geminiReply = callGeminiApi(msg, request.getHistory(), financialContext, request.getImageBase64(), request.getImageMimeType(), request.getReplyToText());
             if (geminiReply != null && !geminiReply.isBlank()) {
                 AiBuddyChatResponse resp = new AiBuddyChatResponse();
                 resp.setReplyText(geminiReply);
@@ -333,7 +333,7 @@ public class AiBuddyService {
         return resp;
     }
 
-    private String callGeminiApi(String userPrompt, List<AiChatMessageDto> history, String financialContext) {
+    private String callGeminiApi(String userPrompt, List<AiChatMessageDto> history, String financialContext, String imageBase64, String imageMimeType, String replyToText) {
         String primaryModel = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel : "gemini-3.5-flash";
         List<String> modelsToTry = new ArrayList<>();
         modelsToTry.add(primaryModel);
@@ -387,15 +387,28 @@ public class AiBuddyService {
             "• Dùng emoji phù hợp: 💰 🛒 📊 ✅ 🍜 ☕ — không quá 3 emoji/câu\n" +
             "• Cuối tin nhắn LUÔN gợi ý hành động tiếp theo ngắn gọn\n" +
             "• Nếu dữ liệu tài chính thực tế được cung cấp ở trên, BẮT BUỘC sử dụng số liệu đó để trả lời chính xác\n" +
-            "• KHÔNG được bịa đặt số liệu chi tiêu nếu dữ liệu thực tế đã có sẵn";
+            "• KHÔNG được bịa đặt số liệu chi tiêu nếu dữ liệu thực tế đã có sẵn\n" +
+            "• Khi người dùng gửi hình ảnh (hóa đơn, biên lai, mua sắm, món ăn): Hãy đọc và trích xuất các thông tin số tiền, tên quán/cửa hàng, phân loại danh mục (Ăn uống, Mua sắm, Di chuyển...) và tư vấn chi tiêu súc tích.";
+
+        String fullUserPrompt = userPrompt;
+        if (replyToText != null && !replyToText.isBlank()) {
+            fullUserPrompt = "[Trả lời tin nhắn trước: \"" + replyToText + "\"]\n" + fullUserPrompt;
+        }
 
         String escapedSystem = escapeJson(systemInstruction);
-        String escapedUser = escapeJson(userPrompt);
+        String escapedUser = escapeJson(fullUserPrompt);
+
+        StringBuilder partsJson = new StringBuilder();
+        partsJson.append("{ \"text\": \"").append(escapedUser).append("\" }");
+        if (imageBase64 != null && !imageBase64.isBlank()) {
+            String mime = (imageMimeType != null && !imageMimeType.isBlank()) ? imageMimeType : "image/jpeg";
+            partsJson.append(",\n      { \"inline_data\": { \"mime_type\": \"").append(mime).append("\", \"data\": \"").append(imageBase64).append("\" } }");
+        }
 
         String requestBody = "{\n"
                 + "  \"system_instruction\": { \"parts\": [ { \"text\": \"" + escapedSystem + "\" } ] },\n"
                 + "  \"contents\": [\n"
-                + "    { \"role\": \"user\", \"parts\": [ { \"text\": \"" + escapedUser + "\" } ] }\n"
+                + "    { \"role\": \"user\", \"parts\": [ " + partsJson.toString() + " ] }\n"
                 + "  ]\n"
                 + "}";
 

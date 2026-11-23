@@ -5,6 +5,10 @@ import com.budgetbuddy.entity.*;
 import com.budgetbuddy.repository.UserRepository;
 import com.budgetbuddy.service.AuthService;
 import com.budgetbuddy.service.TripService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -16,6 +20,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/trips")
+@Tag(name = "6. Trips & Group Budgets", description = "Quản lý chuyến đi nhóm, phân bổ ngân sách chung và chia sẻ chi tiêu nhóm")
 public class TripController {
 
     private final TripService tripService;
@@ -31,8 +36,10 @@ public class TripController {
     // ── Trips Endpoints ───────────────────────────────────────────────────────
 
     @PostMapping
+    @Operation(summary = "Tạo chuyến đi nhóm mới")
+    @ApiResponse(responseCode = "201", description = "Tạo chuyến đi thành công")
     public ResponseEntity<TripDto> createTrip(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             @Valid @RequestBody CreateTripRequest request
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
@@ -47,8 +54,10 @@ public class TripController {
     }
 
     @GetMapping
+    @Operation(summary = "Lấy danh sách các chuyến đi của người dùng")
+    @ApiResponse(responseCode = "200", description = "Danh sách chuyến đi")
     public ResponseEntity<List<TripDto>> listTrips(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         List<TripEntity> trips = tripService.listTripsForUser(currentUserId);
@@ -57,9 +66,11 @@ public class TripController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Lấy chi tiết chuyến đi theo ID")
+    @ApiResponse(responseCode = "200", description = "Tìm thấy chuyến đi")
     public ResponseEntity<TripDto> getTripById(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         TripEntity trip = tripService.getTripById(id, currentUserId);
@@ -67,9 +78,11 @@ public class TripController {
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Cập nhật thông tin chuyến đi")
+    @ApiResponse(responseCode = "200", description = "Cập nhật thành công")
     public ResponseEntity<TripDto> updateTrip(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
             @RequestBody UpdateTripRequest request
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
@@ -84,9 +97,11 @@ public class TripController {
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Xóa chuyến đi theo ID")
+    @ApiResponse(responseCode = "204", description = "Xóa thành công")
     public ResponseEntity<Void> deleteTrip(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         tripService.deleteTrip(id, currentUserId);
@@ -96,9 +111,10 @@ public class TripController {
     // ── Memberships Endpoints ─────────────────────────────────────────────────
 
     @GetMapping("/{id}/members")
+    @Operation(summary = "Lấy danh sách thành viên trong chuyến đi")
     public ResponseEntity<List<TripMemberDto>> listMembers(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         List<GroupBudgetMemberEntity> members = tripService.listActiveMembers(id, currentUserId);
@@ -112,9 +128,10 @@ public class TripController {
     }
 
     @PostMapping("/{id}/members")
+    @Operation(summary = "Thêm thành viên vào chuyến đi")
     public ResponseEntity<TripMemberDto> addMember(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
             @Valid @RequestBody AddMemberRequest request
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
@@ -124,10 +141,11 @@ public class TripController {
     }
 
     @DeleteMapping("/{id}/members/{userId}")
+    @Operation(summary = "Xóa thành viên khỏi chuyến đi")
     public ResponseEntity<Void> removeMember(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
-            @PathVariable Integer userId
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
+            @Parameter(description = "ID thành viên cần xóa") @PathVariable Integer userId
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         tripService.removeMember(id, currentUserId, userId);
@@ -135,9 +153,10 @@ public class TripController {
     }
 
     @PostMapping("/{id}/leave")
+    @Operation(summary = "Rời khỏi chuyến đi")
     public ResponseEntity<Void> leaveTrip(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         tripService.leaveTrip(id, currentUserId);
@@ -147,9 +166,10 @@ public class TripController {
     // ── Group Budget Endpoints ────────────────────────────────────────────────
 
     @GetMapping("/{id}/budget")
+    @Operation(summary = "Lấy thông tin ngân sách nhóm của chuyến đi")
     public ResponseEntity<GroupBudgetDto> getGroupBudget(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         GroupBudgetEntity budget = tripService.getGroupBudget(id, currentUserId);
@@ -157,9 +177,10 @@ public class TripController {
     }
 
     @PutMapping("/{id}/budget")
+    @Operation(summary = "Cập nhật tổng hạn mức ngân sách nhóm")
     public ResponseEntity<GroupBudgetDto> updateGroupBudget(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
             @RequestBody UpdateGroupBudgetRequest request
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
@@ -168,9 +189,10 @@ public class TripController {
     }
 
     @GetMapping("/{id}/budget/categories")
+    @Operation(summary = "Lấy hạn mức theo danh mục của ngân sách nhóm")
     public ResponseEntity<List<GroupBudgetCategoryLimitDto>> listGroupCategoryLimits(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         List<GroupBudgetCategoryLimitEntity> limits = tripService.listGroupCategoryLimits(id, currentUserId);
@@ -181,10 +203,11 @@ public class TripController {
     }
 
     @PutMapping("/{id}/budget/categories/{categoryId}")
+    @Operation(summary = "Thiết lập hạn mức danh mục cho ngân sách nhóm")
     public ResponseEntity<GroupBudgetCategoryLimitDto> setGroupCategoryLimit(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
-            @PathVariable Integer categoryId,
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
+            @Parameter(description = "ID danh mục") @PathVariable Integer categoryId,
             @Valid @RequestBody SetGroupCategoryLimitRequest request
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
@@ -193,10 +216,11 @@ public class TripController {
     }
 
     @DeleteMapping("/{id}/budget/categories/{categoryId}")
+    @Operation(summary = "Xóa hạn mức danh mục của ngân sách nhóm")
     public ResponseEntity<Void> removeGroupCategoryLimit(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
-            @PathVariable Integer categoryId
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
+            @Parameter(description = "ID danh mục") @PathVariable Integer categoryId
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         tripService.removeGroupCategoryLimit(id, currentUserId, categoryId);
@@ -206,10 +230,11 @@ public class TripController {
     // ── Transaction Association Endpoints ─────────────────────────────────────
 
     @PostMapping("/{id}/transactions/{txId}")
+    @Operation(summary = "Gắn một giao dịch cá nhân vào chuyến đi nhóm")
     public ResponseEntity<TransactionDto> attachTransaction(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
-            @PathVariable Integer txId
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
+            @Parameter(description = "ID giao dịch") @PathVariable Integer txId
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         TransactionEntity tx = tripService.attachTransaction(id, txId, currentUserId);
@@ -217,10 +242,11 @@ public class TripController {
     }
 
     @DeleteMapping("/{id}/transactions/{txId}")
+    @Operation(summary = "Hủy liên kết giao dịch khỏi chuyến đi nhóm")
     public ResponseEntity<Void> detachTransaction(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id,
-            @PathVariable Integer txId
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID chuyến đi") @PathVariable Integer id,
+            @Parameter(description = "ID giao dịch") @PathVariable Integer txId
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         tripService.detachTransaction(id, txId, currentUserId);
@@ -252,4 +278,5 @@ public class TripController {
         return userId;
     }
 }
+
 

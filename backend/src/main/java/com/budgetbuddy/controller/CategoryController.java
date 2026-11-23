@@ -3,6 +3,10 @@ package com.budgetbuddy.controller;
 import com.budgetbuddy.dto.CategoryDto;
 import com.budgetbuddy.service.AuthService;
 import com.budgetbuddy.service.CategoryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/categories")
+@Tag(name = "5. Categories", description = "Quản lý danh mục thu chi (mặc định hệ thống và danh mục tùy chỉnh của người dùng)")
 public class CategoryController {
 
     private final CategoryService categoryService;
@@ -23,9 +28,12 @@ public class CategoryController {
     }
 
     @GetMapping
+    @Operation(summary = "Lấy danh sách danh mục thu/chi hiển thị cho người dùng", description = "Bao gồm các danh mục mặc định của hệ thống và danh mục cá nhân của người dùng.")
+    @ApiResponse(responseCode = "200", description = "Danh sách danh mục")
+    @ApiResponse(responseCode = "401", description = "Chưa xác thực người dùng")
     public ResponseEntity<List<CategoryDto>> getCategories(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @RequestParam(value = "userId", required = false) Integer userIdParam
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID người dùng (nếu không truyền token)") @RequestParam(value = "userId", required = false) Integer userIdParam
     ) {
         Integer userId = null;
         // 1. Check active HTTP session (PostgreSQL-persisted session for browser/Flutter Web)

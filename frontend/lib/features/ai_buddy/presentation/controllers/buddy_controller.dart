@@ -20,6 +20,9 @@ class BuddyController extends ChangeNotifier {
   /// Timer for the 20-second progress-notification trigger.
   Timer? _thinkingTimer;
 
+  /// The message the user is currently replying to (if any)
+  BuddyChatMessage? _replyingToMessage;
+
   final List<BuddyChatMessage> _messages = [];
   String _currentStep = 'ASK_BUDGET';
   int? _dailyBudget;
@@ -34,11 +37,22 @@ class BuddyController extends ChangeNotifier {
 
   bool get isOpen => _isOpen;
   bool get isThinking => _isThinking;
+  BuddyChatMessage? get replyingToMessage => _replyingToMessage;
   List<BuddyChatMessage> get messages => List.unmodifiable(_messages);
   String get currentStep => _currentStep;
   int? get dailyBudget => _dailyBudget;
 
   int get _userId => _getUserId() ?? 1;
+
+  void setReplyingTo(BuddyChatMessage? msg) {
+    _replyingToMessage = msg;
+    notifyListeners();
+  }
+
+  void cancelReplying() {
+    _replyingToMessage = null;
+    notifyListeners();
+  }
 
   Future<void> initSession() async {
     if (_isInitialized) return;
@@ -83,20 +97,28 @@ class BuddyController extends ChangeNotifier {
     _thinkingTimer?.cancel();
     _thinkingTimer = null;
     _processingNoticeIndex = null;
+    _replyingToMessage = null;
     _startFreshGreeting();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('buddy_session_user_$_userId');
   }
 
-  Future<void> sendUserMessage(String text) async {
+  Future<void> sendUserMessage(String text, {String? imageBase64}) async {
     final clean = text.trim();
-    if (clean.isEmpty) return;
+    if (clean.isEmpty && (imageBase64 == null || imageBase64.isEmpty)) return;
+
+    // Capture reply context if active
+    final replyContext = _replyingToMessage;
+    _replyingToMessage = null; // reset active reply
 
     // 1. Add User message to RAM
     _messages.add(BuddyChatMessage(
       sender: 'user',
-      text: clean,
+      text: clean.isNotEmpty ? clean : (imageBase64 != null ? '📷 Đã gửi một hình ảnh' : ''),
       timestamp: DateTime.now(),
+      replyToText: replyContext?.text,
+      replyToSender: replyContext?.isBuddy == true ? 'Buddy' : (replyContext != null ? 'Bạn' : null),
+      imageBase64: imageBase64,
     ));
 
     // Update state based on current step
@@ -140,6 +162,8 @@ class BuddyController extends ChangeNotifier {
         selectedPlan: _selectedPlan,
         selectedSubOption: _selectedSubOption,
         history: _messages,
+        imageBase64: imageBase64,
+        replyToText: replyContext?.text,
       );
 
       _thinkingTimer?.cancel();

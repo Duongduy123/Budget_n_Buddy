@@ -361,3 +361,6 @@ These items are future enhancements and should not be considered implemented unt
 ---
 
 **Budget&Buddy** is being developed incrementally. See `plans/budget-buddy.md`, `plans/PROGRESS.md`, and `plans/NEXT_SESSION.md` for current requirements, implementation status, verification results, and the next development task.
+
+## API DOCUMENTATION
+visit this link to view automated api documentation page: http://localhost:8081/swagger-ui.html

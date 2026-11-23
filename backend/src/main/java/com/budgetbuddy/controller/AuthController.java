@@ -6,6 +6,10 @@ import com.budgetbuddy.dto.RegisterRequest;
 import com.budgetbuddy.entity.UserEntity;
 import com.budgetbuddy.service.AuthService;
 import com.budgetbuddy.service.PushSubscriptionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -22,6 +26,7 @@ import java.util.Collections;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "1. Authentication", description = "Quản lý đăng ký, đăng nhập, phiên làm việc (Session) & hồ sơ người dùng")
 public class AuthController {
 
     public static final String SESSION_USER_ID_KEY = "USER_ID";
@@ -42,9 +47,11 @@ public class AuthController {
      * Invalidates the active HTTP session from PostgreSQL and clears SecurityContext.
      */
     @PostMapping("/logout")
+    @Operation(summary = "Đăng xuất tài khoản", description = "Hủy session trên server, thu hồi auth token và device push subscription nếu được cung cấp.")
+    @ApiResponse(responseCode = "204", description = "Đăng xuất thành công")
     public ResponseEntity<Void> logout(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @RequestParam(value = "deviceToken", required = false) String deviceToken,
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "Device token push notification cần thu hồi (tùy chọn)") @RequestParam(value = "deviceToken", required = false) String deviceToken,
             HttpServletRequest httpRequest
     ) {
         Integer authenticatedUserId = null;
@@ -81,6 +88,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Đăng nhập", description = "Xác thực email và mật khẩu, trả về thông tin người dùng kèm Bearer JWT token.")
+    @ApiResponse(responseCode = "200", description = "Đăng nhập thành công")
+    @ApiResponse(responseCode = "401", description = "Sai email hoặc mật khẩu")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest
@@ -91,6 +101,9 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @Operation(summary = "Đăng ký tài khoản mới", description = "Tạo tài khoản mới với email, mật khẩu và tên người dùng.")
+    @ApiResponse(responseCode = "200", description = "Đăng ký thành công")
+    @ApiResponse(responseCode = "400", description = "Dữ liệu đăng ký không hợp lệ hoặc email đã tồn tại")
     public ResponseEntity<AuthResponse> register(
             @Valid @RequestBody RegisterRequest request,
             HttpServletRequest httpRequest
@@ -106,9 +119,12 @@ public class AuthController {
      * without requiring re-login if the session is still active (< 15 mins idle).
      */
     @GetMapping("/me")
+    @Operation(summary = "Lấy thông tin người dùng hiện tại", description = "Kiểm tra phiên đăng nhập từ HTTP Session hoặc Bearer Token, khôi phục trạng thái đăng nhập khi F5 trình duyệt.")
+    @ApiResponse(responseCode = "200", description = "Session hợp lệ, trả về User DTO")
+    @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc session đã hết hạn")
     public ResponseEntity<AuthResponse.UserDto> getCurrentUser(
             HttpServletRequest httpRequest,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         Integer userId = null;
 
@@ -142,7 +158,10 @@ public class AuthController {
     }
 
     @GetMapping("/users/{id}")
-    public ResponseEntity<?> getUser(@PathVariable Integer id) {
+    @Operation(summary = "Lấy thông tin người dùng theo ID")
+    @ApiResponse(responseCode = "200", description = "Tìm thấy người dùng")
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
+    public ResponseEntity<?> getUser(@Parameter(description = "User ID") @PathVariable Integer id) {
         return authService.getUserById(id)
                 .map(user -> ResponseEntity.ok(new AuthResponse.UserDto(
                         user.getId(),
@@ -157,8 +176,10 @@ public class AuthController {
     }
 
     @PutMapping("/users/{id}")
+    @Operation(summary = "Cập nhật thông tin người dùng theo ID")
+    @ApiResponse(responseCode = "200", description = "Cập nhật thành công")
     public ResponseEntity<AuthResponse.UserDto> updateUser(
-            @PathVariable Integer id,
+            @Parameter(description = "User ID") @PathVariable Integer id,
             @RequestBody com.budgetbuddy.dto.UpdateUserRequest request
     ) {
         UserEntity updated = authService.updateUser(id, request);

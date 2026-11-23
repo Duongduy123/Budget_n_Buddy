@@ -17,6 +17,8 @@ class ApiBuddyRepo implements BuddyRepo {
     String? selectedPlan,
     String? selectedSubOption,
     required List<BuddyChatMessage> history,
+    String? imageBase64,
+    String? replyToText,
   }) async {
     final historyDto = history
         .map((m) => {
@@ -26,7 +28,7 @@ class ApiBuddyRepo implements BuddyRepo {
             })
         .toList();
 
-    final body = {
+    final body = <String, dynamic>{
       'userId': userId,
       'message': message,
       'currentStep': currentStep,
@@ -35,6 +37,8 @@ class ApiBuddyRepo implements BuddyRepo {
       'selectedSubOption': selectedSubOption,
       'history': historyDto,
     };
+    if (imageBase64 != null) body['imageBase64'] = imageBase64;
+    if (replyToText != null) body['replyToText'] = replyToText;
 
     // AI endpoints may take up to ~25s for Gemini to respond — use extended timeout.
     final res = await _client.post(

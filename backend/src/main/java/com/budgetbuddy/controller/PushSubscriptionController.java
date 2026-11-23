@@ -4,6 +4,10 @@ import com.budgetbuddy.dto.PushSubscriptionDto;
 import com.budgetbuddy.dto.RegisterPushSubscriptionRequest;
 import com.budgetbuddy.service.AuthService;
 import com.budgetbuddy.service.PushSubscriptionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -15,6 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/push-subscriptions")
+@Tag(name = "8. Push Subscriptions", description = "Quản lý đăng ký nhận thông báo đẩy qua Web Push (VAPID) và Mobile (FCM)")
 public class PushSubscriptionController {
 
     private final PushSubscriptionService pushSubscriptionService;
@@ -26,8 +31,10 @@ public class PushSubscriptionController {
     }
 
     @PostMapping
+    @Operation(summary = "Đăng ký thiết bị nhận push notification", description = "Hỗ trợ Web Push VAPID keys hoặc FCM token.")
+    @ApiResponse(responseCode = "201", description = "Đăng ký thành công")
     public ResponseEntity<PushSubscriptionDto> registerSubscription(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             @Valid @RequestBody RegisterPushSubscriptionRequest request
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
@@ -36,8 +43,10 @@ public class PushSubscriptionController {
     }
 
     @GetMapping
+    @Operation(summary = "Lấy danh sách các subscription thiết bị của người dùng")
+    @ApiResponse(responseCode = "200", description = "Danh sách push subscriptions")
     public ResponseEntity<List<PushSubscriptionDto>> listSubscriptions(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         List<PushSubscriptionDto> list = pushSubscriptionService.listSubscriptionsForUser(currentUserId);
@@ -45,10 +54,12 @@ public class PushSubscriptionController {
     }
 
     @DeleteMapping
+    @Operation(summary = "Hủy đăng ký nhận push notification theo token hoặc endpoint")
+    @ApiResponse(responseCode = "204", description = "Hủy đăng ký thành công")
     public ResponseEntity<Void> deleteSubscription(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @RequestParam(value = "token", required = false) String token,
-            @RequestParam(value = "endpoint", required = false) String endpoint
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "FCM token cần hủy") @RequestParam(value = "token", required = false) String token,
+            @Parameter(description = "Web Push endpoint URL cần hủy") @RequestParam(value = "endpoint", required = false) String endpoint
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         String targetToken = (token != null && !token.isBlank()) ? token.trim() : (endpoint != null ? endpoint.trim() : null);
@@ -60,9 +71,11 @@ public class PushSubscriptionController {
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Hủy đăng ký push notification theo ID subscription")
+    @ApiResponse(responseCode = "204", description = "Hủy đăng ký thành công")
     public ResponseEntity<Void> deleteSubscriptionById(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable("id") Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID của push subscription") @PathVariable("id") Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         pushSubscriptionService.deleteSubscriptionById(currentUserId, id);

@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/user.dart';
@@ -6,6 +7,8 @@ import '../../domain/repos/auth_repo.dart';
 /// Production API-backed implementation of AuthRepo.
 /// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).
 class ApiAuthRepo implements AuthRepo {
+  static const String _authTokenKey = 'budgetbuddy_auth_token';
+
   final ApiClient _client;
   User? _currentUser;
 
@@ -16,6 +19,13 @@ class ApiAuthRepo implements AuthRepo {
     if (_currentUser != null) {
       return _currentUser;
     }
+    // Restore token from SharedPreferences if client does not have it (e.g. after browser refresh F5)
+    if (_client.authToken == null) {
+      final savedToken = await _loadSavedToken();
+      if (savedToken != null && savedToken.isNotEmpty) {
+        _client.setAuthToken(savedToken);
+      }
+    }
     try {
       final response = await _client.get(ApiConstants.authMe);
       if (response != null && response is Map<String, dynamic> && response['id'] != null) {
@@ -23,7 +33,8 @@ class ApiAuthRepo implements AuthRepo {
         return _currentUser;
       }
     } catch (_) {
-      // Session missing or expired
+      // Session missing or expired -> clear cached token
+      await _clearToken();
     }
     return null;
   }
@@ -36,7 +47,9 @@ class ApiAuthRepo implements AuthRepo {
     );
     if (response != null && response['user'] != null) {
       if (response['token'] is String) {
-        _client.setAuthToken(response['token'] as String);
+        final token = response['token'] as String;
+        _client.setAuthToken(token);
+        await _saveToken(token);
       }
       _currentUser = _userFromJson(response['user'] as Map<String, dynamic>);
       return _currentUser;
@@ -52,7 +65,9 @@ class ApiAuthRepo implements AuthRepo {
     );
     if (response != null && response['user'] != null) {
       if (response['token'] is String) {
-        _client.setAuthToken(response['token'] as String);
+        final token = response['token'] as String;
+        _client.setAuthToken(token);
+        await _saveToken(token);
       }
       _currentUser = _userFromJson(response['user'] as Map<String, dynamic>);
       return _currentUser;
@@ -68,7 +83,9 @@ class ApiAuthRepo implements AuthRepo {
     );
     if (response != null && response['user'] != null) {
       if (response['token'] is String) {
-        _client.setAuthToken(response['token'] as String);
+        final token = response['token'] as String;
+        _client.setAuthToken(token);
+        await _saveToken(token);
       }
       _currentUser = _userFromJson(response['user'] as Map<String, dynamic>);
       return _currentUser!;
@@ -90,6 +107,7 @@ class ApiAuthRepo implements AuthRepo {
     }
     _client.setAuthToken(null);
     _currentUser = null;
+    await _clearToken();
   }
 
   @override
@@ -125,5 +143,28 @@ class ApiAuthRepo implements AuthRepo {
           ? DateTime.parse(json['createdAt'].toString())
           : DateTime.now(),
     );
+  }
+
+  Future<void> _saveToken(String token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_authTokenKey, token);
+    } catch (_) {}
+  }
+
+  Future<String?> _loadSavedToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_authTokenKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _clearToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_authTokenKey);
+    } catch (_) {}
   }
 }

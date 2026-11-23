@@ -80,6 +80,7 @@ class BudgetBuddyApp extends StatefulWidget {
 
 class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  bool _isNavigatedToHome = false;
 
   late final AuthRepo _authRepo;
   late final CategoryRepo _categoryRepo;
@@ -196,7 +197,17 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       if (_notificationController.currentUserId != user.id) {
         _notificationController.load(user.id);
       }
+      if (!_isNavigatedToHome) {
+        _isNavigatedToHome = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+            AppRoutes.home,
+            (route) => false,
+          );
+        });
+      }
     } else {
+      _isNavigatedToHome = false;
       if (_categoryController.currentUserId != null || _categoryController.isLoaded) {
         _categoryController.clearCategories();
       }

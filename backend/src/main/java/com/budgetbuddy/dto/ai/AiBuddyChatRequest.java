@@ -10,6 +10,9 @@ public class AiBuddyChatRequest {
     private String selectedPlan;
     private String selectedSubOption;
     private String currentStep; // "ASK_BUDGET", "ASK_PLAN", "ASK_DETAILS", "SUGGEST_ITINERARY", "FREE_CHAT"
+    private String imageBase64;
+    private String imageMimeType; // e.g. "image/jpeg", "image/png"
+    private String replyToText;
 
     public AiBuddyChatRequest() {}
 
@@ -33,5 +36,14 @@ public class AiBuddyChatRequest {
 
     public String getCurrentStep() { return currentStep; }
     public void setCurrentStep(String currentStep) { this.currentStep = currentStep; }
+
+    public String getImageBase64() { return imageBase64; }
+    public void setImageBase64(String imageBase64) { this.imageBase64 = imageBase64; }
+
+    public String getImageMimeType() { return imageMimeType != null ? imageMimeType : "image/jpeg"; }
+    public void setImageMimeType(String imageMimeType) { this.imageMimeType = imageMimeType; }
+
+    public String getReplyToText() { return replyToText; }
+    public void setReplyToText(String replyToText) { this.replyToText = replyToText; }
 }
 

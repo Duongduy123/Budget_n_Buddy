@@ -149,6 +149,9 @@ class BuddyChatMessage {
   final List<BuddyPlaceCardData> places;
   final BuddyItineraryData? itinerary;
   final BuddyActionData? action;
+  final String? replyToText;
+  final String? replyToSender;
+  final String? imageBase64;
 
   const BuddyChatMessage({
     required this.sender,
@@ -158,6 +161,9 @@ class BuddyChatMessage {
     this.places = const [],
     this.itinerary,
     this.action,
+    this.replyToText,
+    this.replyToSender,
+    this.imageBase64,
   });
 
   bool get isBuddy => sender == 'buddy';
@@ -170,6 +176,9 @@ class BuddyChatMessage {
         'places': places.map((p) => p.toJson()).toList(),
         'itinerary': itinerary?.toJson(),
         'action': action?.toJson(),
+        'replyToText': replyToText,
+        'replyToSender': replyToSender,
+        'imageBase64': imageBase64,
       };
 
   factory BuddyChatMessage.fromJson(Map<String, dynamic> json) =>
@@ -188,11 +197,14 @@ class BuddyChatMessage {
                 .toList() ??
             [],
         itinerary: json['itinerary'] != null
-            ? BuddyItineraryData.fromJson(json['itinerary'] as Map<String, dynamic>)
-            : null,
+                ? BuddyItineraryData.fromJson(json['itinerary'] as Map<String, dynamic>)
+                : null,
         action: json['action'] != null
-            ? BuddyActionData.fromJson(json['action'] as Map<String, dynamic>)
-            : null,
+                ? BuddyActionData.fromJson(json['action'] as Map<String, dynamic>)
+                : null,
+        replyToText: json['replyToText']?.toString(),
+        replyToSender: json['replyToSender']?.toString(),
+        imageBase64: json['imageBase64']?.toString(),
       );
 }
 

@@ -4,6 +4,10 @@ import com.budgetbuddy.dto.NotificationDto;
 import com.budgetbuddy.dto.UnreadCountDto;
 import com.budgetbuddy.service.AuthService;
 import com.budgetbuddy.service.NotificationService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +19,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/notifications")
+@Tag(name = "7. Notifications & Alerts", description = "Quản lý thông báo trong ứng dụng (in-app alerts, vượt ngưỡng ngân sách)")
 public class NotificationController {
 
     private final NotificationService notificationService;
@@ -29,8 +34,10 @@ public class NotificationController {
      * Lists all notifications for the authenticated user in deterministic descending order.
      */
     @GetMapping
+    @Operation(summary = "Lấy danh sách tất cả thông báo của người dùng")
+    @ApiResponse(responseCode = "200", description = "Danh sách thông báo")
     public ResponseEntity<List<NotificationDto>> listNotifications(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         List<NotificationDto> notifications = notificationService.listNotificationsForUser(currentUserId);
@@ -41,8 +48,10 @@ public class NotificationController {
      * Returns the count of unread notifications for the authenticated user.
      */
     @GetMapping("/unread-count")
+    @Operation(summary = "Đếm số lượng thông báo chưa đọc")
+    @ApiResponse(responseCode = "200", description = "Số lượng thông báo chưa đọc")
     public ResponseEntity<UnreadCountDto> getUnreadCount(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         long count = notificationService.getUnreadCount(currentUserId);
@@ -53,9 +62,11 @@ public class NotificationController {
      * Retrieves an individual notification by ID, validating ownership.
      */
     @GetMapping("/{id}")
+    @Operation(summary = "Lấy chi tiết một thông báo theo ID")
+    @ApiResponse(responseCode = "200", description = "Chi tiết thông báo")
     public ResponseEntity<NotificationDto> getNotificationById(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID thông báo") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         NotificationDto notification = notificationService.getNotificationById(id, currentUserId);
@@ -67,9 +78,10 @@ public class NotificationController {
      * Accessible via both PATCH and PUT for HTTP client flexibility.
      */
     @RequestMapping(value = "/{id}/read", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    @Operation(summary = "Đánh dấu một thông báo là đã đọc")
     public ResponseEntity<NotificationDto> markAsRead(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Integer id
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @Parameter(description = "ID thông báo") @PathVariable Integer id
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         NotificationDto updated = notificationService.markAsRead(id, currentUserId);
@@ -80,8 +92,9 @@ public class NotificationController {
      * Marks all unread notifications as read for the authenticated user.
      */
     @RequestMapping(value = "/read-all", method = {RequestMethod.PATCH, RequestMethod.PUT})
+    @Operation(summary = "Đánh dấu tất cả thông báo là đã đọc")
     public ResponseEntity<Map<String, Object>> markAllAsRead(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
+            @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
         int updated = notificationService.markAllAsRead(currentUserId);

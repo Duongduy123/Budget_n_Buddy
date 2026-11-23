@@ -14,6 +14,8 @@ class MockBuddyRepo implements BuddyRepo {
     String? selectedPlan,
     String? selectedSubOption,
     required List<BuddyChatMessage> history,
+    String? imageBase64,
+    String? replyToText,
   }) async {
     if (currentStep == 'ASK_PLAN') {
       return BuddyChatMessage(
@@ -161,6 +163,42 @@ void main() {
       expect(controller.messages.first.text, contains('Budget dự tính cho ngày hôm nay'));
       expect(controller.currentStep, 'ASK_BUDGET');
       expect(controller.dailyBudget, isNull);
+    });
+
+    test('Replying state management and message with reply & image works properly', () async {
+      await controller.initSession();
+      final greetingMsg = controller.messages.first;
+
+      // 1. Set replying to greeting message
+      controller.setReplyingTo(greetingMsg);
+      expect(controller.replyingToMessage, equals(greetingMsg));
+
+      // 2. Cancel reply
+      controller.cancelReplying();
+      expect(controller.replyingToMessage, isNull);
+
+      // 3. Set replying again and send message with image
+      controller.setReplyingTo(greetingMsg);
+      const testImageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+      await controller.sendUserMessage('Đây là hóa đơn của tôi', imageBase64: testImageBase64);
+
+      // Active replying state should be reset
+      expect(controller.replyingToMessage, isNull);
+
+      // User message should contain reply info and imageBase64
+      final userMsg = controller.messages[1];
+      expect(userMsg.text, 'Đây là hóa đơn của tôi');
+      expect(userMsg.replyToText, greetingMsg.text);
+      expect(userMsg.replyToSender, 'Buddy');
+      expect(userMsg.imageBase64, testImageBase64);
+
+      // Verify JSON serialization round-trip
+      final json = userMsg.toJson();
+      final restored = BuddyChatMessage.fromJson(json);
+      expect(restored.text, userMsg.text);
+      expect(restored.replyToText, greetingMsg.text);
+      expect(restored.replyToSender, 'Buddy');
+      expect(restored.imageBase64, testImageBase64);
     });
   });
 }
