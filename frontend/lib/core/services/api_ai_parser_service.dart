@@ -1,0 +1,39 @@
+import '../constants/api_constants.dart';
+import 'ai_parser_service.dart';
+import 'api_client.dart';
+
+/// Natural-language expense parser connected directly to Spring Boot Backend API.
+/// Communicates with real backend endpoints.
+class ApiAiParserService implements AiParserService {
+  final ApiClient _client;
+
+  ApiAiParserService({ApiClient? client}) : _client = client ?? ApiClient();
+
+  @override
+  Future<List<ParsedExpenseCandidate>> parseExpenses(String description) async {
+    final data = await _client.post(
+      ApiConstants.parseExpenses,
+      body: {'text': description},
+    );
+
+    if (data is List) {
+      return data.map((item) {
+        final m = item as Map<String, dynamic>;
+        final catId = (m['categoryId'] as num?)?.toInt();
+        return ParsedExpenseCandidate(
+          title: m['title']?.toString() ?? 'Chi tiêu',
+          categoryId: catId,
+          amount: (m['amount'] as num?)?.toInt() ?? 0,
+          date: m['date'] != null
+              ? DateTime.parse(m['date'].toString())
+              : DateTime.now(),
+          note: m['rawSnippet']?.toString(),
+          isUncertain: catId == null,
+          uncertaintyReason: catId == null ? 'Chưa xác định danh mục. Vui lòng chọn danh mục.' : null,
+        );
+      }).toList();
+    }
+
+    return [];
+  }
+}

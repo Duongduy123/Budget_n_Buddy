@@ -1,0 +1,13 @@
+# Local environment configuration
+.env
+.env.*
+!.env.example
+
+# Service account credential files and certificates
+*service-account*.json
+*firebase*.json
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx

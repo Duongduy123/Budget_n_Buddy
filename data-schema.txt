@@ -1,0 +1,276 @@
+// Budget&Buddy — revised relational data model
+// DBML for dbdiagram.io
+// Decisions approved by user on 2026-11-06
+// - All monetary values are whole VND, stored as BIGINT (e.g. 25127 = 25,127 VND).
+// - Surrogate primary keys use INTEGER with database-generated auto-increment.
+// - created_at and updated_at are required in every table, including join tables.
+//   On INSERT assign the same instant; created_at is immutable; updated_at changes on UPDATE.
+// - Timestamp columns are named *_at and have DBML type timestamp.
+//   API representation: ISO 8601; business timezone: Asia/Ho_Chi_Minh.
+//   Exact storage timezone semantics must be specified in the SQL migration/service contract.
+// - A transaction's trip_id is nullable; deleting a trip must preserve transactions.
+// - A group budget without a limit (NULL) is tracking-only.
+// - Cross-table ownership, atomic trip creation and initial OWNER membership are service invariants.
+// - This DBML is a design model, not an executable migration; validate constraints in actual SQL.
+
+Table users {
+  id integer [pk, increment]
+  name varchar [not null]
+  email varchar [not null, unique]
+  password_hash varchar [not null]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+}
+
+Table categories {
+  id integer [pk, increment]
+  user_id integer [note: 'NULL means system-default category; non-NULL means user-owned']
+  name varchar [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  indexes {
+    (user_id, name) [unique]
+  }
+}
+
+Table budgets {
+  id integer [pk, increment]
+  user_id integer [not null]
+  month date [not null, check: `EXTRACT(DAY FROM month) = 1`]
+  total_limit bigint [not null, check: `total_limit > 0`]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  indexes {
+    (user_id, month) [unique]
+  }
+}
+
+Table budget_category_limits {
+  budget_id integer [not null]
+  category_id integer [not null]
+  limit bigint [not null, check: `limit > 0`]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  indexes {
+    (budget_id, category_id) [pk]
+  }
+}
+
+Table transactions {
+  id integer [pk, increment]
+  user_id integer [not null]
+  category_id integer [not null]
+  amount bigint [not null, check: `amount > 0`]
+  date timestamp [not null, note: 'Transaction occurred-at time; separate from creation time']
+  note text
+  input_source varchar [not null, default: 'MANUAL', check: `input_source IN ('MANUAL', 'AI')`]
+  trip_id integer [note: 'Optional trip tag; NULL when untagged']
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  indexes {
+    (user_id, date)
+    trip_id
+  }
+}
+
+Table trips {
+  id integer [pk, increment]
+  name varchar [not null]
+  created_by integer [not null]
+  start_date date [not null]
+  end_date date [not null]
+  group_budget_id integer [not null, unique]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  checks {
+    `end_date >= start_date` [name: 'chk_trip_dates']
+  }
+
+  indexes {
+    (created_by, start_date, end_date)
+  }
+}
+
+Table group_budgets {
+  id integer [pk, increment]
+  owner_id integer [not null]
+  total_limit bigint [check: `total_limit IS NULL OR total_limit > 0`, note: 'NULL = tracking-only trip']
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+}
+
+Table group_budget_members {
+  group_budget_id integer [not null]
+  user_id integer [not null]
+  role varchar [not null, check: `role IN ('OWNER', 'MEMBER')`]
+  joined_at timestamp [not null]
+  left_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  indexes {
+    (group_budget_id, user_id) [pk]
+  }
+}
+
+Table group_budget_category_limits {
+  group_budget_id integer [not null]
+  category_id integer [not null]
+  limit bigint [not null, check: `limit > 0`]
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  indexes {
+    (group_budget_id, category_id) [pk]
+  }
+}
+
+Table budget_alert_states {
+  id integer [pk, increment]
+  user_id integer [not null]
+  scope_type varchar [not null, check: `scope_type IN ('BUDGET', 'CATEGORY', 'GROUP')`]
+  scope_key varchar [not null]
+  budget_id integer
+  group_budget_id integer
+  category_id integer
+  alert_type varchar [not null, default: 'FORECAST_OVERRUN']
+  is_breached boolean [not null, default: false]
+  breach_episode integer [not null, default: 0, check: `breach_episode >= 0`]
+  breached_since timestamp
+  recovered_at timestamp
+  last_evaluated_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  checks {
+    `(scope_type = 'BUDGET' AND budget_id IS NOT NULL AND category_id IS NULL AND group_budget_id IS NULL) OR (scope_type = 'CATEGORY' AND budget_id IS NOT NULL AND category_id IS NOT NULL AND group_budget_id IS NULL) OR (scope_type = 'GROUP' AND budget_id IS NULL AND category_id IS NULL AND group_budget_id IS NOT NULL)` [name: 'chk_alert_scope_fk_shape']
+  }
+
+  indexes {
+    (user_id, scope_key, alert_type) [unique]
+    (user_id, is_breached)
+  }
+}
+
+Table notifications {
+  id integer [pk, increment]
+  user_id integer [not null]
+  alert_state_id integer [not null]
+  breach_episode integer [not null, check: `breach_episode >= 0`]
+  notification_type varchar [not null]
+  title varchar [not null]
+  message text [not null]
+  channel varchar [not null, default: 'PUSH']
+  status varchar [not null, default: 'PENDING', check: `status IN ('PENDING', 'SENT', 'FAILED')`]
+  attempt_count integer [not null, default: 0, check: `attempt_count >= 0`]
+  max_attempts integer [not null, default: 5, check: `max_attempts > 0`]
+  next_attempt_at timestamp
+  processing_lease_until timestamp
+  budget_id integer
+  group_budget_id integer
+  category_id integer
+  source_transaction_id integer
+  observed_amount bigint
+  threshold_amount bigint
+  forecast_amount bigint
+  provider_message_id varchar
+  last_error text
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+  sent_at timestamp
+  read_at timestamp
+
+  checks {
+    `attempt_count <= max_attempts` [name: 'chk_notification_attempt_limit']
+  }
+
+  indexes {
+    (alert_state_id, breach_episode) [unique]
+    (status, next_attempt_at)
+    (user_id, created_at)
+  }
+}
+
+Table alert_evaluation_jobs {
+  id integer [pk, increment]
+  user_id integer [not null]
+  budget_month date [not null, check: `EXTRACT(DAY FROM budget_month) = 1`]
+  requested_version integer [not null, default: 1, check: `requested_version >= 1`]
+  processed_version integer [not null, default: 0]
+  status varchar [not null, default: 'PENDING']
+  attempt_count integer [not null, default: 0, check: `attempt_count >= 0`]
+  available_at timestamp
+  locked_until timestamp
+  last_error text
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+
+  checks {
+    `processed_version >= 0 AND processed_version <= requested_version` [name: 'chk_processed_version']
+  }
+
+  indexes {
+    (user_id, budget_month) [unique]
+    (status, available_at)
+  }
+}
+
+Table push_subscriptions {
+  id integer [pk, increment]
+  user_id integer [not null]
+  endpoint text [not null, unique]
+  p256dh text [not null]
+  auth_key text [not null]
+  user_agent varchar
+  last_success_at timestamp
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
+}
+
+// Relationships
+Ref: categories.user_id > users.id
+Ref: budgets.user_id > users.id
+Ref: budget_category_limits.budget_id > budgets.id
+Ref: budget_category_limits.category_id > categories.id
+Ref: transactions.user_id > users.id
+Ref: transactions.category_id > categories.id
+Ref: transactions.trip_id > trips.id [delete: set null]
+Ref: trips.created_by > users.id
+Ref: trips.group_budget_id - group_budgets.id
+Ref: group_budgets.owner_id > users.id
+Ref: group_budget_members.group_budget_id > group_budgets.id
+Ref: group_budget_members.user_id > users.id
+Ref: group_budget_category_limits.group_budget_id > group_budgets.id
+Ref: group_budget_category_limits.category_id > categories.id
+Ref: budget_alert_states.user_id > users.id
+Ref: budget_alert_states.budget_id > budgets.id
+Ref: budget_alert_states.group_budget_id > group_budgets.id
+Ref: budget_alert_states.category_id > categories.id
+Ref: notifications.user_id > users.id
+Ref: notifications.alert_state_id > budget_alert_states.id
+Ref: notifications.budget_id > budgets.id
+Ref: notifications.group_budget_id > group_budgets.id
+Ref: notifications.category_id > categories.id
+Ref: notifications.source_transaction_id > transactions.id
+Ref: alert_evaluation_jobs.user_id > users.id
+Ref: push_subscriptions.user_id > users.id
+
+// IMPORTANT SQL migration/service invariants (not fully expressible in basic DBML):
+// (1) categories (user_id, name): one name per user and one system-default name;
+//     ordinary UNIQUE permits duplicate NULL user_id rows on PostgreSQL.
+// (2) All timestamp *_at fields use app-assigned creation/update instants and
+//     immutable created_at; enforce immutability in a DB trigger or equivalent if required.
+// (3) Each budget month is first-of-month; timestamp semantics/timezone must be finalized.
+// (4) Trip + group budget + owner membership are created atomically; no orphan group budgets.
+// (5) Group-budget owner_id must agree with OWNER membership; authorization/ownership
+//     checks are also needed for transaction.category_id, transaction.trip_id and limits.
+// (6) No transaction deletion when a trip is deleted; trip_id becomes NULL.
+// (7) Group-member rejoin history is a deferred known edge case; do not redesign PK now.
+// (8) Status/state transitions, job locking and retry concurrency need explicit tests.
+// (9) Source-schema/API gaps (e.g., frontend transaction title vs note) need review.

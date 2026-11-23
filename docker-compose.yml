@@ -1,0 +1,48 @@
+services:
+  # ── PostgreSQL Database ───────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: budgetbuddy-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: budgetbuddydb
+      POSTGRES_USER: budgetbuddy
+      POSTGRES_PASSWORD: budgetbuddy_secret
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U budgetbuddy -d budgetbuddydb" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Spring Boot Backend ───────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: budgetbuddy-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/budgetbuddydb
+      SPRING_DATASOURCE_USERNAME: budgetbuddy
+      SPRING_DATASOURCE_PASSWORD: budgetbuddy_secret
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_HIBERNATE_DDL_AUTO: none
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_PROFILES_ACTIVE: postgres
+      BUDGETBUDDY_PUSH_TRANSPORT_MODE: ${BUDGETBUDDY_PUSH_TRANSPORT_MODE:-simulated}
+    # Uncomment below if you want to use a local .env file instead:
+    env_file:
+      - ./backend/.env
+
+volumes:
+  postgres_data:
+    driver: local
