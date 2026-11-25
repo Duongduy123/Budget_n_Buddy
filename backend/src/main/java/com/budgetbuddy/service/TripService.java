@@ -117,6 +117,28 @@ public class TripService {
         return tripRepository.findVisibleTripsByUserId(currentUserId);
     }
 
+    public List<com.budgetbuddy.dto.TripDto> listTripDtosForUser(Integer currentUserId) {
+        if (currentUserId == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        List<TripEntity> trips = tripRepository.findVisibleTripsByUserId(currentUserId);
+        return trips.stream().map(trip -> {
+            com.budgetbuddy.dto.TripDto dto = com.budgetbuddy.dto.TripDto.fromEntity(trip);
+            if (trip.getGroupBudgetId() != null) {
+                groupBudgetRepository.findById(trip.getGroupBudgetId()).ifPresent(gb -> {
+                    dto.setTotalLimit(gb.getTotalLimit());
+                });
+                List<GroupBudgetMemberEntity> activeMembers = groupBudgetMemberRepository.findByGroupBudgetIdAndLeftAtIsNull(trip.getGroupBudgetId());
+                List<com.budgetbuddy.dto.TripMemberDto> memberDtos = activeMembers.stream().map(m -> {
+                    UserEntity user = userRepository.findById(m.getUserId()).orElse(null);
+                    return com.budgetbuddy.dto.TripMemberDto.fromEntity(m, user);
+                }).toList();
+                dto.setMembers(memberDtos);
+            }
+            return dto;
+        }).toList();
+    }
+
     @Transactional
     public TripEntity updateTrip(Integer tripId, Integer currentUserId, String name, LocalDate startDate, LocalDate endDate) {
         TripEntity trip = tripRepository.findById(tripId)

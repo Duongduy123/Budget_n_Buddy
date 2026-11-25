@@ -60,8 +60,7 @@ public class TripController {
             @Parameter(description = "Bearer Token xác thực") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader
     ) {
         Integer currentUserId = resolveAuthenticatedUserId(authHeader);
-        List<TripEntity> trips = tripService.listTripsForUser(currentUserId);
-        List<TripDto> dtos = trips.stream().map(TripDto::fromEntity).toList();
+        List<TripDto> dtos = tripService.listTripDtosForUser(currentUserId);
         return ResponseEntity.ok(dtos);
     }
 

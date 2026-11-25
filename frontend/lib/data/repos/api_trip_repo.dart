@@ -42,21 +42,34 @@ class ApiTripRepo implements TripRepo {
         final tripId = _parseStrictPositiveInt(tripJson['id'], 'Trip id');
 
         int? budgetLimit;
-        final budgetData = await _client.get('${ApiConstants.trips}/$tripId/budget');
-        if (budgetData != null && budgetData is Map<String, dynamic>) {
-          final lim = budgetData['totalLimit'];
-          if (lim != null) {
-            budgetLimit = _parseStrictPositiveInt(lim, 'totalLimit');
+        // Use embedded totalLimit if provided by backend (eliminates N+1 waterfall)
+        if (tripJson.containsKey('totalLimit') && tripJson['totalLimit'] != null) {
+          budgetLimit = _parseStrictPositiveInt(tripJson['totalLimit'], 'totalLimit');
+        } else {
+          final budgetData = await _client.get('${ApiConstants.trips}/$tripId/budget');
+          if (budgetData != null && budgetData is Map<String, dynamic>) {
+            final lim = budgetData['totalLimit'];
+            if (lim != null) {
+              budgetLimit = _parseStrictPositiveInt(lim, 'totalLimit');
+            }
           }
         }
 
         List<TripMember> members = const [];
-        final membersData = await _client.get('${ApiConstants.trips}/$tripId/members');
-        if (membersData is List) {
-          members = membersData
+        // Use embedded members if provided by backend (eliminates N+1 waterfall)
+        if (tripJson.containsKey('members') && tripJson['members'] is List) {
+          members = (tripJson['members'] as List)
               .whereType<Map<String, dynamic>>()
               .map((m) => TripMember.fromJson(m))
               .toList();
+        } else {
+          final membersData = await _client.get('${ApiConstants.trips}/$tripId/members');
+          if (membersData is List) {
+            members = membersData
+                .whereType<Map<String, dynamic>>()
+                .map((m) => TripMember.fromJson(m))
+                .toList();
+          }
         }
 
         return Trip.fromJson(

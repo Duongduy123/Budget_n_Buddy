@@ -25,32 +25,33 @@ class NotificationsSheet extends StatelessWidget {
     final authCtrl = context.read<AuthController>();
     final user = authCtrl.user;
     if (user == null) {
-      return Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: const Center(
-          child: Text(
-            'Vui lòng đăng nhập để xem thông báo',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+      return Material(
+        color: AppColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(
+            child: Text(
+              'Vui lòng đăng nhập để xem thông báo',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+            ),
           ),
         ),
       );
     }
     final userId = user.id;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
-      child: Column(
+    return Material(
+      color: AppColors.surface,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Grab handle
@@ -200,8 +201,9 @@ class NotificationsSheet extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _NotificationTile extends StatelessWidget {

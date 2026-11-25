@@ -388,28 +388,15 @@ public class AiBuddyService {
             "• Cuối tin nhắn LUÔN gợi ý hành động tiếp theo ngắn gọn\n" +
             "• Nếu dữ liệu tài chính thực tế được cung cấp ở trên, BẮT BUỘC sử dụng số liệu đó để trả lời chính xác\n" +
             "• KHÔNG được bịa đặt số liệu chi tiêu nếu dữ liệu thực tế đã có sẵn\n" +
+            "• LUÔN theo dõi mạch hội thoại trong lịch sử trò chuyện (các lượt user/model trước). Khi người dùng bấm nút gợi ý hoặc trả lời ngắn (như 'Ghi chép chi tiêu', 'Đồng ý', 'Xem chi tiết', 'Ok', 'Ừ'), hãy tiếp nối chính xác nội dung, các khoản tiền và gợi ý ở tin nhắn trước của bạn, tuyệt đối không hỏi lại thông tin đã có.\n" +
             "• Khi người dùng gửi hình ảnh (hóa đơn, biên lai, mua sắm, món ăn): Hãy đọc và trích xuất các thông tin số tiền, tên quán/cửa hàng, phân loại danh mục (Ăn uống, Mua sắm, Di chuyển...) và tư vấn chi tiêu súc tích.";
 
-        String fullUserPrompt = userPrompt;
-        if (replyToText != null && !replyToText.isBlank()) {
-            fullUserPrompt = "[Trả lời tin nhắn trước: \"" + replyToText + "\"]\n" + fullUserPrompt;
-        }
-
         String escapedSystem = escapeJson(systemInstruction);
-        String escapedUser = escapeJson(fullUserPrompt);
-
-        StringBuilder partsJson = new StringBuilder();
-        partsJson.append("{ \"text\": \"").append(escapedUser).append("\" }");
-        if (imageBase64 != null && !imageBase64.isBlank()) {
-            String mime = (imageMimeType != null && !imageMimeType.isBlank()) ? imageMimeType : "image/jpeg";
-            partsJson.append(",\n      { \"inline_data\": { \"mime_type\": \"").append(mime).append("\", \"data\": \"").append(imageBase64).append("\" } }");
-        }
+        String contentsJson = buildMultiTurnContentsJson(history, userPrompt, imageBase64, imageMimeType, replyToText);
 
         String requestBody = "{\n"
                 + "  \"system_instruction\": { \"parts\": [ { \"text\": \"" + escapedSystem + "\" } ] },\n"
-                + "  \"contents\": [\n"
-                + "    { \"role\": \"user\", \"parts\": [ " + partsJson.toString() + " ] }\n"
-                + "  ]\n"
+                + "  \"contents\": " + contentsJson + "\n"
                 + "}";
 
         for (String model : modelsToTry) {
@@ -519,6 +506,120 @@ public class AiBuddyService {
             return Long.parseLong(s.replaceAll("[^0-9]", ""));
         } catch (Exception e) {
             return 0L;
+        }
+    }
+
+    public String buildMultiTurnContentsJson(List<AiChatMessageDto> history, String userPrompt, String imageBase64, String imageMimeType, String replyToText) {
+        String fullUserPrompt = userPrompt != null ? userPrompt.trim() : "";
+        if (replyToText != null && !replyToText.isBlank()) {
+            fullUserPrompt = "[Trả lời tin nhắn trước: \"" + replyToText.trim() + "\"]\n" + fullUserPrompt;
+        }
+
+        List<ConversationTurn> turns = new ArrayList<>();
+
+        if (history != null && !history.isEmpty()) {
+            // Filter valid history messages
+            List<AiChatMessageDto> validMessages = new ArrayList<>();
+            for (AiChatMessageDto msg : history) {
+                if (msg == null || msg.getContent() == null || msg.getContent().isBlank()) continue;
+                String content = msg.getContent().trim();
+                // Skip loading/transient status messages
+                if (content.startsWith("⏳") || content.contains("Buddy vẫn đang xử lý")) continue;
+                validMessages.add(msg);
+            }
+
+            // If the last message in history is identical to the current userPrompt, omit it from history
+            if (!validMessages.isEmpty()) {
+                AiChatMessageDto lastMsg = validMessages.get(validMessages.size() - 1);
+                if ("user".equalsIgnoreCase(lastMsg.getRole()) && lastMsg.getContent().trim().equals(userPrompt != null ? userPrompt.trim() : "")) {
+                    validMessages.remove(validMessages.size() - 1);
+                }
+            }
+
+            // Sliding window: keep at most the last 8 messages
+            int maxHistory = 8;
+            int startIndex = Math.max(0, validMessages.size() - maxHistory);
+            List<AiChatMessageDto> window = validMessages.subList(startIndex, validMessages.size());
+
+            // Rule 1: First turn in Gemini contents must have role "user"
+            int firstUserIdx = -1;
+            for (int i = 0; i < window.size(); i++) {
+                if ("user".equalsIgnoreCase(window.get(i).getRole())) {
+                    firstUserIdx = i;
+                    break;
+                }
+            }
+
+            if (firstUserIdx >= 0) {
+                for (int i = firstUserIdx; i < window.size(); i++) {
+                    AiChatMessageDto m = window.get(i);
+                    String role = "user".equalsIgnoreCase(m.getRole()) ? "user" : "model";
+                    String text = m.getContent().trim();
+
+                    // Rule 2: Alternating turns (merge consecutive same-role turns)
+                    if (!turns.isEmpty() && turns.get(turns.size() - 1).role.equals(role)) {
+                        ConversationTurn lastTurn = turns.get(turns.size() - 1);
+                        lastTurn.text = lastTurn.text + "\n" + text;
+                    } else {
+                        turns.add(new ConversationTurn(role, text));
+                    }
+                }
+            }
+        }
+
+        // Add current user prompt as the final turn
+        if (!turns.isEmpty() && turns.get(turns.size() - 1).role.equals("user")) {
+            ConversationTurn lastTurn = turns.get(turns.size() - 1);
+            lastTurn.text = lastTurn.text + "\n" + fullUserPrompt;
+            if (imageBase64 != null && !imageBase64.isBlank()) {
+                lastTurn.imageBase64 = imageBase64;
+                lastTurn.imageMimeType = imageMimeType;
+            }
+        } else {
+            turns.add(new ConversationTurn("user", fullUserPrompt, imageBase64, imageMimeType));
+        }
+
+        // Format turns into Gemini contents JSON
+        StringBuilder sb = new StringBuilder();
+        sb.append("[\n");
+        for (int i = 0; i < turns.size(); i++) {
+            ConversationTurn t = turns.get(i);
+            sb.append("    {\n");
+            sb.append("      \"role\": \"").append(t.role).append("\",\n");
+            sb.append("      \"parts\": [\n");
+            sb.append("        { \"text\": \"").append(escapeJson(t.text)).append("\" }");
+            if (t.imageBase64 != null && !t.imageBase64.isBlank()) {
+                String mime = (t.imageMimeType != null && !t.imageMimeType.isBlank()) ? t.imageMimeType : "image/jpeg";
+                sb.append(",\n        { \"inline_data\": { \"mime_type\": \"").append(mime).append("\", \"data\": \"").append(t.imageBase64).append("\" } }");
+            }
+            sb.append("\n      ]\n");
+            sb.append("    }");
+            if (i < turns.size() - 1) {
+                sb.append(",");
+            }
+            sb.append("\n");
+        }
+        sb.append("  ]");
+
+        return sb.toString();
+    }
+
+    private static class ConversationTurn {
+        String role;
+        String text;
+        String imageBase64;
+        String imageMimeType;
+
+        ConversationTurn(String role, String text) {
+            this.role = role;
+            this.text = text;
+        }
+
+        ConversationTurn(String role, String text, String imageBase64, String imageMimeType) {
+            this.role = role;
+            this.text = text;
+            this.imageBase64 = imageBase64;
+            this.imageMimeType = imageMimeType;
         }
     }
 

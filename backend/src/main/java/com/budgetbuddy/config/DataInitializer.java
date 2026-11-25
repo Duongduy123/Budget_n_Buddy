@@ -25,17 +25,20 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final BudgetRepository budgetRepository;
+    private final com.budgetbuddy.repository.TemplateRepository templateRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
                            CategoryRepository categoryRepository,
                            TransactionRepository transactionRepository,
                            BudgetRepository budgetRepository,
+                           com.budgetbuddy.repository.TemplateRepository templateRepository,
                            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
         this.budgetRepository = budgetRepository;
+        this.templateRepository = templateRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -53,6 +56,27 @@ public class DataInitializer implements CommandLineRunner {
         if (budgetRepository.count() == 0) {
             seedBudgets();
         }
+        if (templateRepository.count() == 0) {
+            seedTemplates();
+        }
+    }
+
+    private void seedTemplates() {
+        Integer foodCatId = categoryRepository.findByUserIdIsNullAndName("Ăn uống").map(CategoryEntity::getId).orElse(1);
+        Integer transportCatId = categoryRepository.findByUserIdIsNullAndName("Di chuyển").map(CategoryEntity::getId).orElse(2);
+        Integer shoppingCatId = categoryRepository.findByUserIdIsNullAndName("Mua sắm").map(CategoryEntity::getId).orElse(3);
+        Integer utilCatId = categoryRepository.findByUserIdIsNullAndName("Tiện ích").map(CategoryEntity::getId).orElse(6);
+        Integer entCatId = categoryRepository.findByUserIdIsNullAndName("Giải trí").map(CategoryEntity::getId).orElse(5);
+
+        List<com.budgetbuddy.entity.TemplateEntity> defaults = List.of(
+                new com.budgetbuddy.entity.TemplateEntity(null, "Ăn trưa", foodCatId, 45000L, "Bữa trưa hàng ngày", "🍜", false),
+                new com.budgetbuddy.entity.TemplateEntity(null, "Cà phê", foodCatId, 35000L, "Cà phê sáng / gặp gỡ bạn bè", "☕", false),
+                new com.budgetbuddy.entity.TemplateEntity(null, "Đi chợ / Siêu thị", shoppingCatId, 200000L, "Mua thực phẩm / gia vị", "🛒", false),
+                new com.budgetbuddy.entity.TemplateEntity(null, "Đổ xăng", transportCatId, 50000L, "Đổ xăng xe máy", "⛽", false),
+                new com.budgetbuddy.entity.TemplateEntity(null, "Tiền điện nước", utilCatId, 500000L, "Hóa đơn sinh hoạt hàng tháng", "💡", false),
+                new com.budgetbuddy.entity.TemplateEntity(null, "Xem phim", entCatId, 120000L, "Vé xem phim cuối tuần", "🎬", false)
+        );
+        templateRepository.saveAll(defaults);
     }
 
     private void seedCategories() {

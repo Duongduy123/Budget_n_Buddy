@@ -1,5 +1,6 @@
 package com.budgetbuddy.controller;
 
+import com.budgetbuddy.dto.ParseExpenseImageRequest;
 import com.budgetbuddy.dto.ParseExpenseRequest;
 import com.budgetbuddy.dto.ParsedExpenseDto;
 import com.budgetbuddy.service.ExpenseParserService;
@@ -28,6 +29,19 @@ public class ExpenseParserController {
     @ApiResponse(responseCode = "200", description = "Danh sách chi tiêu đã trích xuất")
     public ResponseEntity<List<ParsedExpenseDto>> parseExpenses(@Valid @RequestBody ParseExpenseRequest request) {
         List<ParsedExpenseDto> parsed = expenseParserService.parseExpenses(request.getText());
+        return ResponseEntity.ok(parsed);
+    }
+
+    @PostMapping("/parse-image")
+    @Operation(summary = "Trích xuất chi tiêu từ hình ảnh hóa đơn/biên lai (Multimodal AI)",
+               description = "Đọc hình ảnh hóa đơn mua hàng, phiếu thanh toán, hoặc ảnh chuyển khoản ngân hàng (chuỗi Base64) để tự động trích xuất các khoản chi tiêu.")
+    @ApiResponse(responseCode = "200", description = "Danh sách chi tiêu đã trích xuất từ hóa đơn")
+    public ResponseEntity<List<ParsedExpenseDto>> parseExpenseImage(@Valid @RequestBody ParseExpenseImageRequest request) {
+        List<ParsedExpenseDto> parsed = expenseParserService.parseExpenseImage(
+                request.getImageBase64(),
+                request.getImageMimeType(),
+                request.getHint()
+        );
         return ResponseEntity.ok(parsed);
     }
 }

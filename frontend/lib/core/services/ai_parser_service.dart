@@ -43,11 +43,37 @@ abstract class AiParserService {
   /// Returns a list of parsed expense candidates from a natural-language description.
   /// Returns empty list on failure, in which case the caller should fall back to manual entry.
   Future<List<ParsedExpenseCandidate>> parseExpenses(String description);
+
+  /// Returns a list of parsed expense candidates from a receipt or transaction image.
+  Future<List<ParsedExpenseCandidate>> parseExpenseImage({
+    required String imageBase64,
+    String? imageMimeType,
+    String? hint,
+  });
 }
 
 /// Mock implementation - does NOT call any real AI provider.
 /// Demonstrates the parsing flow with simple pattern matching.
 class MockAiParserService implements AiParserService {
+  @override
+  Future<List<ParsedExpenseCandidate>> parseExpenseImage({
+    required String imageBase64,
+    String? imageMimeType,
+    String? hint,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 600));
+    final now = DateTime.now();
+    return [
+      ParsedExpenseCandidate(
+        title: (hint != null && hint.trim().isNotEmpty) ? hint.trim() : 'Hóa đơn thanh toán',
+        categoryId: 1, // Food & Dining default
+        amount: 150000,
+        date: DateTime(now.year, now.month, now.day),
+        note: 'Trích xuất từ ảnh hóa đơn (Mô phỏng)',
+        isUncertain: false,
+      ),
+    ];
+  }
   @override
   Future<List<ParsedExpenseCandidate>> parseExpenses(String description) async {
     // Simulate processing delay

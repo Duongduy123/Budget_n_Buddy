@@ -19,6 +19,8 @@ public class TripDto {
     private LocalDate endDate;
 
     private Integer groupBudgetId;
+    private Long totalLimit;
+    private java.util.List<TripMemberDto> members;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -35,6 +37,19 @@ public class TripDto {
         this.updatedAt = updatedAt;
     }
 
+    public TripDto(Integer id, String name, Integer createdBy, LocalDate startDate, LocalDate endDate, Integer groupBudgetId, Long totalLimit, java.util.List<TripMemberDto> members, LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this.id = id;
+        this.name = name;
+        this.createdBy = createdBy;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.groupBudgetId = groupBudgetId;
+        this.totalLimit = totalLimit;
+        this.members = members;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
     public static TripDto fromEntity(TripEntity entity) {
         if (entity == null) return null;
         return new TripDto(
@@ -47,6 +62,22 @@ public class TripDto {
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
+    }
+
+    public Long getTotalLimit() {
+        return totalLimit;
+    }
+
+    public void setTotalLimit(Long totalLimit) {
+        this.totalLimit = totalLimit;
+    }
+
+    public java.util.List<TripMemberDto> getMembers() {
+        return members;
+    }
+
+    public void setMembers(java.util.List<TripMemberDto> members) {
+        this.members = members;
     }
 
     public Integer getId() {

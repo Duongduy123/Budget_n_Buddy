@@ -36,4 +36,44 @@ class ApiAiParserService implements AiParserService {
 
     return [];
   }
+
+  @override
+  Future<List<ParsedExpenseCandidate>> parseExpenseImage({
+    required String imageBase64,
+    String? imageMimeType,
+    String? hint,
+  }) async {
+    final body = <String, dynamic>{
+      'imageBase64': imageBase64,
+      'imageMimeType': imageMimeType ?? 'image/jpeg',
+    };
+    if (hint != null && hint.trim().isNotEmpty) {
+      body['hint'] = hint.trim();
+    }
+
+    final data = await _client.post(
+      ApiConstants.parseExpenseImage,
+      body: body,
+    );
+
+    if (data is List) {
+      return data.map((item) {
+        final m = item as Map<String, dynamic>;
+        final catId = (m['categoryId'] as num?)?.toInt();
+        return ParsedExpenseCandidate(
+          title: m['title']?.toString() ?? 'Khoản chi hóa đơn',
+          categoryId: catId,
+          amount: (m['amount'] as num?)?.toInt() ?? 0,
+          date: m['date'] != null
+              ? DateTime.parse(m['date'].toString())
+              : DateTime.now(),
+          note: m['rawSnippet']?.toString(),
+          isUncertain: catId == null,
+          uncertaintyReason: catId == null ? 'Chưa xác định danh mục. Vui lòng chọn danh mục.' : null,
+        );
+      }).toList();
+    }
+
+    return [];
+  }
 }

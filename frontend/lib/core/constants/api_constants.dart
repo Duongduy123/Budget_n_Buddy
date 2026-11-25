@@ -37,7 +37,9 @@ class ApiConstants {
   static String get budgets => '$baseUrl/budgets';
   static String get categories => '$baseUrl/categories';
   static String get trips => '$baseUrl/trips';
+  static String get templates => '$baseUrl/templates';
   static String get parseExpenses => '$baseUrl/expenses/parse';
+  static String get parseExpenseImage => '$baseUrl/expenses/parse-image';
 
   /// Notification endpoints (Slice 4E.1 & 4E.3)
   static String get notifications => '$baseUrl/notifications';

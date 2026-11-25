@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/image_picker_helper.dart';
 import 'dashboard_page.dart';
 import '../../../transactions/presentation/pages/transactions_page.dart';
 import '../../../budgets/presentation/pages/budgets_page.dart';
@@ -33,81 +34,109 @@ class _HomeShellState extends State<HomeShell> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.divider,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Thêm chi tiêu mới',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 20),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
+      builder: (ctx) => Material(
+        color: AppColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.divider,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                child: const Icon(Icons.auto_awesome, color: Color(0xFF8B5CF6), size: 22),
               ),
-              title: const Text(
-                'Ghi chép AI nhanh',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-              ),
-              subtitle: const Text(
-                'Nhập tự nhiên (ví dụ: "Ăn trưa 45k", "Grab 85k")',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textHint),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                AiExpenseSheet.show(context);
-              },
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 16),
+              const Text(
+                'Thêm chi tiêu mới',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
                 ),
-                child: const Icon(Icons.edit_note_rounded, color: AppColors.primary, size: 24),
               ),
-              title: const Text(
-                'Ghi chép thủ công',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              const SizedBox(height: 20),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.auto_awesome, color: Color(0xFF8B5CF6), size: 22),
+                ),
+                title: const Text(
+                  'Ghi chép AI nhanh',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                subtitle: const Text(
+                  'Nhập tự nhiên (ví dụ: "Ăn trưa 45k", "Grab 85k")',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textHint),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  AiExpenseSheet.show(context);
+                },
               ),
-              subtitle: const Text(
-                'Điền đầy đủ tên, danh mục, số tiền, ngày và ghi chú',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              const Divider(height: 1),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D9488).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.document_scanner_rounded, color: Color(0xFF0D9488), size: 22),
+                ),
+                title: const Text(
+                  'Quét hóa đơn / Chụp ảnh',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                subtitle: const Text(
+                  'Chụp hoặc tải ảnh hóa đơn, phiếu thu để AI bóc tách',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textHint),
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  final img = await ImagePickerHelper.showImageSourceDialog(context);
+                  if (img != null && context.mounted) {
+                    AiExpenseSheet.show(context, initialImage: img);
+                  }
+                },
               ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textHint),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                AddTransactionSheet.show(context);
-              },
-            ),
-          ],
+              const Divider(height: 1),
+              ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.edit_note_rounded, color: AppColors.primary, size: 24),
+                ),
+                title: const Text(
+                  'Ghi chép thủ công',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                subtitle: const Text(
+                  'Điền đầy đủ tên, danh mục, số tiền, ngày và ghi chú',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textHint),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  AddTransactionSheet.show(context);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/services/ai_parser_service.dart';
+import '../../../../core/utils/image_picker_helper.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
@@ -12,14 +13,16 @@ import '../controllers/transaction_controller.dart';
 import 'add_transaction_sheet.dart';
 
 class AiExpenseSheet extends StatefulWidget {
-  const AiExpenseSheet({super.key});
+  final PickedImageData? initialImage;
 
-  static Future<bool?> show(BuildContext context) {
+  const AiExpenseSheet({super.key, this.initialImage});
+
+  static Future<bool?> show(BuildContext context, {PickedImageData? initialImage}) {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const AiExpenseSheet(),
+      builder: (_) => AiExpenseSheet(initialImage: initialImage),
     );
   }
 
@@ -29,6 +32,7 @@ class AiExpenseSheet extends StatefulWidget {
 
 class _AiExpenseSheetState extends State<AiExpenseSheet> {
   final _inputCtrl = TextEditingController();
+  PickedImageData? _selectedImage;
   bool _isParsing = false;
   bool _isSaving = false;
   List<ParsedExpenseCandidate> _candidates = [];
@@ -43,14 +47,75 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.initialImage != null) {
+      _selectedImage = widget.initialImage;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_selectedImage != null) {
+          _parseImage(_selectedImage!);
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _inputCtrl.dispose();
     super.dispose();
   }
 
+  Future<void> _pickAndParseImage() async {
+    final img = await ImagePickerHelper.showImageSourceDialog(context);
+    if (img != null) {
+      setState(() {
+        _selectedImage = img;
+      });
+      await _parseImage(img);
+    }
+  }
+
+  Future<void> _parseImage(PickedImageData img) async {
+    setState(() {
+      _isParsing = true;
+      _errorMessage = null;
+      _candidates = [];
+    });
+
+    try {
+      final parser = context.read<AiParserService>();
+      final results = await parser.parseExpenseImage(
+        imageBase64: img.base64,
+        imageMimeType: img.mimeType,
+        hint: _inputCtrl.text.trim().isNotEmpty ? _inputCtrl.text.trim() : null,
+      );
+      if (mounted) {
+        setState(() {
+          _isParsing = false;
+          _candidates = results;
+          if (results.isEmpty) {
+            _errorMessage = 'Không nhận diện được chi tiêu từ hóa đơn. Vui lòng chụp ảnh rõ nét hơn hoặc nhập thủ công.';
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isParsing = false;
+          _errorMessage = 'Đã có lỗi khi phân tích hóa đơn. Vui lòng thử lại hoặc nhập thủ công.';
+        });
+      }
+    }
+  }
+
   Future<void> _parseText([String? textToParse]) async {
     final text = textToParse ?? _inputCtrl.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty && _selectedImage == null) return;
+
+    if (_selectedImage != null) {
+      await _parseImage(_selectedImage!);
+      return;
+    }
 
     if (textToParse != null) {
       _inputCtrl.text = textToParse;
@@ -226,16 +291,83 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
             ),
             const SizedBox(height: 16),
 
+            // Image preview banner (if an image is selected)
+            if (_selectedImage != null) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.memory(
+                        _selectedImage!.bytes,
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Ảnh hóa đơn đã chọn 🧾',
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textPrimary),
+                          ),
+                          Text(
+                            _selectedImage!.name,
+                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18, color: AppColors.textSecondary),
+                      tooltip: 'Hủy chọn ảnh',
+                      onPressed: () {
+                        setState(() {
+                          _selectedImage = null;
+                          _candidates = [];
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             // Input TextField
             TextField(
               controller: _inputCtrl,
-              autofocus: true,
+              autofocus: _selectedImage == null,
               maxLines: 2,
               decoration: InputDecoration(
-                hintText: 'Ví dụ: "Ăn trưa phở bò 45k", "Grab đi làm 85k"...',
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.arrow_forward_rounded, color: AppColors.primary),
-                  onPressed: _isParsing ? null : () => _parseText(),
+                hintText: _selectedImage != null
+                    ? 'Nhập thêm ghi chú/gợi ý cho hóa đơn (tùy chọn)...'
+                    : 'Ví dụ: "Ăn trưa phở bò 45k", "Grab đi làm 85k"...',
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+                      tooltip: 'Chụp hoặc tải ảnh hóa đơn',
+                      onPressed: _isParsing ? null : _pickAndParseImage,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.arrow_forward_rounded, color: AppColors.primary),
+                      tooltip: 'Phân tích',
+                      onPressed: _isParsing ? null : () => _parseText(),
+                    ),
+                  ],
                 ),
               ),
               onSubmitted: (val) => _parseText(val),
@@ -259,16 +391,18 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
 
             // Loading state
             if (_isParsing) ...[
-              const Center(
+              Center(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
+                  padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Column(
                     children: [
-                      CircularProgressIndicator(color: AppColors.primary),
-                      SizedBox(height: 12),
+                      const CircularProgressIndicator(color: AppColors.primary),
+                      const SizedBox(height: 12),
                       Text(
-                        'Đang phân tích thông tin chi tiêu...',
-                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        _selectedImage != null
+                            ? 'AI đang đọc và bóc tách hóa đơn...'
+                            : 'Đang phân tích thông tin chi tiêu...',
+                        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                       ),
                     ],
                   ),

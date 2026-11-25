@@ -9,6 +9,9 @@ class ApiClient {
   final http.Client _client;
   String? _authToken;
 
+  /// Callback triggered when server returns HTTP 401 Unauthorized (session expired or token invalid).
+  void Function()? onUnauthorized;
+
   ApiClient({http.Client? client}) : _client = client ?? createHttpClient();
 
   /// Set or clear the active session bearer token
@@ -108,6 +111,9 @@ class ApiClient {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return null;
       return jsonDecode(utf8.decode(response.bodyBytes));
+    } else if (response.statusCode == 401) {
+      onUnauthorized?.call();
+      throw Exception('API Error [401]: Phiên đăng nhập đã hết hạn hoặc không hợp lệ.');
     } else {
       throw Exception('API Error [${response.statusCode}]: ${response.body}');
     }

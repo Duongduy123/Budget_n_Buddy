@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../domain/entities/user.dart';
 import '../../../../domain/repos/auth_repo.dart';
@@ -10,11 +11,7 @@ class AuthController extends ChangeNotifier {
   final Future<dynamic> Function()? onPreLogout;
   final String? Function()? deviceTokenProvider;
 
-  AuthController(
-    this._authRepo, {
-    this.onPreLogout,
-    this.deviceTokenProvider,
-  });
+  AuthController(this._authRepo, {this.onPreLogout, this.deviceTokenProvider});
 
   AuthState _state = AuthState.initial;
   User? _user;
@@ -23,7 +20,8 @@ class AuthController extends ChangeNotifier {
   AuthState get state => _state;
   User? get user => _user;
   String? get errorMessage => _errorMessage;
-  bool get isAuthenticated => _state == AuthState.authenticated && _user != null;
+  bool get isAuthenticated =>
+      _state == AuthState.authenticated && _user != null;
 
   /// Restore active session on app startup / page reload without requiring re-login
   Future<bool> checkAuth() async {
@@ -55,7 +53,7 @@ class AuthController extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Đã xảy ra lỗi. Vui lòng thử lại.';
+      _errorMessage = e.toString();
       _setState(AuthState.error);
       return false;
     }
@@ -75,7 +73,7 @@ class AuthController extends ChangeNotifier {
         return false;
       }
     } catch (e) {
-      _errorMessage = 'Đã xảy ra lỗi. Vui lòng thử lại.';
+      _errorMessage = e.toString();
       _setState(AuthState.error);
       return false;
     }
@@ -103,7 +101,9 @@ class AuthController extends ChangeNotifier {
         final preLogoutResult = await Future.any<dynamic>([
           onPreLogout!(),
           Future<dynamic>.delayed(const Duration(seconds: 3), () {
-            debugPrint('[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.');
+            debugPrint(
+              '[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.',
+            );
             return null;
           }),
         ]);
@@ -117,7 +117,9 @@ class AuthController extends ChangeNotifier {
           }
         }
       } catch (e) {
-        debugPrint('[Auth] onPreLogout hook failed: $e. Proceeding with logout.');
+        debugPrint(
+          '[Auth] onPreLogout hook failed: $e. Proceeding with logout.',
+        );
       }
     }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
+import 'core/constants/app_colors.dart';
 import 'core/constants/app_routes.dart';
 import 'core/services/ai_parser_service.dart';
 import 'core/services/api_ai_parser_service.dart';
@@ -13,6 +14,10 @@ import 'data/repos/api_notification_repo.dart';
 import 'data/repos/mock_auth_repo.dart';
 import 'data/repos/mock_notification_repo.dart';
 import 'data/repos/mock_trip_repo.dart';
+import 'data/repos/api_template_repo.dart';
+import 'data/repos/mock_template_repo.dart';
+import 'domain/repos/template_repo.dart';
+import 'features/templates/presentation/controllers/template_controller.dart';
 import 'core/services/api_client.dart';
 import 'core/services/push_notification_service.dart';
 import 'domain/repos/auth_repo.dart';
@@ -47,6 +52,7 @@ class BudgetBuddyApp extends StatefulWidget {
   final BudgetRepo? budgetRepo;
   final NotificationRepo? notificationRepo;
   final TripRepo? tripRepo;
+  final TemplateRepo? templateRepo;
   final AiParserService? aiParser;
   final AuthController? authController;
   final CategoryController? categoryController;
@@ -64,6 +70,7 @@ class BudgetBuddyApp extends StatefulWidget {
     this.budgetRepo,
     this.notificationRepo,
     this.tripRepo,
+    this.templateRepo,
     this.aiParser,
     this.authController,
     this.categoryController,
@@ -88,12 +95,14 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final BudgetRepo _budgetRepo;
   late final NotificationRepo _notificationRepo;
   late final TripRepo _tripRepo;
+  late final TemplateRepo _templateRepo;
   late final AiParserService _aiParser;
   late final BuddyRepo _buddyRepo;
 
   late final AuthController _authController;
   late final CategoryController _categoryController;
   late final TripController _tripController;
+  late final TemplateController _templateController;
   late final NotificationController _notificationController;
   late final PushNotificationService _pushService;
   late final BuddyController _buddyController;
@@ -114,6 +123,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     final client = widget.apiClient ?? ApiClient();
     final isDemoMode = widget.isDemo ?? (widget.authRepo is MockAuthRepo);
 
+    client.onUnauthorized = _onSessionExpired;
+
     _authRepo = widget.authRepo ?? ApiAuthRepo(client: client);
     _categoryRepo = widget.categoryRepo ?? ApiCategoryRepo(client: client);
     _transactionRepo = widget.transactionRepo ?? ApiTransactionRepo(client: client);
@@ -122,6 +133,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _notificationRepo = widget.notificationRepo ??
         (isDemoMode ? MockNotificationRepo() : ApiNotificationRepo(client: client));
     _tripRepo = widget.tripRepo ?? (isDemoMode ? MockTripRepo() : ApiTripRepo(client: client));
+    _templateRepo = widget.templateRepo ?? (isDemoMode ? MockTemplateRepo() : ApiTemplateRepo(client: client));
+    _templateController = TemplateController(_templateRepo);
     _buddyRepo = ApiBuddyRepo(client: client);
     _buddyController = BuddyController(
       repo: _buddyRepo,
@@ -185,6 +198,28 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
 
   TransactionRepo _deleteTransactionRepo() => _transactionRepo;
 
+  void _onSessionExpired() {
+    if (!_authController.isAuthenticated) return;
+    debugPrint('[Auth] Session expired (HTTP 401). Logging out and redirecting to login.');
+    _authController.logout();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.'),
+            backgroundColor: AppColors.error,
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+      _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        AppRoutes.login,
+        (route) => false,
+      );
+    });
+  }
+
   void _onAuthChanged() {
     final user = _authController.user;
     if (_authController.isAuthenticated && user != null) {
@@ -197,6 +232,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       if (_notificationController.currentUserId != user.id) {
         _notificationController.load(user.id);
       }
+      _templateController.loadTemplates();
       if (!_isNavigatedToHome) {
         _isNavigatedToHome = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -239,6 +275,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     if (widget.pushService == null) {
       _pushService.dispose();
     }
+    _templateController.dispose();
     _buddyController.dispose();
     super.dispose();
   }
@@ -256,9 +293,13 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         Provider<PushNotificationService>.value(value: _pushService),
         Provider<AiParserService>.value(value: _aiParser),
         Provider<BuddyRepo>.value(value: _buddyRepo),
+        Provider<TemplateRepo>.value(value: _templateRepo),
 
         ChangeNotifierProvider<AuthController>.value(
           value: _authController,
+        ),
+        ChangeNotifierProvider<TemplateController>.value(
+          value: _templateController,
         ),
         ChangeNotifierProvider<BuddyController>.value(
           value: _buddyController,
