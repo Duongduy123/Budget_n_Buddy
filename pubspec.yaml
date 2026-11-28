@@ -1,0 +1,61 @@
+name: budget_buddy
+description: "Budget&Buddy — Personal Finance Manager"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # State management
+  provider: ^6.1.2
+
+  # Shared preferences for local persistence
+  shared_preferences: ^2.3.2
+
+  # UUID generation
+  uuid: ^4.4.2
+
+  # Intl for formatting
+  intl: ^0.20.1
+
+  # Charts
+  fl_chart: ^0.69.0
+
+  # Icons
+  flutter_svg: ^2.0.10+1
+
+  # HTTP Client for Java Backend API
+  http: ^1.2.0
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
+
+  url_launcher: ^6.3.0
+  image_picker: ^1.2.4
+  speech_to_text: ^7.0.0
+  local_auth: ^2.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: CormorantGaramond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-Regular.ttf
+        - asset: assets/fonts/CormorantGaramond-Italic.ttf
+          style: italic
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
