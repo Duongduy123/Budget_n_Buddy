@@ -413,6 +413,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
+        recipe: BbPageRecipe.home,
         child: SafeArea(
           top: false,
           bottom: false,
@@ -452,6 +453,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       ? SizedBox(
                           width: double.infinity,
                           child: SupportingGlassSurface(
+                            recipe: BbPageRecipe.home,
                             borderRadius: BbRadii.signatureCard,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -478,6 +480,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                         )
                       : LuminousSignatureCard(
+                          recipe: BbPageRecipe.home,
                           padding: EdgeInsets.fromLTRB(
                             metrics.isCompact ? 16 : 19,
                             metrics.isCompact ? 16 : 18,
@@ -716,6 +719,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 10),
                 SupportingGlassSurface(
+                  recipe: BbPageRecipe.home,
                   key: const Key('personal_finance_card'),
                   borderRadius: BbRadii.card,
                   padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
@@ -836,6 +840,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 // Upcoming Event — Quiet Insight / Supporting Surface (subordinate to Hero)
                 if (upcomingEvent != null)
                   InsightSurface(
+                    recipe: BbPageRecipe.home,
                     useLavender: true,
                     borderRadius: BbRadii.card,
                     padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
@@ -912,6 +917,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   )
                 else
                   SupportingGlassSurface(
+                    recipe: BbPageRecipe.home,
                     borderRadius: BbRadii.card,
                     padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
                     onTap: () =>

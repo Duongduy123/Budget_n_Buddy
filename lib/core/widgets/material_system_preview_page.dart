@@ -21,6 +21,9 @@ class MaterialSystemPreviewPage extends StatefulWidget {
 class _MaterialSystemPreviewPageState extends State<MaterialSystemPreviewPage> {
   BbAmbientAccent _selectedAccent = BbAmbientAccent.aurora;
 
+  /// P3-FINAL-01 dev-only recipe selector. `null` = default cool canvas.
+  BbPageRecipe? _recipe;
+
   @override
   Widget build(BuildContext context) {
     final metrics = BbLayoutMetrics.fromWidth(MediaQuery.sizeOf(context).width);
@@ -29,6 +32,7 @@ class _MaterialSystemPreviewPageState extends State<MaterialSystemPreviewPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
+        recipe: _recipe,
         child: ListView(
           padding: EdgeInsets.fromLTRB(
             metrics.gutter,
@@ -202,6 +206,70 @@ class _MaterialSystemPreviewPageState extends State<MaterialSystemPreviewPage> {
               luminousSheen: true,
               onPressed: () {},
             ),
+            const SizedBox(height: 22),
+            // 4. Page Atmosphere Recipes (P3-FINAL-01)
+            const _SectionHeading(
+              title: '4. Page Atmosphere Recipes',
+              subtitle: 'Canvas, lights, ribbon and recipe surfaces. Selecting a chip re-skins this page.',
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _RecipeChip(
+                  label: 'Default',
+                  selected: _recipe == null,
+                  onTap: () => setState(() => _recipe = null),
+                ),
+                for (final r in BbPageRecipe.values)
+                  _RecipeChip(
+                    label: BbPageAtmosphere.of(r)!.label,
+                    selected: _recipe == r,
+                    onTap: () => setState(() => _recipe = r),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LuminousSignatureCard(
+              recipe: _recipe,
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Signature · ${_recipe == null ? 'Default' : BbPageAtmosphere.of(_recipe)!.label}',
+                style: BbTypography.label(size: 14, color: BbColors.brand),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SupportingGlassSurface(
+              recipe: _recipe,
+              child: Text('Supporting', style: BbTypography.label(size: 14)),
+            ),
+            const SizedBox(height: 10),
+            InsightSurface(
+              recipe: _recipe,
+              child: Text('Insight', style: BbTypography.label(size: 14)),
+            ),
+            if (_recipe != null &&
+                BbPageAtmosphere.of(_recipe)!.overrides != null) ...[
+              const SizedBox(height: 10),
+              RecipeHeroSurface(
+                recipe: _recipe!,
+                child: Text('Hero', style: BbTypography.label(size: 14)),
+              ),
+              const SizedBox(height: 10),
+              RecipeHeroSurface(
+                recipe: _recipe!,
+                tone: BbRecipeHeroTone.kpi,
+                child: Text('KPI 2', style: BbTypography.label(size: 14)),
+              ),
+              const SizedBox(height: 10),
+              UtilityGlassSurface(
+                recipe: _recipe,
+                borderRadius: 14,
+                padding: const EdgeInsets.all(13),
+                child: Text('Utility row', style: BbTypography.label(size: 14)),
+              ),
+            ],
           ],
         ),
       ),
@@ -445,6 +513,34 @@ class _FinancialMaterialPreviewCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _RecipeChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RecipeChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return UtilityGlassSurface(
+      onTap: onTap,
+      color: selected ? BbColors.emeraldActive : BbColors.glassUi,
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      child: Text(
+        label,
+        style: BbTypography.label(
+          size: 12.5,
+          color: selected ? BbColors.white : BbColors.inkControl,
+        ),
+      ),
     );
   }
 }

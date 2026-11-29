@@ -746,7 +746,7 @@ void main() {
                 width: 390,
                 child: WalletCardStack(
                   wallets: fourWallets,
-                  focusedIndex: 0,
+                  focusedIndex: 1,
                   onFocusedIndexChanged: (_) {},
                 ),
               ),
@@ -791,8 +791,21 @@ void main() {
         expect(find.text('Tổng tài sản các ví'), findsOneWidget);
         expect(find.byType(GoldenWaveCard), findsNothing);
         expect(find.byType(IvoryPanel), findsNothing);
-        expect(find.byType(LuminousSignatureCard), findsWidgets);
-        expect(find.byType(SupportingGlassSurface), findsWidgets);
+        // P3-FINAL-02: total sits unboxed on the Aurora Aqua canvas.
+        expect(
+          tester
+              .widgetList<BbCanvasShell>(find.byType(BbCanvasShell))
+              .any((w) => w.recipe == BbPageRecipe.wallet),
+          isTrue,
+        );
+        expect(
+          find.ancestor(
+            of: find.text('Tổng tài sản các ví'),
+            matching: find.byType(LuminousSignatureCard),
+          ),
+          findsNothing,
+        );
+        // 3 wallets wrap around: center + both neighbors are visible.
         expect(
           find.descendant(
             of: find.byType(WalletCardStack),

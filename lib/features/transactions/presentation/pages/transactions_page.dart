@@ -523,6 +523,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
       return const Scaffold(
         backgroundColor: Colors.transparent,
         body: BbCanvasShell(
+          recipe: BbPageRecipe.activity,
           child: SafeArea(
             child: Center(child: Text('Vui lòng đăng nhập để xem hoạt động.')),
           ),
@@ -613,6 +614,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
+        recipe: BbPageRecipe.activity,
         child: SafeArea(
           bottom: false,
           child: RefreshIndicator(
@@ -706,6 +708,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         )
                       else if (filtered.isEmpty)
                         SupportingGlassSurface(
+                          recipe: BbPageRecipe.activity,
                           borderRadius: BbRadii.card,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -1488,6 +1491,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
               ? Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                   child: SupportingGlassSurface(
+                    recipe: BbPageRecipe.activity,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

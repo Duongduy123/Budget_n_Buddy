@@ -146,6 +146,7 @@ class ProfilePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
+        recipe: BbPageRecipe.profile,
         child: SafeArea(
           bottom: false,
           child: ListView(
@@ -167,7 +168,8 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 18),
 
               // Avatar + Name + Edit Profile row
-              IvoryPanel(
+              _ProfileSurface(
+                kind: _ProfileSurfaceKind.hero,
                 child: Row(
                   children: [
                     Container(
@@ -240,6 +242,7 @@ class ProfilePage extends StatelessWidget {
 
               // Buddy Plus Insight Banner (Cool Luminous lavender-aqua wash)
               InsightSurface(
+                recipe: BbPageRecipe.profile,
                 useLavender: true,
                 borderRadius: BbRadii.card,
                 padding: const EdgeInsets.all(16),
@@ -250,7 +253,9 @@ class ProfilePage extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: BbColors.sourceTagFill,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? BbColors.sourceTagFill
+                            : _profileIconBg(context),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: BbColors.white.withValues(alpha: 0.72),
@@ -314,7 +319,8 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 16),
 
               // Financial Wellness Panel
-              IvoryPanel(
+              _ProfileSurface(
+                kind: _ProfileSurfaceKind.support,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -355,7 +361,7 @@ class ProfilePage extends StatelessWidget {
                         Expanded(
                           child: _WellnessMetric(
                             icon: Icons.verified_outlined,
-                            tileBg: BbColors.sageSoft,
+                            tileBg: _profileIconBg(context),
                             label: 'Kỷ luật ngân sách',
                             value: disciplineScore != null
                                 ? '$disciplineScore%'
@@ -371,7 +377,7 @@ class ProfilePage extends StatelessWidget {
                         Expanded(
                           child: _WellnessMetric(
                             icon: Icons.account_balance_wallet_outlined,
-                            tileBg: BbColors.lavenderSoft,
+                            tileBg: _profileIconBg(context),
                             label: 'Ví đang quản lý',
                             value: '${walletCtrl.wallets.length} ví',
                           ),
@@ -459,7 +465,8 @@ class ProfilePage extends StatelessWidget {
               const SizedBox(height: 16),
 
               // Theme Mode Segmented Pill
-              IvoryPanel(
+              _ProfileSurface(
+                kind: _ProfileSurfaceKind.utility,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
@@ -608,7 +615,8 @@ class _SettingGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IvoryPanel(
+    return _ProfileSurface(
+      kind: _ProfileSurfaceKind.utility,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       borderRadius: 18,
       onTap: onTap,
@@ -616,7 +624,7 @@ class _SettingGridTile extends StatelessWidget {
         children: [
           PastelIconTile(
             icon: icon,
-            backgroundColor: BbColors.sageSoft,
+            backgroundColor: _profileIconBg(context),
             size: 38,
             iconSize: 19,
           ),
@@ -704,5 +712,66 @@ class _ThemeModePill extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Sage Porcelain icon-tile background (`icon` override); sage-soft in dark.
+Color _profileIconBg(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? BbColors.sageSoft
+    : BbPageAtmosphere.of(BbPageRecipe.profile)!.overrides!.icon;
+
+enum _ProfileSurfaceKind { hero, support, utility }
+
+/// Profile surface: Sage Porcelain recipe material in light mode, the original
+/// dark-aware [IvoryPanel] in dark mode (dark behavior preserved).
+class _ProfileSurface extends StatelessWidget {
+  final _ProfileSurfaceKind kind;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final VoidCallback? onTap;
+
+  const _ProfileSurface({
+    required this.kind,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.borderRadius = BbRadii.card,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).brightness == Brightness.dark) {
+      return IvoryPanel(
+        padding: padding,
+        borderRadius: borderRadius,
+        onTap: onTap,
+        child: child,
+      );
+    }
+    return switch (kind) {
+      _ProfileSurfaceKind.hero => RecipeHeroSurface(
+        recipe: BbPageRecipe.profile,
+        borderRadius: borderRadius,
+        padding: padding,
+        onTap: onTap,
+        child: child,
+      ),
+      _ProfileSurfaceKind.support => SupportingGlassSurface(
+        recipe: BbPageRecipe.profile,
+        borderRadius: borderRadius,
+        padding: padding,
+        onTap: onTap,
+        child: child,
+      ),
+      _ProfileSurfaceKind.utility => UtilityGlassSurface(
+        recipe: BbPageRecipe.profile,
+        borderRadius: borderRadius,
+        padding: padding,
+        onTap: onTap,
+        child: child,
+      ),
+    };
   }
 }

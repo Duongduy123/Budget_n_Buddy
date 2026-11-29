@@ -1,3 +1,9 @@
+import 'package:provider/provider.dart';
+import 'package:budget_buddy/features/trips/presentation/controllers/trip_controller.dart';
+import 'package:budget_buddy/features/trips/presentation/pages/trips_page.dart';
+import 'package:budget_buddy/core/widgets/golden_wave_card.dart';
+import 'package:budget_buddy/core/widgets/luminous_surfaces.dart';
+import 'package:budget_buddy/core/design/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,12 +11,13 @@ import 'package:budget_buddy/app.dart';
 import 'package:budget_buddy/core/constants/app_routes.dart';
 import 'package:budget_buddy/core/design/app_typography.dart';
 import 'package:budget_buddy/core/services/ai_parser_service.dart';
+import 'package:budget_buddy/core/widgets/floating_dock.dart';
+import 'package:budget_buddy/features/dashboard/presentation/pages/home_shell.dart';
+import 'package:budget_buddy/features/transactions/presentation/pages/transactions_page.dart';
 import 'package:budget_buddy/core/widgets/amount_text.dart';
 import 'package:budget_buddy/core/widgets/finance_chart_panel.dart';
 import 'package:budget_buddy/core/widgets/mascot_avatar.dart';
-import 'package:budget_buddy/domain/entities/wallet.dart';
 import 'package:budget_buddy/features/transactions/presentation/pages/record_expense_page.dart';
-import 'package:budget_buddy/features/wallets/presentation/widgets/wallet_card_stack.dart';
 import 'package:budget_buddy/data/repos/mock_auth_repo.dart';
 import 'package:budget_buddy/data/repos/mock_budget_repo.dart';
 import 'package:budget_buddy/data/repos/mock_category_repo.dart';
@@ -301,187 +308,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('WalletCardStack caps at 8 cards and supports tap-to-focus', (
-    tester,
-  ) async {
-    final wallets = List.generate(
-      10,
-      (i) => Wallet(
-        id: i + 1,
-        userId: 1,
-        name: 'Thẻ số ${i + 1}',
-        walletType: i.isEven ? 'BANK' : 'E_WALLET',
-        provider: i.isEven ? 'Techcombank' : 'MoMo',
-        balance: (i + 1) * 500000,
-        maskedAccount: '•••• ${1000 + i}',
-      ),
-    );
-
-    int focusedIndex = 0;
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) {
-              return Center(
-                child: SizedBox(
-                  width: 390,
-                  child: WalletCardStack(
-                    wallets: wallets,
-                    focusedIndex: focusedIndex,
-                    onFocusedIndexChanged: (next) {
-                      setState(() => focusedIndex = next);
-                    },
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(kMaxWalletStackCards, 8);
-    // At focusedIndex = 0, only Level 0..2 (cards 1, 2, 3) are visible; Level 3+ are hidden
-    expect(find.text('Thẻ số 1'), findsOneWidget);
-    expect(find.text('Thẻ số 2'), findsOneWidget);
-    expect(find.text('Thẻ số 3'), findsOneWidget);
-    expect(find.text('Thẻ số 4'), findsNothing);
-    expect(find.text('Thẻ số 8'), findsNothing);
-    expect(find.text('Thẻ số 9'), findsNothing);
-    expect(find.text('Thẻ số 10'), findsNothing);
-
-    // Bounded viewport: all visible cards stay inside WalletCardStack bounds
-    final stackRect = tester.getRect(find.byType(WalletCardStack));
-    final card1Rect = tester.getRect(
-      find.byKey(const ValueKey('wallet_stack_card_1')),
-    );
-    final card3Rect = tester.getRect(
-      find.byKey(const ValueKey('wallet_stack_card_3')),
-    );
-    expect(card1Rect.top, greaterThanOrEqualTo(stackRect.top));
-    expect(card3Rect.bottom, lessThanOrEqualTo(stackRect.bottom));
-
-    final card2Rect = tester.getRect(
-      find.byKey(const ValueKey('wallet_stack_card_2')),
-    );
-    await tester.tapAt(Offset(card2Rect.center.dx, card2Rect.bottom - 12));
-    await tester.pumpAndSettle();
-    expect(focusedIndex, 1);
-    // Now Level 2 reaches card 4, while card 5+ remain hidden
-    expect(find.text('Thẻ số 4'), findsOneWidget);
-    expect(find.text('Thẻ số 5'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-    'WalletCardStack enforces 3 depth levels and bounded viewport for 0, 1, 2, 3, 8 cards',
-    (tester) async {
-      for (final count in [0, 1, 2, 3, 8]) {
-        final wallets = List.generate(
-          count,
-          (i) => Wallet(
-            id: i + 1,
-            userId: 1,
-            name: 'Ví $count-${i + 1}',
-            walletType: 'BANK',
-            balance: (i + 1) * 100000,
-          ),
-        );
-
-        final focusTarget = count > 3 ? 3 : (count > 0 ? count - 1 : 0);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  width: 390,
-                  child: WalletCardStack(
-                    wallets: wallets,
-                    focusedIndex: focusTarget,
-                    onFocusedIndexChanged: (_) {},
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        if (count == 8) {
-          // Bidirectional 3-level depth around index 3 (cards 2..6 visible; 1, 7, 8 hidden)
-          expect(find.text('Ví 8-1'), findsNothing);
-          expect(find.text('Ví 8-2'), findsOneWidget);
-          expect(find.text('Ví 8-4'), findsOneWidget);
-          expect(find.text('Ví 8-6'), findsOneWidget);
-          expect(find.text('Ví 8-7'), findsNothing);
-          expect(find.text('Ví 8-8'), findsNothing);
-
-          // Check viewport bounds
-          final stackRect = tester.getRect(find.byType(WalletCardStack));
-          for (final id in [2, 4, 6]) {
-            final r = tester.getRect(
-              find.byKey(ValueKey('wallet_stack_card_$id')),
-            );
-            expect(r.top, greaterThanOrEqualTo(stackRect.top));
-            expect(r.bottom, lessThanOrEqualTo(stackRect.bottom));
-          }
-        }
-        expect(tester.takeException(), isNull);
-      }
-    },
-  );
-
-  testWidgets('WalletCardStack supports vertical drag to change focus', (
-    tester,
-  ) async {
-    final wallets = List.generate(
-      5,
-      (i) => Wallet(
-        id: i + 1,
-        userId: 1,
-        name: 'Ví ${i + 1}',
-        walletType: 'BANK',
-        balance: 1000000 * (i + 1),
-      ),
-    );
-
-    int focusedIndex = 2;
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) {
-              return Center(
-                child: SizedBox(
-                  width: 390,
-                  child: WalletCardStack(
-                    wallets: wallets,
-                    focusedIndex: focusedIndex,
-                    onFocusedIndexChanged: (next) {
-                      setState(() => focusedIndex = next);
-                    },
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.drag(find.byType(WalletCardStack), const Offset(0, 90));
-    await tester.pumpAndSettle();
-
-    expect(focusedIndex, isNot(2));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
     'WalletsPage renders stacked cards and actions at 390dp and 320dp',
     (tester) async {
@@ -500,7 +326,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Ví & Thẻ'), findsOneWidget);
-        expect(find.text('3/8 thẻ trong ngăn xếp'), findsOneWidget);
+        expect(find.text('3/8 ví'), findsOneWidget);
         expect(find.text('Chỉnh sửa'), findsOneWidget);
         expect(find.text('Chuyển tiền'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -510,6 +336,408 @@ void main() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
+    },
+  );
+
+  testWidgets('WalletsPage keeps selection by wallet ID and reacts to delete', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.pumpAndSettle();
+    final navContext = tester.element(find.text('Số dư khả dụng'));
+    Navigator.of(navContext).pushNamed(AppRoutes.wallets);
+    await tester.pumpAndSettle();
+
+    String selected() => tester
+        .widget<Text>(find.byKey(const ValueKey('wallet_panel_title')))
+        .data!;
+
+    final first = selected();
+
+    await tester.ensureVisible(find.byTooltip('Ví sau'));
+    await tester.tap(find.byTooltip('Ví sau'));
+    await tester.pumpAndSettle();
+    final second = selected();
+    expect(second, isNot(first));
+    expect(find.textContaining('2 / 3 ví'), findsOneWidget);
+
+    // Delete the selected wallet: selection falls to a remaining wallet.
+    await tester.ensureVisible(find.text('Xóa'));
+    await tester.tap(find.text('Xóa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wallet_delete_confirm')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('/ 2 ví'), findsOneWidget);
+    expect(selected(), isNot(second));
+    expect(find.text('2/8 ví'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  Future<void> openWallets(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.pumpAndSettle();
+    final navContext = tester.element(find.text('Số dư khả dụng'));
+    Navigator.of(navContext).pushNamed(AppRoutes.wallets);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> addWallet(WidgetTester tester, String name) async {
+    await tester.ensureVisible(find.text('Thêm ví'));
+    await tester.tap(find.text('Thêm ví'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, name);
+    await tester.tap(find.text('Lưu'));
+    await tester.pumpAndSettle();
+  }
+
+  Finder pill(String text) => find.byWidgetPredicate(
+    (w) =>
+        w is Text &&
+        w.key == const ValueKey('wallet_count_pill') &&
+        w.data == text,
+  );
+
+  testWidgets('Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores', (
+    tester,
+  ) async {
+    await openWallets(tester);
+    expect(pill('3/8 ví'), findsOneWidget);
+
+    for (var i = 4; i <= 7; i++) {
+      await addWallet(tester, 'Ví thêm $i');
+    }
+    expect(pill('7/8 ví'), findsOneWidget);
+
+    await addWallet(tester, 'Ví thêm 8'); // 7 -> 8 is allowed
+    expect(pill('8/8 ví'), findsOneWidget);
+
+    // 8/8: dialog does not open, feedback is shown, count unchanged.
+    await tester.ensureVisible(find.text('Thêm ví'));
+    await tester.tap(find.text('Thêm ví'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thêm / Tích hợp ví'), findsNothing);
+    expect(find.textContaining('tối đa 8 ví'), findsOneWidget);
+    expect(pill('8/8 ví'), findsOneWidget);
+
+    // Delete one -> capacity restored.
+    await tester.ensureVisible(find.text('Xóa'));
+    await tester.tap(find.text('Xóa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wallet_delete_confirm')));
+    await tester.pumpAndSettle();
+    expect(pill('7/8 ví'), findsOneWidget);
+    await addWallet(tester, 'Ví thêm lại');
+    expect(pill('8/8 ví'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Delete confirmation: cancel keeps data, confirm deletes', (
+    tester,
+  ) async {
+    await openWallets(tester);
+    final name = tester
+        .widget<Text>(find.byKey(const ValueKey('wallet_panel_title')))
+        .data!;
+
+    await tester.ensureVisible(find.text('Xóa'));
+    await tester.tap(find.text('Xóa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Xóa ví?'), findsOneWidget);
+    expect(find.textContaining('"$name"'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('wallet_delete_cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('Xóa ví?'), findsNothing);
+    expect(pill('3/8 ví'), findsOneWidget);
+
+    await tester.tap(find.text('Xóa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('wallet_delete_confirm')));
+    await tester.pumpAndSettle();
+    expect(pill('2/8 ví'), findsOneWidget);
+  });
+
+  testWidgets('Wallet page shows exactly one shared dock and navigates', (
+    tester,
+  ) async {
+    await openWallets(tester);
+    expect(find.byType(FloatingNavigationDock), findsOneWidget);
+    final dock = tester.widget<FloatingNavigationDock>(
+      find.byType(FloatingNavigationDock),
+    );
+    expect(dock.activeIndex, -1, reason: 'Wallets is not a dock tab');
+    for (final label in ['Trang chủ', 'Hoạt động', 'Cài đặt', 'Trợ lý']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Hoạt động'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeShell), findsOneWidget);
+    expect(find.byType(TransactionsPage), findsOneWidget);
+    expect(find.byType(FloatingNavigationDock), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'HomeShell atmosphere follows the tab: Home, Activity, Profile, Buddy default',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(_buildTestApp());
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
+      await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+      await tester.pumpAndSettle();
+
+      BbPageRecipe? shellRecipe() => tester
+          .widgetList<BbCanvasShell>(find.byType(BbCanvasShell))
+          .first
+          .recipe;
+
+      expect(shellRecipe(), BbPageRecipe.home);
+      await tester.tap(find.text('Hoạt động'));
+      await tester.pumpAndSettle();
+      expect(shellRecipe(), BbPageRecipe.activity);
+      await tester.tap(find.text('Cài đặt'));
+      await tester.pumpAndSettle();
+      expect(shellRecipe(), BbPageRecipe.profile);
+      await tester.tap(find.text('Trợ lý'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        shellRecipe(),
+        isNull,
+        reason: 'Buddy tab keeps the default canvas',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Profile (Sage Porcelain) uses recipe materials, no legacy panels',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(_buildTestApp());
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
+      await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cài đặt'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chỉnh sửa hồ sơ'), findsOneWidget);
+      expect(find.text('Sức khỏe tài chính'), findsOneWidget);
+      expect(find.byType(RecipeHeroSurface), findsOneWidget);
+      expect(
+        tester.widget<InsightSurface>(find.byType(InsightSurface)).recipe,
+        BbPageRecipe.profile,
+      );
+      expect(find.byType(UtilityGlassSurface), findsWidgets);
+      expect(find.byType(BackdropFilter), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Personal Finance (Glacier Teal): no Golden Wave, recipe KPIs', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.pumpAndSettle();
+    final navContext = tester.element(find.text('Số dư khả dụng'));
+    Navigator.of(navContext).pushNamed(AppRoutes.personalFinance);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tổng quan theo kỳ'), findsOneWidget);
+    expect(find.byType(GoldenWaveCard), findsNothing);
+    expect(
+      tester
+          .widgetList<BbCanvasShell>(find.byType(BbCanvasShell))
+          .any((w) => w.recipe == BbPageRecipe.finance),
+      isTrue,
+    );
+    expect(
+      tester
+          .widgetList<LuminousSignatureCard>(find.byType(LuminousSignatureCard))
+          .any((w) => w.recipe == BbPageRecipe.finance),
+      isTrue,
+    );
+    expect(find.byType(RecipeHeroSurface), findsOneWidget);
+    expect(
+      tester.widget<RecipeHeroSurface>(find.byType(RecipeHeroSurface)).tone,
+      BbRecipeHeroTone.kpi,
+    );
+    expect(find.text('Tổng chi tiêu'), findsOneWidget);
+    expect(find.byType(FinanceComparisonChart), findsOneWidget);
+    // Period toggle still switches the chart caption.
+    await tester.tap(find.text('Tuần'));
+    await tester.pumpAndSettle();
+    expect(find.text('Phân bổ theo tuần trong tháng'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Event page shows exactly one shared dock and navigates', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+    await tester.pumpAndSettle();
+    final navContext = tester.element(find.text('Số dư khả dụng'));
+    Navigator.of(navContext).pushNamed(AppRoutes.trips);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ngân sách sự kiện'), findsOneWidget);
+    expect(find.byType(FloatingNavigationDock), findsOneWidget);
+    expect(
+      tester
+          .widget<FloatingNavigationDock>(find.byType(FloatingNavigationDock))
+          .activeIndex,
+      -1,
+      reason: 'Events is not a dock tab',
+    );
+    for (final label in ['Trang chủ', 'Hoạt động', 'Cài đặt', 'Trợ lý']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    // Settlement panel stays reachable above the dock.
+    await tester.scrollUntilVisible(
+      find.text('Khoản cần tất toán'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Khoản cần tất toán'), findsOneWidget);
+
+    await tester.tap(find.text('Hoạt động'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeShell), findsOneWidget);
+    expect(find.byType(TransactionsPage), findsOneWidget);
+    expect(find.byType(FloatingNavigationDock), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Event page (Golden Horizon): recipe, no Golden Wave, safe states',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(_buildTestApp());
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
+      await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+      await tester.pumpAndSettle();
+      final navContext = tester.element(find.text('Số dư khả dụng'));
+      Navigator.of(navContext).pushNamed(AppRoutes.trips);
+      await tester.pumpAndSettle();
+
+      // Recipe integration + legacy removal.
+      expect(find.text('Ngân sách sự kiện'), findsOneWidget);
+      expect(find.byType(GoldenWaveCard), findsNothing);
+      expect(
+        tester
+            .widgetList<BbCanvasShell>(find.byType(BbCanvasShell))
+            .any((w) => w.recipe == BbPageRecipe.event),
+        isTrue,
+      );
+      expect(
+        tester
+            .widgetList<LuminousSignatureCard>(
+              find.byType(LuminousSignatureCard),
+            )
+            .any((w) => w.recipe == BbPageRecipe.event),
+        isTrue,
+      );
+      expect(find.text('Ngân sách sự kiện đang mở'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Khoản cần tất toán'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Khoản cần tất toán'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Sẽ nhận lại'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Cần trả thêm'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+
+      // Failed / missing cover images fall back to the tonal surface.
+      final images = tester.widgetList<Image>(find.byType(Image)).toList();
+      expect(images, isNotEmpty);
+      for (final img in images) {
+        final fallback = img.errorBuilder!(
+          tester.element(find.byType(TripsPage)),
+          Exception('missing'),
+          StackTrace.empty,
+        );
+        expect(fallback, isA<ColoredBox>());
+      }
+
+      // Zero-budget: no division by zero / layout errors.
+      final ctx = tester.element(find.byType(TripsPage));
+      final trips = Provider.of<TripController>(ctx, listen: false);
+      for (final t in List.of(trips.trips)) {
+        await trips.updateBudgetLimit(t.id!, 0);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa đặt'), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      // Empty event list.
+      for (final t in List.of(trips.trips)) {
+        await trips.deleteTrip(t.id!);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa có sự kiện nào'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 

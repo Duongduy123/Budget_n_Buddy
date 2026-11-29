@@ -11,7 +11,6 @@ import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
 import '../../../../core/widgets/finance_chart_panel.dart';
-import '../../../../core/widgets/golden_wave_card.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/budget.dart';
@@ -264,6 +263,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
+        recipe: BbPageRecipe.finance,
         child: SafeArea(
           child: ListView(
             padding: EdgeInsets.fromLTRB(
@@ -361,7 +361,8 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
               LayoutBuilder(
                 builder: (context, constraints) {
                   final narrow = constraints.maxWidth < 330;
-                  final incomeCard = GoldenWaveCard(
+                  final incomeCard = LuminousSignatureCard(
+                    recipe: BbPageRecipe.finance,
                     padding: const EdgeInsets.all(16),
                     onTap: _openActivities,
                     child: _MetricTileBody(
@@ -372,7 +373,9 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                       amount: Formatters.formatVND(budgetLimit),
                     ),
                   );
-                  final expenseCard = GoldenWaveCard(
+                  final expenseCard = RecipeHeroSurface(
+                    recipe: BbPageRecipe.finance,
+                    tone: BbRecipeHeroTone.kpi,
                     padding: const EdgeInsets.all(16),
                     onTap: _openActivities,
                     child: _MetricTileBody(
@@ -408,8 +411,8 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                 style: BbTypography.sectionTitle(size: 23),
               ),
               const SizedBox(height: 10),
-              PastelInsightCard(
-                useLavender: true,
+              InsightSurface(
+                recipe: BbPageRecipe.finance,
                 onTap: _openActivities,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -448,7 +451,10 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                 style: BbTypography.sectionTitle(size: 23),
               ),
               const SizedBox(height: 10),
-              IvoryPanel(
+              SupportingGlassSurface(
+                recipe: BbPageRecipe.finance,
+                borderRadius: BbRadii.card,
+                padding: const EdgeInsets.all(18),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final narrow = constraints.maxWidth < 330;
@@ -670,10 +676,12 @@ class _MetricTileBody extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: BbColors.white.withValues(alpha: 0.16),
+                color: BbPageAtmosphere.of(BbPageRecipe.finance)!
+                    .overrides!
+                    .kpiIcon,
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, size: 18, color: BbColors.white),
+              child: Icon(icon, size: 18, color: BbColors.brand),
             ),
             Container(
               width: 30,
@@ -693,7 +701,7 @@ class _MetricTileBody extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           label,
-          style: BbTypography.metadata(size: 12, color: BbColors.onDarkMuted),
+          style: BbTypography.metadata(size: 12, color: BbColors.mutedStrong),
         ),
         const SizedBox(height: 4),
         FittedBox(
@@ -703,7 +711,7 @@ class _MetricTileBody extends StatelessWidget {
             amount,
             style: BbTypography.secondaryAmount(
               size: 24,
-              color: BbColors.onDarkPrimary,
+              color: BbColors.brand,
             ),
           ),
         ),

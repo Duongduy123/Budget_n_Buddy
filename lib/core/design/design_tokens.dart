@@ -856,3 +856,287 @@ class BbFinancialCardSpec {
     };
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// P3-FINAL-01 — Page atmosphere recipes (docs/design/PAGE_ATMOSPHERE_RECIPES.md)
+// Page-scoped, light-mode only configuration. Not a theme. Default callers
+// (recipe == null) keep the existing cool canvas / surfaces unchanged.
+// Colors below are CSS RRGGBBAA converted to Flutter 0xAARRGGBB.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The six approved page atmospheres.
+enum BbPageRecipe { home, activity, wallet, profile, event, finance }
+
+/// Static radial light. [cx]/[cy] are canvas fractions; [fade] is the stop
+/// (0..1) of the CSS farthest-corner ellipse at which the light is transparent.
+class BbRadialLight {
+  final double cx;
+  final double cy;
+  final Color color;
+  final double fade;
+  const BbRadialLight(this.cx, this.cy, this.color, this.fade);
+}
+
+/// Static decorative canvas ribbon (stroked rotated ellipse), white at [opacity].
+class BbRibbonSpec {
+  final double widthFactor;
+  final double leftFactor;
+  final double topFactor;
+  final double height;
+  final double borderWidth;
+  final double rotationDeg;
+  final double opacity;
+  const BbRibbonSpec({
+    this.widthFactor = 1.60,
+    this.leftFactor = -0.37,
+    required this.topFactor,
+    required this.height,
+    required this.borderWidth,
+    this.rotationDeg = -26,
+    required this.opacity,
+  });
+}
+
+/// Optional per-component overrides (Profile / Finance review tokens).
+class BbSurfaceOverrides {
+  final Color hero1, hero2, insight1, insight2, support, utility, icon;
+  final Color kpi1, kpi2, kpiIcon;
+  final double heroBloomFade;
+  const BbSurfaceOverrides({
+    required this.hero1,
+    required this.hero2,
+    required this.insight1,
+    required this.insight2,
+    required this.support,
+    required this.utility,
+    required this.icon,
+    required this.kpi1,
+    required this.kpi2,
+    required this.kpiIcon,
+    this.heroBloomFade = 0.74,
+  });
+}
+
+/// Complete atmosphere for one page recipe.
+class BbPageAtmosphere {
+  final BbPageRecipe recipe;
+  final String label;
+  final Color canvasTop, canvasMid, canvasBottom;
+  final Color ambientA, ambientB, ambientC;
+  final Color surface1, surface2, surface3;
+
+  /// CSS order: first entry is frontmost.
+  final List<BbRadialLight> lights;
+  final BbRibbonSpec? ribbon;
+  final BbSurfaceOverrides? overrides;
+
+  /// Signature optical arc border widths / opacity multipliers.
+  final double arc1Border, arc1Opacity, arc2Border, arc2Opacity;
+
+  /// Wallet-only stage glow for P3-FINAL-02 (not painted on the page canvas).
+  final BbRadialLight? stageGlow;
+
+  const BbPageAtmosphere({
+    required this.recipe,
+    required this.label,
+    required this.canvasTop,
+    required this.canvasMid,
+    required this.canvasBottom,
+    required this.ambientA,
+    required this.ambientB,
+    required this.ambientC,
+    required this.surface1,
+    required this.surface2,
+    required this.surface3,
+    required this.lights,
+    this.ribbon,
+    this.overrides,
+    this.arc1Border = 20,
+    this.arc1Opacity = 1.0,
+    this.arc2Border = 11,
+    this.arc2Opacity = 0.7,
+    this.stageGlow,
+  });
+
+  /// 160deg canvas gradient, stops 0 / 54% / 100%.
+  LinearGradient get canvasGradient => LinearGradient(
+    // CSS 160deg direction: (sin, -cos) = (0.342, 0.940)
+    begin: const Alignment(-0.342, -0.940),
+    end: const Alignment(0.342, 0.940),
+    colors: [canvasTop, canvasMid, canvasBottom],
+    stops: const [0.0, 0.54, 1.0],
+  );
+
+  /// Bottom white veil from the reference `.atmos:after` (50% 96%, fade 35%).
+  static const BbRadialLight bottomVeil = BbRadialLight(
+    0.5,
+    0.96,
+    Color(0xA0FFFFFF),
+    0.35,
+  );
+
+  /// Null recipe returns null: callers keep their existing default behavior.
+  static BbPageAtmosphere? of(BbPageRecipe? recipe) =>
+      recipe == null ? null : _byRecipe[recipe];
+
+  static const BbRibbonSpec _sharedRibbon = BbRibbonSpec(
+    topFactor: 0.07,
+    height: 250,
+    borderWidth: 24,
+    opacity: 0.15,
+  );
+
+  static const BbRadialLight _profileWhite = BbRadialLight(
+    0.55,
+    0.0,
+    Color(0xB8FFFFFF),
+    0.48,
+  );
+
+  static const Map<BbPageRecipe, BbPageAtmosphere> _byRecipe = {
+    BbPageRecipe.home: BbPageAtmosphere(
+      recipe: BbPageRecipe.home,
+      label: 'Serene Aurora',
+      canvasTop: Color(0xFFF1F8FA),
+      canvasMid: Color(0xFFE6F1F3),
+      canvasBottom: Color(0xFFE7EFF6),
+      ambientA: Color(0xFFA6D6CD),
+      ambientB: Color(0xFFC8AFE2),
+      ambientC: Color(0xFFF9FFFF),
+      surface1: Color(0xFFF2FAFB),
+      surface2: Color(0xFFCBE3E7),
+      surface3: Color(0xFFDED4ED),
+      lights: [
+        BbRadialLight(0.95, 0.08, Color(0x6BD5C1ED), 0.52),
+        BbRadialLight(0.05, 0.30, Color(0x5CB0DBD3), 0.46),
+        BbRadialLight(0.44, 0.0, Color(0xFFFFFFFF), 0.45),
+      ],
+      ribbon: _sharedRibbon,
+    ),
+    BbPageRecipe.activity: BbPageAtmosphere(
+      recipe: BbPageRecipe.activity,
+      label: 'Aqua Pearl',
+      canvasTop: Color(0xFFF7FBFC),
+      canvasMid: Color(0xFFE8F3F1),
+      canvasBottom: Color(0xFFE7F1F7),
+      ambientA: Color(0xFFA6D6CC),
+      ambientB: Color(0xFFE6E7DB),
+      ambientC: Color(0xFFFFFDF4),
+      surface1: Color(0xFFF7FCFB),
+      surface2: Color(0xFFBEDFDF),
+      surface3: Color(0xFFE6E7DB),
+      lights: [
+        BbRadialLight(0.96, 0.38, Color(0x55E9DFBE), 0.47),
+        BbRadialLight(0.05, 0.10, Color(0xBEFFFFFF), 0.52),
+      ],
+      ribbon: _sharedRibbon,
+    ),
+    BbPageRecipe.wallet: BbPageAtmosphere(
+      recipe: BbPageRecipe.wallet,
+      label: 'Aurora Aqua',
+      canvasTop: Color(0xFFEDF7F7),
+      canvasMid: Color(0xFFE7F0F7),
+      canvasBottom: Color(0xFFF1ECF5),
+      ambientA: Color(0xFF8FCFC2),
+      ambientB: Color(0xFFC5A7E0),
+      ambientC: Color(0xFFFFF8E7),
+      surface1: Color(0xFFF7FBFB),
+      surface2: Color(0xFFD0E7E8),
+      surface3: Color(0xFFE3D8EF),
+      lights: [
+        BbRadialLight(0.13, 0.43, Color(0x7D8FCFC2), 0.51),
+        BbRadialLight(1.00, 0.35, Color(0x7DC5A7E0), 0.53),
+        BbRadialLight(0.55, 0.05, Color(0xFFFFF8E7), 0.45),
+      ],
+      ribbon: BbRibbonSpec(
+        topFactor: 0.14,
+        height: 230,
+        borderWidth: 35,
+        opacity: 0.32,
+      ),
+      stageGlow: BbRadialLight(0.45, 0.75, Color(0x5C8FCFC2), 0.70),
+    ),
+    BbPageRecipe.profile: BbPageAtmosphere(
+      recipe: BbPageRecipe.profile,
+      label: 'Sage Porcelain',
+      canvasTop: Color(0xFFF7FAF9),
+      canvasMid: Color(0xFFEDF4F1),
+      canvasBottom: Color(0xFFE7F1F3),
+      ambientA: Color(0xFFB5D9CB),
+      ambientB: Color(0xFFE8E8D9),
+      ambientC: Color(0xFFFFFDF6),
+      surface1: Color(0xFFF8FCFA),
+      surface2: Color(0xFFD9EBE4),
+      surface3: Color(0xFFE9EDE3),
+      lights: [
+        BbRadialLight(0.0, 0.18, Color(0x33A9D2C5), 0.52),
+        BbRadialLight(1.0, 0.28, Color(0x46E5DFC7), 0.53),
+        _profileWhite,
+      ],
+      overrides: BbSurfaceOverrides(
+        hero1: Color(0xFFF8FCFA),
+        hero2: Color(0xFFE0EEE7),
+        insight1: Color(0xFFF6FAF3),
+        insight2: Color(0xFFDCE9DF),
+        support: Color(0xFFEDF5F1),
+        utility: Color(0xFFF2F8F6),
+        icon: Color(0xFFD6EBE3),
+        kpi1: Color(0xFFF4FAF8),
+        kpi2: Color(0xFFE5EFEC),
+        kpiIcon: Color(0xFFD8EBE4),
+      ),
+    ),
+    BbPageRecipe.event: BbPageAtmosphere(
+      recipe: BbPageRecipe.event,
+      label: 'Golden Horizon',
+      canvasTop: Color(0xFFFAF8F1),
+      canvasMid: Color(0xFFEAF2EB),
+      canvasBottom: Color(0xFFE7F1F3),
+      ambientA: Color(0xFFCBE3DE),
+      ambientB: Color(0xFFD9BC83),
+      ambientC: Color(0xFFFFF9E9),
+      surface1: Color(0xFFF9FAF4),
+      surface2: Color(0xFFCBE3DE),
+      surface3: Color(0xFFEFE0C5),
+      lights: [
+        BbRadialLight(0.90, 0.13, Color(0x8CF5DFAE), 0.49),
+        BbRadialLight(0.08, 0.35, Color(0x60BDDFD3), 0.48),
+      ],
+      ribbon: _sharedRibbon,
+    ),
+    BbPageRecipe.finance: BbPageAtmosphere(
+      recipe: BbPageRecipe.finance,
+      label: 'Glacier Teal',
+      canvasTop: Color(0xFFF4F9FC),
+      canvasMid: Color(0xFFE7F2F5),
+      canvasBottom: Color(0xFFE7F1F7),
+      ambientA: Color(0xFFA9D3D9),
+      ambientB: Color(0xFFC7DEDC),
+      ambientC: Color(0xFFFFFFFF),
+      surface1: Color(0xFFF6FCFC),
+      surface2: Color(0xFFC5E1E5),
+      surface3: Color(0xFFE0EFEF),
+      lights: [
+        BbRadialLight(0.0, 0.18, Color(0x4DB4DCE1), 0.52),
+        BbRadialLight(1.0, 0.28, Color(0x44C6E1DC), 0.53),
+        _profileWhite,
+      ],
+      ribbon: _sharedRibbon,
+      arc1Border: 15,
+      arc1Opacity: 0.65,
+      arc2Opacity: 0.4,
+      overrides: BbSurfaceOverrides(
+        hero1: Color(0xFFF9FCFC),
+        hero2: Color(0xFFE1EFF0),
+        insight1: Color(0xFFF7FBFC),
+        insight2: Color(0xFFE0EDF2),
+        support: Color(0xFFEDF5F7),
+        utility: Color(0xFFF5FAFB),
+        icon: Color(0xFFD4E9E6),
+        kpi1: Color(0xFFF5FAFC),
+        kpi2: Color(0xFFDBE7EF),
+        kpiIcon: Color(0xFFDBE9EF),
+      ),
+    ),
+  };
+}

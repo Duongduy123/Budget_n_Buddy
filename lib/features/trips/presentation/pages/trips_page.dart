@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/formatters.dart';
+import '../../../../core/constants/app_routes.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/finance_chart_panel.dart';
-import '../../../../core/widgets/golden_wave_card.dart';
+import '../../../../core/widgets/floating_dock.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/transaction.dart';
@@ -16,6 +17,7 @@ import '../../../../domain/entities/trip.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
+import '../../../transactions/presentation/pages/record_expense_page.dart';
 import '../../../transactions/presentation/controllers/transaction_controller.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_sheet.dart';
@@ -63,13 +65,20 @@ class _TripsPageState extends State<TripsPage> {
     return assets[index % assets.length];
   }
 
-  Color _eventPastelColor(int index) {
-    const colors = [
-      BbColors.sageSoft,
-      BbColors.peachSoft,
-      BbColors.lavenderSoft,
-    ];
-    return colors[index % colors.length];
+  /// Shared dock navigation. Events is not a dock tab, so no tab is active;
+  /// destinations reuse the existing `/home` route + `tab` arguments.
+  void _onDockTab(int index) {
+    final tab = switch (index) {
+      1 => 'transactions',
+      2 => 'profile',
+      3 => 'buddy',
+      _ => 'home',
+    };
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.home,
+      (route) => false,
+      arguments: {'tab': tab},
+    );
   }
 
   @override
@@ -133,252 +142,287 @@ class _TripsPageState extends State<TripsPage> {
     }
 
     final metrics = BbLayoutMetrics.fromWidth(MediaQuery.sizeOf(context).width);
+    final dockInset =
+        BbSpacing.dockHeight +
+        BbSpacing.dockBottomMargin +
+        MediaQuery.paddingOf(context).bottom +
+        24;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 20;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
-        child: SafeArea(
-          child: RefreshIndicator(
-            color: BbColors.forest,
-            onRefresh: () => tripCtrl.load(user.id, force: true),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                metrics.gutter,
-                12,
-                metrics.gutter,
-                32,
-              ),
-              children: [
-                EditorialHeaderBlock(
-                  headline: 'Ngân sách sự kiện',
-                  subtitle: 'Lên kế hoạch, chi tiêu và tất toán cùng nhau.',
-                  userName: user.name,
-                  unreadCount: notifCtrl.unreadCount,
-                  onBack: () => Navigator.of(context).pop(),
-                  onNotificationsTap: () => NotificationsSheet.show(context),
-                ),
-                const SizedBox(height: 18),
-
-                // Overview GoldenWaveCard
-                GoldenWaveCard(
-                  child: Row(
+        recipe: BbPageRecipe.event,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                bottom: false,
+                child: RefreshIndicator(
+                  color: BbColors.forest,
+                  onRefresh: () => tripCtrl.load(user.id, force: true),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      metrics.gutter,
+                      12,
+                      metrics.gutter,
+                      dockInset,
+                    ),
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      EditorialHeaderBlock(
+                        headline: 'Ngân sách sự kiện',
+                        subtitle:
+                            'Lên kế hoạch, chi tiêu và tất toán cùng nhau.',
+                        userName: user.name,
+                        unreadCount: notifCtrl.unreadCount,
+                        onBack: () => Navigator.of(context).pop(),
+                        onNotificationsTap: () =>
+                            NotificationsSheet.show(context),
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Overview: Golden Horizon light sage-aqua signature material
+                      LuminousSignatureCard(
+                        recipe: BbPageRecipe.event,
+                        padding: const EdgeInsets.all(20),
+                        child: Row(
                           children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    'Ngân sách sự kiện đang mở',
-                                    style: BbTypography.metadata(
-                                      size: 12.5,
-                                      color: BbColors.onDarkMuted,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          'Ngân sách sự kiện đang mở',
+                                          style: BbTypography.metadata(
+                                            size: 12.5,
+                                            color: BbColors.mutedStrong,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: usedRatio >= 1.0
+                                              ? BbColors.negative
+                                              : BbColors.tagFill,
+                                          borderRadius: BorderRadius.circular(
+                                            BbRadii.pill,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          usedRatio >= 1.0
+                                              ? 'Vượt mức'
+                                              : 'Đúng tiến độ',
+                                          style: BbTypography.metadata(
+                                            size: 11,
+                                            color: usedRatio >= 1.0
+                                                ? BbColors.white
+                                                : BbColors.tagInk,
+                                            weight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      Formatters.formatVND(totalBudget),
+                                      style: BbTypography.heroAmount(
+                                        size: 34,
+                                        color: BbColors.brand,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: usedRatio >= 1.0
-                                        ? BbColors.negative
-                                        : BbColors.tagFill,
-                                    borderRadius: BorderRadius.circular(
-                                      BbRadii.pill,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Tổng đã chi: ${Formatters.formatVND(totalSpent)}',
+                                    style: BbTypography.uiAmount(
+                                      size: 13.5,
+                                      color: BbColors.mutedStrong,
+                                      weight: FontWeight.w500,
                                     ),
                                   ),
-                                  child: Text(
-                                    usedRatio >= 1.0
-                                        ? 'Vượt mức'
-                                        : 'Đúng tiến độ',
-                                    style: BbTypography.metadata(
-                                      size: 11,
-                                      color: usedRatio >= 1.0
-                                          ? BbColors.onDarkPrimary
-                                          : BbColors.tagInk,
-                                      weight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                Formatters.formatVND(totalBudget),
-                                style: BbTypography.heroAmount(
-                                  size: 34,
-                                  color: BbColors.onDarkPrimary,
-                                ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Tổng đã chi: ${Formatters.formatVND(totalSpent)}',
-                              style: BbTypography.uiAmount(
-                                size: 13.5,
-                                color: BbColors.onDarkSecondary,
-                                weight: FontWeight.w500,
-                              ),
+                            const SizedBox(width: 14),
+                            CircularProgressRing(
+                              ratio: usedRatio,
+                              size: 60,
+                              strokeWidth: 5.5,
+                              trackColor: BbColors.sageSoft,
+                              textColor: BbColors.ink,
+                              progressColor: usedRatio >= 1.0
+                                  ? BbColors.negativeBar
+                                  : BbColors.forest,
+                              centerSubtitle: 'Đã dùng',
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      CircularProgressRing(
-                        ratio: usedRatio,
-                        size: 60,
-                        strokeWidth: 5.5,
-                        progressColor: usedRatio >= 1.0
-                            ? BbColors.negativeBar
-                            : BbColors.incomeAccent,
-                        centerSubtitle: 'Đã dùng',
+
+                      const SizedBox(height: BbSpacing.sectionGap),
+
+                      // Section Header + New Event button
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Sự kiện của bạn (${trips.length})',
+                              style: BbTypography.sectionTitle(size: 22),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () => AddTripSheet.show(context),
+                            borderRadius: BorderRadius.circular(BbRadii.pill),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: BbColors.surface,
+                                borderRadius: BorderRadius.circular(
+                                  BbRadii.pill,
+                                ),
+                                border: Border.all(color: BbColors.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: BbColors.forest,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.add_rounded,
+                                      color: BbColors.white,
+                                      size: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Text(
+                                    'Tạo sự kiện',
+                                    style: BbTypography.label(size: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      if (tripCtrl.isLoading && trips.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: BbColors.forest,
+                            ),
+                          ),
+                        )
+                      else if (trips.isEmpty)
+                        IvoryPanel(
+                          child: EmptyState(
+                            icon: Icons.celebration_outlined,
+                            title: 'Chưa có sự kiện nào',
+                            subtitle: 'Lập ngân sách cho chuyến đi hoặc buổi tiệc để theo dõi chi tiêu nhóm.',
+                            actionLabel: 'Tạo sự kiện đầu tiên',
+                            onAction: () => AddTripSheet.show(context),
+                          ),
+                        )
+                      else
+                        for (int i = 0; i < trips.length; i++) ...[
+                          _EventCoverCard(
+                            trip: trips[i],
+                            spent: spentByTrip[trips[i].id ?? -1] ?? 0,
+                            imageAsset: _eventImageAsset(trips[i].name, i),
+                            onTap: () {
+                              final id = trips[i].id;
+                              if (id == null) return;
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => TripDetailPage(tripId: id),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+
+                      const SizedBox(height: 10),
+
+                      // Open settlements section
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Khoản cần tất toán',
+                              style: BbTypography.sectionTitle(size: 22),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              if (trips.isNotEmpty && trips.first.id != null) {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        TripDetailPage(tripId: trips.first.id!),
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text('Xem tất cả'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _TactileSettlementLedger(
+                        openSettlementCount: openSettlementCount,
+                        totalToReceive: totalToReceive,
+                        totalToPay: totalToPay,
+                        trips: trips,
+                        transactions: txCtrl.allTransactions,
+                        currentUserId: user.id,
                       ),
                     ],
                   ),
                 ),
-
-                const SizedBox(height: BbSpacing.sectionGap),
-
-                // Section Header + New Event button
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Sự kiện của bạn (${trips.length})',
-                        style: BbTypography.sectionTitle(size: 22),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () => AddTripSheet.show(context),
-                      borderRadius: BorderRadius.circular(BbRadii.pill),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: BbColors.surface,
-                          borderRadius: BorderRadius.circular(BbRadii.pill),
-                          border: Border.all(color: BbColors.border),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: BbColors.forest,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.add_rounded,
-                                color: BbColors.white,
-                                size: 16,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              'Tạo sự kiện',
-                              style: BbTypography.label(size: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                if (tripCtrl.isLoading && trips.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child: CircularProgressIndicator(color: BbColors.forest),
-                    ),
-                  )
-                else if (trips.isEmpty)
-                  IvoryPanel(
-                    child: EmptyState(
-                      icon: Icons.celebration_outlined,
-                      title: 'Chưa có sự kiện nào',
-                      subtitle: 'Lập ngân sách cho chuyến đi hoặc buổi tiệc để theo dõi chi tiêu nhóm.',
-                      actionLabel: 'Tạo sự kiện đầu tiên',
-                      onAction: () => AddTripSheet.show(context),
-                    ),
-                  )
-                else
-                  for (int i = 0; i < trips.length; i++) ...[
-                    _EventCoverCard(
-                      trip: trips[i],
-                      spent: spentByTrip[trips[i].id ?? -1] ?? 0,
-                      baseColor: _eventPastelColor(i),
-                      imageAsset: _eventImageAsset(trips[i].name, i),
-                      onTap: () {
-                        final id = trips[i].id;
-                        if (id == null) return;
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => TripDetailPage(tripId: id),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-
-                const SizedBox(height: 10),
-
-                // Open settlements section
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Khoản cần tất toán',
-                        style: BbTypography.sectionTitle(size: 22),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        if (trips.isNotEmpty && trips.first.id != null) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  TripDetailPage(tripId: trips.first.id!),
-                            ),
-                          );
-                        }
-                      },
-                      child: const Text('Xem tất cả'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _TactileSettlementLedger(
-                  openSettlementCount: openSettlementCount,
-                  totalToReceive: totalToReceive,
-                  totalToPay: totalToPay,
-                  trips: trips,
-                  transactions: txCtrl.allTransactions,
-                  currentUserId: user.id,
-                ),
-              ],
+              ),
             ),
-          ),
+            // Shared navigation dock (same widget as the app shell).
+            if (!keyboardOpen)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: FloatingNavigationDock(
+                  activeIndex: -1,
+                  onSelectTab: _onDockTab,
+                  onAddPressed: () => AddExpenseModeSheet.show(context),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -431,6 +475,10 @@ class _TactileSettlementLedgerState extends State<_TactileSettlementLedger> {
       }
     }
 
+    // Golden Horizon warm pearl (page surface3) instead of the old lavender.
+    final event = BbPageAtmosphere.of(BbPageRecipe.event)!;
+    final pearlEnd = Color.lerp(event.surface1, event.surface3, 0.6)!;
+
     return Container(
       decoration: BoxDecoration(boxShadow: BbShadows.card),
       child: Column(
@@ -440,7 +488,7 @@ class _TactileSettlementLedgerState extends State<_TactileSettlementLedger> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [BbColors.surface, BbColors.lavenderSoft],
+                colors: [event.surface1, pearlEnd],
               ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(BbRadii.card),
@@ -453,9 +501,9 @@ class _TactileSettlementLedgerState extends State<_TactileSettlementLedger> {
               children: [
                 Row(
                   children: [
-                    const PastelIconTile(
+                    PastelIconTile(
                       icon: Icons.receipt_long_outlined,
-                      backgroundColor: BbColors.lavender,
+                      backgroundColor: event.surface3,
                       iconColor: BbColors.forest,
                       size: 40,
                     ),
@@ -602,7 +650,7 @@ class _TactileSettlementLedgerState extends State<_TactileSettlementLedger> {
           SizedBox(
             height: 10,
             width: double.infinity,
-            child: CustomPaint(painter: _ReceiptEdgePainter()),
+            child: CustomPaint(painter: _ReceiptEdgePainter(pearlEnd)),
           ),
         ],
       ),
@@ -611,6 +659,9 @@ class _TactileSettlementLedgerState extends State<_TactileSettlementLedger> {
 }
 
 class _ReceiptEdgePainter extends CustomPainter {
+  final Color color;
+  const _ReceiptEdgePainter(this.color);
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()..moveTo(0, 0);
@@ -624,24 +675,26 @@ class _ReceiptEdgePainter extends CustomPainter {
     }
     path.close();
 
-    canvas.drawPath(path, Paint()..color = BbColors.lavenderSoft);
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ReceiptEdgePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
+
+/// Golden Horizon cover tone (`#E0EEE8`): base surface and fade colour.
+const Color _kCoverTone = Color(0xFFE0EEE8);
 
 class _EventCoverCard extends StatelessWidget {
   final Trip trip;
   final int spent;
-  final Color baseColor;
   final String? imageAsset;
   final VoidCallback onTap;
 
   const _EventCoverCard({
     required this.trip,
     required this.spent,
-    required this.baseColor,
     required this.imageAsset,
     required this.onTap,
   });
@@ -677,41 +730,48 @@ class _EventCoverCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(BbRadii.card),
         child: Material(
-          color: baseColor,
+          color: _kCoverTone,
           child: InkWell(
             onTap: onTap,
             child: Stack(
               children: [
-                // Scenic right-side photo blended smoothly with horizontal gradient mask
+                // Cover photo, faded into the tonal sage-aqua surface with the
+                // approved 90deg overlay (no hard seam). Missing/failed image
+                // falls back to the plain tonal surface.
                 if (imageAsset != null)
-                  Positioned(
-                    top: 0,
-                    bottom: 0,
-                    right: 0,
-                    width: 190,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.asset(
-                          imageAsset!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              colors: [
-                                baseColor,
-                                baseColor.withValues(alpha: 0.72),
-                                baseColor.withValues(alpha: 0.14),
-                              ],
-                              stops: const [0.0, 0.42, 1.0],
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FractionallySizedBox(
+                        widthFactor: 0.64,
+                        heightFactor: 1,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              imageAsset!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const ColoredBox(color: _kCoverTone),
                             ),
-                          ),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: [
+                                    Color(0xFFE0EEE8),
+                                    Color(0xF5E0EEE8),
+                                    Color(0x78E0EEE8),
+                                    Color(0x1CE0EEE8),
+                                  ],
+                                  stops: [0.0, 0.38, 0.72, 1.0],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 Container(

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -24,10 +25,15 @@ class BbCanvasShell extends StatelessWidget {
   final Widget child;
   final double maxWidth;
 
+  /// Optional page atmosphere (light mode only). `null` keeps the default
+  /// cool canvas used by every existing caller.
+  final BbPageRecipe? recipe;
+
   const BbCanvasShell({
     super.key,
     required this.child,
     this.maxWidth = BbSpacing.mobilePreviewMaxWidth,
+    this.recipe,
   });
 
   @override
@@ -37,6 +43,7 @@ class BbCanvasShell extends StatelessWidget {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final atmosphere = _atmosphereFor(context, recipe);
 
     return _BbCanvasShellScope(
       child: LayoutBuilder(
@@ -49,9 +56,13 @@ class BbCanvasShell extends StatelessWidget {
               Positioned.fill(
                 child: isDark
                     ? const ColoredBox(color: BbColors.darkCanvas)
-                    : const IgnorePointer(
+                    : IgnorePointer(
                         child: RepaintBoundary(
-                          child: CustomPaint(painter: _CoolCanvasPainter()),
+                          child: CustomPaint(
+                            painter: atmosphere == null
+                                ? const _CoolCanvasPainter()
+                                : _PageAtmospherePainter(atmosphere),
+                          ),
                         ),
                       ),
               ),
@@ -125,6 +136,346 @@ class _CoolCanvasPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// Page recipes are light-mode only; dark mode keeps default materials.
+BbPageAtmosphere? _atmosphereFor(BuildContext context, BbPageRecipe? recipe) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? null
+    : BbPageAtmosphere.of(recipe);
+
+/// Paints one CSS-style radial light: farthest-corner ellipse at
+/// ([Size.width]*cx, [Size.height]*cy), [color] fading to transparent at [fade].
+void _paintBloom(Canvas canvas, Size size, BbRadialLight light) {
+  final rx = math.sqrt2 * math.max(light.cx, 1 - light.cx) * size.width;
+  final ry = math.sqrt2 * math.max(light.cy, 1 - light.cy) * size.height;
+  if (rx <= 0 || ry <= 0) return;
+  canvas.save();
+  canvas.translate(size.width * light.cx, size.height * light.cy);
+  canvas.scale(rx, ry);
+  canvas.drawCircle(
+    Offset.zero,
+    1,
+    Paint()
+      ..shader = ui.Gradient.radial(
+        Offset.zero,
+        1,
+        [light.color, light.color.withValues(alpha: 0.0)],
+        [0.0, light.fade],
+      ),
+  );
+  canvas.restore();
+}
+
+/// Strokes a rotated ellipse whose CSS border sits inside [box].
+void _paintEllipseArc(
+  Canvas canvas,
+  Rect box,
+  double borderWidth,
+  Color color,
+  double rotationDeg,
+) {
+  canvas.save();
+  canvas.translate(box.center.dx, box.center.dy);
+  canvas.rotate(rotationDeg * math.pi / 180);
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: Offset.zero,
+      width: box.width - borderWidth,
+      height: box.height - borderWidth,
+    ),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = borderWidth
+      ..color = color,
+  );
+  canvas.restore();
+}
+
+/// Static page atmosphere: 160deg canvas, radial lights (CSS order, first
+/// frontmost), optional ribbon, bottom veil. No animation, no blur.
+class _PageAtmospherePainter extends CustomPainter {
+  final BbPageAtmosphere atmosphere;
+  const _PageAtmospherePainter(this.atmosphere);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()..shader = atmosphere.canvasGradient.createShader(rect),
+    );
+    for (final light in atmosphere.lights.reversed) {
+      _paintBloom(canvas, size, light);
+    }
+    final ribbon = atmosphere.ribbon;
+    if (ribbon != null) {
+      canvas.save();
+      canvas.clipRect(rect);
+      _paintEllipseArc(
+        canvas,
+        Rect.fromLTWH(
+          size.width * ribbon.leftFactor,
+          size.height * ribbon.topFactor,
+          size.width * ribbon.widthFactor,
+          ribbon.height,
+        ),
+        ribbon.borderWidth,
+        BbColors.white.withValues(alpha: ribbon.opacity),
+        ribbon.rotationDeg,
+      );
+      canvas.restore();
+    }
+    _paintBloom(canvas, size, BbPageAtmosphere.bottomVeil);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PageAtmospherePainter oldDelegate) =>
+      !identical(oldDelegate.atmosphere, atmosphere);
+}
+
+/// Recipe-driven signature base: 135deg surface1→surface2, white upper-left
+/// bloom, surface3 lower-right bloom, two optical arcs. Static vector paint.
+class _RecipeSignaturePainter extends CustomPainter {
+  final BbPageAtmosphere atmosphere;
+  const _RecipeSignaturePainter(this.atmosphere);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [atmosphere.surface1, atmosphere.surface2],
+        ).createShader(rect),
+    );
+    _paintBloom(
+      canvas,
+      size,
+      BbRadialLight(0.0, 0.0, const Color(0xD9FFFFFF), 0.68),
+    );
+    _paintBloom(
+      canvas,
+      size,
+      BbRadialLight(1.0, 1.0, atmosphere.surface3, 0.70),
+    );
+    canvas.save();
+    canvas.clipRect(rect);
+    final w = size.width;
+    final h = size.height;
+    _paintEllipseArc(
+      canvas,
+      Rect.fromLTWH(w * 0.29, h * 0.06, w * 1.35, h * 1.95),
+      atmosphere.arc1Border,
+      BbColors.white.withValues(alpha: 0.22 * atmosphere.arc1Opacity),
+      -32,
+    );
+    _paintEllipseArc(
+      canvas,
+      Rect.fromLTWH(w * 0.47, h * 0.32, w * 1.35, h * 1.95),
+      atmosphere.arc2Border,
+      BbColors.white.withValues(alpha: 0.22 * atmosphere.arc2Opacity),
+      -32,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RecipeSignaturePainter oldDelegate) =>
+      !identical(oldDelegate.atmosphere, atmosphere);
+}
+
+/// Static two-layer gradient + optional radial blooms painter.
+class _BloomGradientPainter extends CustomPainter {
+  final Gradient gradient;
+  final List<BbRadialLight> blooms;
+  const _BloomGradientPainter(this.gradient, this.blooms);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
+    for (final b in blooms) {
+      _paintBloom(canvas, size, b);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BloomGradientPainter oldDelegate) =>
+      oldDelegate.gradient != gradient || oldDelegate.blooms != blooms;
+}
+
+/// Shared shell for recipe-tinted rounded surfaces (gradient + blooms + edge).
+class _RecipeGradientBox extends StatelessWidget {
+  final Gradient gradient;
+  final List<BbRadialLight> blooms;
+  final double borderRadius;
+  final EdgeInsetsGeometry padding;
+  final Color borderColor;
+  final List<BoxShadow> shadows;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _RecipeGradientBox({
+    required this.gradient,
+    required this.blooms,
+    required this.borderRadius,
+    required this.padding,
+    required this.borderColor,
+    required this.shadows,
+    required this.child,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(borderRadius);
+    Widget content = Stack(
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _BloomGradientPainter(gradient, blooms),
+              ),
+            ),
+          ),
+        ),
+        Padding(padding: padding, child: child),
+      ],
+    );
+    content = ClipRRect(borderRadius: radius, child: content);
+    if (onTap != null) {
+      content = Material(
+        color: Colors.transparent,
+        child: InkWell(onTap: onTap, borderRadius: radius, child: content),
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: borderColor, width: 1),
+        boxShadow: shadows,
+      ),
+      child: content,
+    );
+  }
+}
+
+/// Wallet-recipe stage glow (ambient A, fading at 70%, ellipse at 45% 75%
+/// inside inset 12% 6% 0). Static paint behind [child]; no-op without a
+/// `stageGlow` in the recipe.
+class BbStageGlow extends StatelessWidget {
+  final BbPageRecipe recipe;
+  final Widget child;
+  const BbStageGlow({super.key, required this.recipe, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = _atmosphereFor(context, recipe)?.stageGlow;
+    if (glow == null || Theme.of(context).brightness == Brightness.dark) {
+      return child;
+    }
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: FractionallySizedBox(
+              widthFactor: 0.88,
+              heightFactor: 0.88,
+              alignment: Alignment.bottomCenter,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _BloomGradientPainter(
+                    const LinearGradient(
+                      colors: [Color(0x00FFFFFF), Color(0x00FFFFFF)],
+                    ),
+                    [glow],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// Which recipe override pair a [RecipeHeroSurface] uses.
+enum BbRecipeHeroTone { hero, kpi }
+
+/// Profile identity hero / Finance second KPI: white top-left bloom +
+/// 145deg gradient from the recipe's override pair. Requires a recipe with
+/// overrides (Profile, Finance); otherwise falls back to a plain glass box.
+class RecipeHeroSurface extends StatelessWidget {
+  final BbPageRecipe recipe;
+  final BbRecipeHeroTone tone;
+  final Widget child;
+  final double borderRadius;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+
+  const RecipeHeroSurface({
+    super.key,
+    required this.recipe,
+    required this.child,
+    this.tone = BbRecipeHeroTone.hero,
+    this.borderRadius = BbRadii.card,
+    this.padding = const EdgeInsets.all(16),
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final atmosphere = _atmosphereFor(context, recipe);
+    final o = atmosphere?.overrides;
+    if (atmosphere == null || o == null) {
+      return SupportingGlassSurface(
+        borderRadius: borderRadius,
+        padding: padding,
+        onTap: onTap,
+        child: child,
+      );
+    }
+    final isHero = tone == BbRecipeHeroTone.hero;
+    return _RecipeGradientBox(
+      gradient: LinearGradient(
+        // CSS 145deg: (sin, -cos) = (0.574, 0.819)
+        begin: const Alignment(-0.574, -0.819),
+        end: const Alignment(0.574, 0.819),
+        colors: isHero ? [o.hero1, o.hero2] : [o.kpi1, o.kpi2],
+      ),
+      blooms: [
+        BbRadialLight(
+          0,
+          0,
+          isHero ? const Color(0xEEFFFFFF) : const Color(0xD9FFFFFF),
+          isHero ? o.heroBloomFade : 0.70,
+        ),
+      ],
+      borderRadius: borderRadius,
+      padding: padding,
+      borderColor: BbColors.white.withValues(alpha: 0.86),
+      shadows: const [
+        BoxShadow(
+          color: Color(0x24527F95),
+          blurRadius: 21,
+          spreadRadius: -7,
+          offset: Offset(0, 9),
+        ),
+      ],
+      onTap: onTap,
+      child: child,
+    );
+  }
+}
+
 /// Variant 2 — Signature Luminous Glass: Canonical 7-layer focal surface.
 ///
 /// Exact normative recipe from `PREMIUM_SOFT_GLASS_UI.md`:
@@ -142,6 +493,10 @@ class LuminousSignatureCard extends StatelessWidget {
   final double borderRadius;
   final BbAmbientAccent? ambientAccent;
 
+  /// Optional page recipe: swaps the base for the recipe's surface1/2/3 aqua
+  /// signature stops. `null` keeps the approved default signature recipe.
+  final BbPageRecipe? recipe;
+
   const LuminousSignatureCard({
     super.key,
     required this.child,
@@ -153,11 +508,13 @@ class LuminousSignatureCard extends StatelessWidget {
     this.chartBottomInset = 10,
     this.borderRadius = BbRadii.signatureCard,
     this.ambientAccent,
+    this.recipe,
   });
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
+    final atmosphere = _atmosphereFor(context, recipe);
     final ambient = ambientAccent != null
         ? BbAmbientSpec.resolve(ambientAccent!)
         : null;
@@ -174,7 +531,9 @@ class LuminousSignatureCard extends StatelessWidget {
           child: IgnorePointer(
             child: RepaintBoundary(
               child: CustomPaint(
-                painter: _SignatureSurfacePainter(ambientSpec: ambient),
+                painter: atmosphere == null
+                    ? _SignatureSurfacePainter(ambientSpec: ambient)
+                    : _RecipeSignaturePainter(atmosphere),
               ),
             ),
           ),
@@ -395,6 +754,10 @@ class UtilityGlassSurface extends StatelessWidget {
   final List<BoxShadow>? shadows;
   final VoidCallback? onTap;
 
+  /// Optional recipe: uses the Profile/Finance `utility` row tint (140deg).
+  /// Recipes without overrides, and an explicit [color], keep the default.
+  final BbPageRecipe? recipe;
+
   const UtilityGlassSurface({
     super.key,
     required this.child,
@@ -404,17 +767,29 @@ class UtilityGlassSurface extends StatelessWidget {
     this.borderColor,
     this.shadows,
     this.onTap,
+    this.recipe,
   });
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
+    final o = color == null ? _atmosphereFor(context, recipe)?.overrides : null;
     final box = Container(
       decoration: BoxDecoration(
-        color: color ?? BbColors.glassUi,
+        color: o == null ? (color ?? BbColors.glassUi) : null,
+        gradient: o == null
+            ? null
+            : LinearGradient(
+                // CSS 140deg: (sin, -cos) = (0.643, 0.766)
+                begin: const Alignment(-0.643, -0.766),
+                end: const Alignment(0.643, 0.766),
+                colors: [const Color(0xEDFCFEFE), o.utility],
+              ),
         borderRadius: radius,
         border: Border.all(
-          color: borderColor ?? BbColors.glassBorder,
+          color: o == null
+              ? (borderColor ?? BbColors.glassBorder)
+              : (borderColor ?? const Color(0xECFFFFFF)),
           width: 1,
         ),
         boxShadow: shadows ?? BbShadows.ui,
@@ -438,20 +813,43 @@ class SupportingGlassSurface extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
 
+  /// Optional recipe: 135deg `#FBFDFED9` → recipe support tint
+  /// (override `support`, else surface2 25% mixed into `#F9FCFE`).
+  final BbPageRecipe? recipe;
+
   const SupportingGlassSurface({
     super.key,
     required this.child,
     this.borderRadius = 14,
     this.padding = const EdgeInsets.fromLTRB(13, 10, 13, 12),
     this.onTap,
+    this.recipe,
   });
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
+    final atmosphere = _atmosphereFor(context, recipe);
     final inner = Container(
       decoration: BoxDecoration(
-        color: BbColors.glassUi,
+        color: atmosphere == null ? BbColors.glassUi : null,
+        gradient: atmosphere == null
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  atmosphere.overrides != null
+                      ? const Color(0xEAFCFEFE)
+                      : const Color(0xD9FBFDFE),
+                  atmosphere.overrides?.support ??
+                      Color.lerp(
+                        const Color(0xFFF9FCFE),
+                        atmosphere.surface2,
+                        0.25,
+                      )!,
+                ],
+              ),
         borderRadius: radius,
         border: Border.all(color: BbColors.glassBorder, width: 1),
         boxShadow: BbShadows.supporting,
@@ -476,6 +874,11 @@ class InsightSurface extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
 
+  /// Optional recipe. With overrides (Profile/Finance): white top-left bloom +
+  /// 145deg insight1→insight2. Otherwise 145deg `#F9FCFE`→surface3 with a
+  /// white upper-right bloom. `null` keeps the default aqua/lavender gradient.
+  final BbPageRecipe? recipe;
+
   const InsightSurface({
     super.key,
     required this.child,
@@ -483,11 +886,38 @@ class InsightSurface extends StatelessWidget {
     this.borderRadius = BbRadii.card,
     this.padding = const EdgeInsets.all(16),
     this.onTap,
+    this.recipe,
   });
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
+    final atmosphere = _atmosphereFor(context, recipe);
+
+    if (atmosphere != null) {
+      final o = atmosphere.overrides;
+      return _RecipeGradientBox(
+        gradient: LinearGradient(
+          begin: const Alignment(-0.574, -0.819),
+          end: const Alignment(0.574, 0.819),
+          colors: o != null
+              ? [o.insight1, o.insight2]
+              : [const Color(0xFFF9FCFE), atmosphere.surface3],
+        ),
+        blooms: [
+          o != null
+              ? const BbRadialLight(0, 0, Color(0xD9FFFFFF), 0.70)
+              : const BbRadialLight(1, 0, Color(0x8FFFFFFF), 0.65),
+        ],
+        borderRadius: borderRadius,
+        padding: padding,
+        borderColor: BbColors.glassBorderSubtle,
+        shadows: BbShadows.ui,
+        onTap: onTap,
+        child: child,
+      );
+    }
+
     final box = Ink(
       decoration: BoxDecoration(
         gradient: useLavender

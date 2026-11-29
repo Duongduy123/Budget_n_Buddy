@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/floating_dock.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../ai_buddy/presentation/pages/buddy_chat_page.dart';
@@ -36,6 +37,12 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
+        recipe: switch (_currentIndex) {
+          0 => BbPageRecipe.home,
+          1 => BbPageRecipe.activity,
+          2 => BbPageRecipe.profile,
+          _ => null,
+        },
         child: Stack(
           children: [
             IndexedStack(

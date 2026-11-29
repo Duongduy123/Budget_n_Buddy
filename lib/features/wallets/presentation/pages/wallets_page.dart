@@ -8,11 +8,14 @@ import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/brand_header.dart';
+import '../../../../core/constants/app_routes.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/floating_dock.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/wallet.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
+import '../../../transactions/presentation/pages/record_expense_page.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
 import '../controllers/wallet_controller.dart';
 import '../widgets/wallet_card_stack.dart';
@@ -26,6 +29,9 @@ class WalletsPage extends StatefulWidget {
 
 class _WalletsPageState extends State<WalletsPage> {
   int _focusedIndex = 0;
+
+  /// Selection is tracked by wallet ID so it survives add/edit/delete/refresh.
+  int? _selectedId;
 
   @override
   void initState() {
@@ -54,7 +60,7 @@ class _WalletsPageState extends State<WalletsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Đã đạt giới hạn tối đa $kMaxWalletStackCards thẻ trong ngăn xếp.',
+            'Bạn đã đạt tối đa $kMaxWalletStackCards ví. Hãy xóa một ví để thêm ví mới.',
           ),
         ),
       );
@@ -206,20 +212,86 @@ class _WalletsPageState extends State<WalletsPage> {
           : accountCtrl.text.trim(),
       defaultWallet: isDefault,
     );
-    if (existing == null) {
-      await ctrl.createWallet(wallet);
-    } else {
-      await ctrl.updateWallet(wallet);
-    }
+    final ok = existing == null
+        ? await ctrl.createWallet(wallet)
+        : await ctrl.updateWallet(wallet);
+    _reportFailure(ok, ctrl);
   }
 
-  Future<void> _showTransferDialog(List<Wallet> wallets) async {
+  /// Surfaces backend/API errors (including server-side wallet limit
+  /// enforcement) instead of silently ignoring a failed operation.
+  void _reportFailure(bool ok, WalletController ctrl) {
+    if (ok || !mounted) return;
+    final msg = ctrl.error;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          (msg == null || msg.isEmpty) ? 'Thao tác không thành công.' : msg,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(Wallet wallet, int userId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: BbColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text('Xóa ví?', style: BbTypography.sectionTitle(size: 22)),
+        content: Text(
+          'Bạn có chắc muốn xóa ví "${wallet.name}"? Hành động này không thể hoàn tác.',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('wallet_delete_cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            key: const ValueKey('wallet_delete_confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: BbColors.terracottaText,
+              foregroundColor: BbColors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || wallet.id == null) return;
+    final ctrl = context.read<WalletController>();
+    _reportFailure(await ctrl.deleteWallet(userId, wallet.id!), ctrl);
+  }
+
+  /// Shared dock navigation. Wallets is not a dock tab, so no tab is active;
+  /// destinations reuse the existing `/home` route + `tab` arguments.
+  void _onDockTab(int index) {
+    final tab = switch (index) {
+      1 => 'transactions',
+      2 => 'profile',
+      3 => 'buddy',
+      _ => 'home',
+    };
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.home,
+      (route) => false,
+      arguments: {'tab': tab},
+    );
+  }
+
+  Future<void> _showTransferDialog(
+    List<Wallet> wallets,
+    Wallet selected,
+  ) async {
     if (wallets.length < 2) return;
     final user = context.read<AuthController>().user;
     if (user == null) return;
 
-    int fromId = wallets.first.id!;
-    int toId = wallets[1].id!;
+    // Source defaults to the selected wallet; destination to the first other.
+    int fromId = selected.id ?? wallets.first.id!;
+    int toId = wallets.firstWhere((w) => w.id != fromId).id!;
     final amountCtrl = TextEditingController();
 
     final ok = await showDialog<bool>(
@@ -300,12 +372,36 @@ class _WalletsPageState extends State<WalletsPage> {
     final amount =
         int.tryParse(amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
     if (amount <= 0 || fromId == toId) return;
-    await context.read<WalletController>().transfer(
-      userId: user.id,
-      fromWalletId: fromId,
-      toWalletId: toId,
-      amount: amount,
+    final ctrl = context.read<WalletController>();
+    _reportFailure(
+      await ctrl.transfer(
+        userId: user.id,
+        fromWalletId: fromId,
+        toWalletId: toId,
+        amount: amount,
+      ),
+      ctrl,
     );
+  }
+
+  /// Resolves the focused index from the selected wallet ID. When that wallet
+  /// no longer exists (deleted) the previous index is clamped instead.
+  int _resolveFocus(List<Wallet> wallets) {
+    if (wallets.isEmpty) return 0;
+    final id = _selectedId;
+    if (id != null) {
+      final byId = wallets.indexWhere((w) => w.id == id);
+      if (byId >= 0) return byId;
+    }
+    return math.min(_focusedIndex, wallets.length - 1);
+  }
+
+  void _onFocusChanged(List<Wallet> wallets, int idx) {
+    if (!mounted || idx < 0 || idx >= wallets.length) return;
+    setState(() {
+      _focusedIndex = idx;
+      _selectedId = wallets[idx].id;
+    });
   }
 
   @override
@@ -314,233 +410,457 @@ class _WalletsPageState extends State<WalletsPage> {
     final notifCtrl = context.watch<NotificationController>();
     final user = context.read<AuthController>().user;
 
-    final stackWallets = walletCtrl.wallets
-        .take(kMaxWalletStackCards)
-        .toList(growable: false);
-    final safeFocus = stackWallets.isEmpty
-        ? 0
-        : math.min(_focusedIndex, stackWallets.length - 1);
+    // Never silently truncate: an API response above the limit is surfaced.
+    final stackWallets = walletCtrl.wallets;
+    final atCapacity = stackWallets.length >= kMaxWalletStackCards;
+    final overCapacity = stackWallets.length > kMaxWalletStackCards;
+    final dockInset =
+        BbSpacing.dockHeight +
+        BbSpacing.dockBottomMargin +
+        MediaQuery.paddingOf(context).bottom +
+        24;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 20;
+    final safeFocus = _resolveFocus(stackWallets);
     final focusedWallet = stackWallets.isNotEmpty
         ? stackWallets[safeFocus]
         : null;
 
     final metrics = BbLayoutMetrics.fromWidth(MediaQuery.sizeOf(context).width);
+    // The deck stage is edge-to-edge (neighbor peeks reach the screen edge);
+    // all other sections keep the responsive page gutter.
+    final gutter = EdgeInsets.symmetric(horizontal: metrics.gutter);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
-        child: SafeArea(
-          child: RefreshIndicator(
-            color: BbColors.forest,
-            onRefresh: () async {
-              if (user != null) await walletCtrl.loadWallets(user.id);
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                metrics.gutter,
-                12,
-                metrics.gutter,
-                32,
-              ),
-              children: [
-                EditorialHeaderBlock(
-                  headline: 'Ví & Thẻ',
-                  subtitle:
-                      'Kéo dọc hoặc chạm vào thẻ để đưa lên vị trí chính.',
-                  userName: user?.name,
-                  unreadCount: notifCtrl.unreadCount,
-                  onBack: () => Navigator.of(context).pop(),
-                  onNotificationsTap: () => NotificationsSheet.show(context),
-                ),
-                const SizedBox(height: 14),
-
-                // Total balance summary luminous card (aqua-mint base + lavender accent)
-                LuminousSignatureCard(
-                  ambientAccent: BbAmbientAccent.lavender,
-                  padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
-                  child: Row(
+        recipe: BbPageRecipe.wallet,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                bottom: false,
+                child: RefreshIndicator(
+                  color: BbColors.forest,
+                  onRefresh: () async {
+                    if (user != null) await walletCtrl.loadWallets(user.id);
+                  },
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(0, 12, 0, dockInset),
                     children: [
-                      Expanded(
+                      Padding(
+                        padding: gutter,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'Tổng tài sản các ví',
-                              style: BbTypography.metadata(
-                                size: 12.5,
-                                color: BbColors.mutedStrong,
-                                weight: FontWeight.w500,
+                            EditorialHeaderBlock(
+                              headline: 'Ví & Thẻ',
+                              subtitle: 'Mọi tài sản, trong một không gian.',
+                              userName: user?.name,
+                              unreadCount: notifCtrl.unreadCount,
+                              onBack: () => Navigator.of(context).pop(),
+                              onNotificationsTap: () =>
+                                  NotificationsSheet.show(context),
+                            ),
+                            const SizedBox(height: 18),
+
+                            // Design 3: total sits directly on the Aurora Aqua canvas.
+                            Center(
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'Tổng tài sản các ví',
+                                    style: BbTypography.metadata(
+                                      size: 12.5,
+                                      color: BbColors.mutedStrong,
+                                      weight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: AmountText(
+                                      amount: walletCtrl.totalBalance,
+                                      style: BbTypography.heroAmount(
+                                        size: 34,
+                                        color: BbColors.brand,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  UtilityGlassSurface(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    child: Text(
+                                      '${stackWallets.length}/$kMaxWalletStackCards ví',
+                                      key: const ValueKey('wallet_count_pill'),
+                                      style: BbTypography.metadata(
+                                        size: 11.5,
+                                        color: overCapacity
+                                            ? BbColors.terracottaText
+                                            : BbColors.mutedStrong,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (overCapacity) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Dữ liệu có ${stackWallets.length} ví, vượt giới hạn $kMaxWalletStackCards ví. Vui lòng liên hệ hỗ trợ.',
+                                      key: const ValueKey(
+                                        'wallet_over_capacity',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      style: BbTypography.metadata(
+                                        size: 11.5,
+                                        color: BbColors.terracottaText,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: AmountText(
-                                amount: walletCtrl.totalBalance,
-                                style: BbTypography.heroAmount(
-                                  size: 30,
-                                  color: BbColors.brand,
+                            const SizedBox(height: 18),
+
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Ví của bạn',
+                                    style: BbTypography.sectionTitle(size: 18),
+                                  ),
                                 ),
-                              ),
+                                Semantics(
+                                  button: true,
+                                  label: 'Thêm ví mới',
+                                  child: Material(
+                                    color: atCapacity
+                                        ? BbColors.emeraldActive.withValues(
+                                            alpha: 0.45,
+                                          )
+                                        : BbColors.emeraldActive,
+                                    shape: const StadiumBorder(),
+                                    child: InkWell(
+                                      customBorder: const StadiumBorder(),
+                                      onTap: () => _showWalletDialog(),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 9,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.add_rounded,
+                                              color: BbColors.white,
+                                              size: 18,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Thêm ví',
+                                              style: BbTypography.label(
+                                                size: 13,
+                                                color: BbColors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 5),
-                            Text(
-                              '${stackWallets.length}/$kMaxWalletStackCards thẻ trong ngăn xếp',
-                              style: BbTypography.metadata(
-                                size: 11.5,
-                                color: BbColors.mutedStrong,
-                              ),
-                            ),
+                            const SizedBox(height: 8),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Semantics(
-                        button: true,
-                        label: 'Thêm ví mới',
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: BbShadows.ui,
-                          ),
-                          child: Material(
-                            color: BbColors.emeraldActive,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => _showWalletDialog(),
-                              child: const SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: Icon(
-                                  Icons.add_rounded,
-                                  color: BbColors.white,
-                                  size: 24,
-                                ),
-                              ),
+
+                      if (walletCtrl.isLoading && stackWallets.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 48),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: BbColors.forest,
                             ),
                           ),
+                        )
+                      else if (stackWallets.isEmpty)
+                        Padding(
+                          padding: gutter,
+                          child: SupportingGlassSurface(
+                            recipe: BbPageRecipe.wallet,
+                            child: EmptyState(
+                              icon: Icons.account_balance_wallet_outlined,
+                              title: 'Chưa có ví nào',
+                              subtitle: 'Thêm ví tiền mặt, ví điện tử hoặc thẻ ngân hàng để bắt đầu.',
+                              actionLabel: 'Thêm thẻ đầu tiên',
+                              onAction: () => _showWalletDialog(),
+                            ),
+                          ),
+                        )
+                      else ...[
+                        BbStageGlow(
+                          recipe: BbPageRecipe.wallet,
+                          child: WalletCardStack(
+                            wallets: stackWallets,
+                            focusedIndex: safeFocus,
+                            onFocusedIndexChanged: (idx) =>
+                                _onFocusChanged(stackWallets, idx),
+                            onFocusedCardTap: (w) =>
+                                _showWalletDialog(existing: w),
+                          ),
                         ),
-                      ),
+                        Padding(
+                          padding: gutter,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Center(
+                                child: Text(
+                                  stackWallets.length > 1
+                                      ? '${safeFocus + 1} / ${stackWallets.length} ví · Vuốt ngang để chuyển'
+                                      : '1 ví',
+                                  style: BbTypography.metadata(
+                                    size: 11.5,
+                                    color: BbColors.mutedStrong,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+
+                              // Selected-wallet management panel (Transfer first).
+                              if (focusedWallet != null)
+                                _SelectedWalletPanel(
+                                  wallet: focusedWallet,
+                                  canTransfer: stackWallets.length >= 2,
+                                  canSync:
+                                      focusedWallet.linked &&
+                                      focusedWallet.id != null &&
+                                      user != null,
+                                  canDelete:
+                                      focusedWallet.id != null && user != null,
+                                  onTransfer: () => _showTransferDialog(
+                                    stackWallets,
+                                    focusedWallet,
+                                  ),
+                                  onSync: () => walletCtrl.syncWallet(
+                                    user!.id,
+                                    focusedWallet.id!,
+                                  ),
+                                  onEdit: () => _showWalletDialog(
+                                    existing: focusedWallet,
+                                  ),
+                                  onDelete: () =>
+                                      _confirmDelete(focusedWallet, user!.id),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+              ),
+            ),
+            // Shared navigation dock (same widget as the app shell).
+            if (!keyboardOpen)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: FloatingNavigationDock(
+                  activeIndex: -1,
+                  onSelectTab: _onDockTab,
+                  onAddPressed: () => AddExpenseModeSheet.show(context),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-                if (walletCtrl.isLoading && stackWallets.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48),
-                    child: Center(
-                      child: CircularProgressIndicator(color: BbColors.forest),
+/// Design 3 management panel: 130deg `#F9FCFED4` to a mix of the Wallet
+/// recipe's surface3 (53%) and `#F7FBFD`, radius 24. Actions share the row
+/// equally (Transfer first, Sync only when supported, then Edit, Delete).
+class _SelectedWalletPanel extends StatelessWidget {
+  final Wallet wallet;
+  final bool canTransfer;
+  final bool canSync;
+  final bool canDelete;
+  final VoidCallback onTransfer;
+  final VoidCallback onSync;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _SelectedWalletPanel({
+    required this.wallet,
+    required this.canTransfer,
+    required this.canSync,
+    required this.canDelete,
+    required this.onTransfer,
+    required this.onSync,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final surface3 = BbPageAtmosphere.of(BbPageRecipe.wallet)!.surface3;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          // CSS 130deg: (sin, -cos) = (0.766, 0.643)
+          begin: const Alignment(-0.766, -0.643),
+          end: const Alignment(0.766, 0.643),
+          colors: [
+            const Color(0xD4F9FCFE),
+            Color.lerp(const Color(0xFFF7FBFD), surface3, 0.53)!,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: BbColors.white.withValues(alpha: 0.86)),
+        boxShadow: BbShadows.supporting,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'QUẢN LÝ VÍ',
+              style: BbTypography.metadata(
+                size: 10.5,
+                color: BbColors.mutedStrong,
+                weight: FontWeight.w600,
+              ).copyWith(letterSpacing: 1.0),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              wallet.name,
+              key: const ValueKey('wallet_panel_title'),
+              style: BbTypography.label(size: 16, weight: FontWeight.w700),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (canTransfer)
+                  Expanded(
+                    child: _WalletActionTile(
+                      icon: Icons.swap_horiz_rounded,
+                      label: 'Chuyển tiền',
+                      primary: true,
+                      onTap: onTransfer,
                     ),
-                  )
-                else if (stackWallets.isEmpty)
-                  SupportingGlassSurface(
-                    child: EmptyState(
-                      icon: Icons.account_balance_wallet_outlined,
-                      title: 'Chưa có ví nào',
-                      subtitle: 'Thêm ví tiền mặt, ví điện tử hoặc thẻ ngân hàng để bắt đầu.',
-                      actionLabel: 'Thêm thẻ đầu tiên',
-                      onAction: () => _showWalletDialog(),
-                    ),
-                  )
-                else ...[
-                  // Interactive Apple-Wallet-style stacked cards
-                  WalletCardStack(
-                    wallets: stackWallets,
-                    focusedIndex: safeFocus,
-                    onFocusedIndexChanged: (idx) {
-                      if (mounted) {
-                        setState(() => _focusedIndex = idx);
-                      }
-                    },
-                    onFocusedCardTap: (w) => _showWalletDialog(existing: w),
                   ),
-                  const SizedBox(height: 10),
-
-                  // Focused Card Contextual Actions
-                  if (focusedWallet != null)
-                    SupportingGlassSurface(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Đang chọn: ${focusedWallet.name}',
-                                  style: BbTypography.label(size: 14),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Text(
-                                '${safeFocus + 1}/${stackWallets.length}',
-                                style: BbTypography.metadata(size: 12),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              if (focusedWallet.linked &&
-                                  focusedWallet.id != null &&
-                                  user != null)
-                                OutlinedButton.icon(
-                                  onPressed: () => walletCtrl.syncWallet(
-                                    user.id,
-                                    focusedWallet.id!,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.sync_rounded,
-                                    size: 17,
-                                  ),
-                                  label: const Text('Đồng bộ'),
-                                ),
-                              OutlinedButton.icon(
-                                onPressed: () =>
-                                    _showWalletDialog(existing: focusedWallet),
-                                icon: const Icon(Icons.edit_outlined, size: 17),
-                                label: const Text('Chỉnh sửa'),
-                              ),
-                              if (stackWallets.length >= 2)
-                                OutlinedButton.icon(
-                                  onPressed: () =>
-                                      _showTransferDialog(stackWallets),
-                                  icon: const Icon(
-                                    Icons.swap_horiz_rounded,
-                                    size: 17,
-                                  ),
-                                  label: const Text('Chuyển tiền'),
-                                ),
-                              if (focusedWallet.id != null && user != null)
-                                OutlinedButton.icon(
-                                  onPressed: () => walletCtrl.deleteWallet(
-                                    user.id,
-                                    focusedWallet.id!,
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: BbColors.terracottaText,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 17,
-                                  ),
-                                  label: const Text('Xóa'),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
+                if (canSync)
+                  Expanded(
+                    child: _WalletActionTile(
+                      icon: Icons.sync_rounded,
+                      label: 'Đồng bộ',
+                      onTap: onSync,
                     ),
-                ],
+                  ),
+                Expanded(
+                  child: _WalletActionTile(
+                    icon: Icons.edit_outlined,
+                    label: 'Chỉnh sửa',
+                    onTap: onEdit,
+                  ),
+                ),
+                if (canDelete)
+                  Expanded(
+                    child: _WalletActionTile(
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Xóa',
+                      destructive: true,
+                      onTap: onDelete,
+                    ),
+                  ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WalletActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+  final bool destructive;
+
+  const _WalletActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+    this.destructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg = primary
+        ? BbColors.emeraldActive
+        : destructive
+        ? const Color(0xFFFBE8E6)
+        : BbColors.white.withValues(alpha: 0.85);
+    final Color fg = primary
+        ? BbColors.white
+        : destructive
+        ? BbColors.terracottaText
+        : BbColors.brand;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: primary
+                        ? Colors.transparent
+                        : BbColors.glassBorderSubtle,
+                  ),
+                ),
+                child: Icon(icon, color: fg, size: 21),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: BbTypography.metadata(
+                  size: 11.5,
+                  color: destructive ? BbColors.terracottaText : BbColors.ink,
+                  weight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ),

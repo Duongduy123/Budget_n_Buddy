@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
@@ -9,23 +10,29 @@ import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/wallet.dart';
 
-/// Maximum number of cards stored per user in the Wallet Card Stack.
+/// Maximum number of cards stored per user in the Wallet deck.
 const int kMaxWalletStackCards = 8;
 
-/// Maximum visible depth level from the focused card (0 = focus, 1 = adjacent, 2 = distant).
-const double kMaxVisibleCardDepth = 2.0;
+/// Design 3 geometry (VISUAL_COMPOSITION_GUIDELINES.md, "Wallet horizontal deck").
+const double kWalletDeckWidthFactor = 0.72;
+const double kWalletDeckAspect = 1.66;
+const double kWalletDeckNeighborScale = 0.84;
+const double kWalletDeckSpacingFactor = 0.60;
+const double kWalletDeckStageExtra = 18.0;
+const Duration kWalletDeckDuration = Duration(milliseconds: 230);
 
-/// Cards beyond this continuous distance are omitted completely (hidden & non-interactive).
-const double _kExitDepthThreshold = 2.65;
+/// Cards farther than this (in card slots) from the focus are not built.
+const double _kExitDistance = 1.65;
 
-/// Interactive Apple-Wallet-inspired vertical card stack.
+/// Design 3 horizontal wallet deck.
 ///
-/// Supports:
-/// - Vertical drag with momentum/snap
-/// - Mouse wheel / trackpad vertical scroll
-/// - Tap any card to smoothly bring it into the foremost focus layer
-/// - Dynamic z-index sorting so the focused card always occupies the top layer
-///   while surrounding cards progressively recede in scale and opacity.
+/// Selected card = 0.72 of the stage width, aspect 1.66; immediate neighbors
+/// are scaled 0.84 and centered +-0.60w away on the SAME horizontal centerline.
+/// Every card renders the real wallet through the locked P3.2
+/// [FinancialCardSurface]; nothing is faded or replaced by placeholders.
+/// Supports horizontal swipe / mouse drag with snap, tap-to-select neighbors,
+/// previous / next buttons, pagination dots and keyboard arrows. Vertical
+/// gestures are untouched so the page keeps scrolling.
 class WalletCardStack extends StatefulWidget {
   final List<Wallet> wallets;
   final int focusedIndex;
@@ -46,230 +53,355 @@ class WalletCardStack extends StatefulWidget {
 
 class _WalletCardStackState extends State<WalletCardStack>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _snapCtrl;
-  Animation<double>? _snapAnim;
-  late double _scrollPos;
-  bool _isDragging = false;
+  late final AnimationController _ctrl;
+  Animation<double>? _anim;
 
-  List<Wallet> get _visibleWallets =>
-      widget.wallets.take(kMaxWalletStackCards).toList(growable: false);
+  /// Continuous scroll position in card slots. Only the stage subscribes.
+  late final ValueNotifier<double> _pos;
+  bool _isDragging = false;
+  int _dragStartIdx = 0;
+  final FocusNode _focus = FocusNode(debugLabel: 'wallet_deck');
+  double _slotPx = 1;
+
+  /// All wallets are shown (never silently truncated; the 8-wallet limit is a
+  /// business rule enforced where wallets are created, not a render cap).
+  List<Wallet> get _cards => widget.wallets;
+
+  int get _maxIdx => math.max(0, _cards.length - 1);
+
+  /// 3+ wallets wrap around; 2 wallets clamp (no duplicated cards); 1 is static.
+  bool get _circular => _cards.length >= 3;
+
+  int _wrap(int i) {
+    final n = _cards.length;
+    return n == 0 ? 0 : ((i % n) + n) % n;
+  }
+
+  /// Signed shortest slot distance of card [i] from [pos].
+  double _rel(int i, double pos) {
+    if (!_circular) return i - pos;
+    final n = _cards.length;
+    var d = (i - pos) % n;
+    if (d > n / 2) d -= n;
+    return d;
+  }
+
+  /// Unbounded scroll target that lands on card [index] by the shortest way.
+  double _targetFor(int index) {
+    final base = _pos.value.round();
+    if (!_circular) return index.toDouble();
+    return base + _rel(index, base.toDouble());
+  }
 
   @override
   void initState() {
     super.initState();
-    final maxIdx = math.max(0, _visibleWallets.length - 1);
-    _scrollPos = widget.focusedIndex.clamp(0, maxIdx).toDouble();
-    _snapCtrl =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 340),
-        )..addListener(() {
-          if (_snapAnim != null) {
-            setState(() => _scrollPos = _snapAnim!.value);
-          }
-        });
+    _pos = ValueNotifier<double>(
+      widget.focusedIndex.clamp(0, _maxIdx).toDouble(),
+    );
+    _ctrl = AnimationController(vsync: this, duration: kWalletDeckDuration)
+      ..addListener(() {
+        final a = _anim;
+        if (a != null) _pos.value = a.value;
+      });
   }
 
   @override
   void didUpdateWidget(covariant WalletCardStack oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final maxIdx = math.max(0, _visibleWallets.length - 1);
-    if (_scrollPos > maxIdx) {
-      _scrollPos = maxIdx.toDouble();
-    }
+    if (_cards.isEmpty) return;
+    if (!_circular && _pos.value > _maxIdx) _pos.value = _maxIdx.toDouble();
+    final focus = widget.focusedIndex.clamp(0, _maxIdx);
     if (!_isDragging &&
-        !_snapCtrl.isAnimating &&
-        widget.focusedIndex != oldWidget.focusedIndex &&
-        widget.focusedIndex >= 0 &&
-        widget.focusedIndex <= maxIdx) {
-      _animateTo(widget.focusedIndex.toDouble());
+        !_ctrl.isAnimating &&
+        (_wrap(_pos.value.round()) != focus ||
+            (_pos.value - _pos.value.round()).abs() > 0.001)) {
+      _settleTo(_targetFor(focus), notify: false);
     }
   }
 
   @override
   void dispose() {
-    _snapCtrl.dispose();
+    _ctrl.dispose();
+    _pos.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  void _animateTo(double target) {
-    final maxIdx = math.max(0, _visibleWallets.length - 1).toDouble();
-    final clamped = target.clamp(0.0, maxIdx);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
-    final targetIndex = clamped.round();
-    if (targetIndex != widget.focusedIndex) {
-      widget.onFocusedIndexChanged(targetIndex);
+  /// Animates (or jumps, when reduced motion is on) to [target].
+  void _settleTo(double target, {bool notify = true}) {
+    final dest = _circular ? target : target.clamp(0.0, _maxIdx.toDouble());
+    final idx = _wrap(dest.round());
+    if (notify && idx != widget.focusedIndex) {
+      widget.onFocusedIndexChanged(idx);
     }
-
-    if (reduceMotion) {
-      _snapCtrl.stop();
-      setState(() => _scrollPos = clamped);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ctrl.stop();
+      _pos.value = dest;
       return;
     }
-
-    _snapAnim = Tween<double>(begin: _scrollPos, end: clamped).animate(
-      CurvedAnimation(parent: _snapCtrl, curve: BbMotion.expansionCurve),
-    );
-    _snapCtrl.forward(from: 0);
+    _anim = Tween<double>(
+      begin: _pos.value,
+      end: dest,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: BbMotion.easeCurve));
+    _ctrl.forward(from: 0);
   }
 
-  void _handleDragUpdate(DragUpdateDetails details) {
-    if (_visibleWallets.length <= 1) return;
-    _snapCtrl.stop();
+  void _step(int delta) {
+    if (_cards.length < 2) return;
+    _settleTo(_pos.value.round() + delta.toDouble());
+  }
+
+  void _onDragStart(DragStartDetails _) {
+    _ctrl.stop();
     _isDragging = true;
-    final maxIdx = (_visibleWallets.length - 1).toDouble();
-    // Dragging down moves earlier cards toward focus; dragging up advances forward.
-    final delta = -details.delta.dy / 78.0;
-    setState(() {
-      _scrollPos = (_scrollPos + delta).clamp(-0.25, maxIdx + 0.25);
-    });
+    _dragStartIdx = _pos.value.round();
   }
 
-  void _handleDragEnd(DragEndDetails details) {
+  void _onDragUpdate(DragUpdateDetails d) {
+    if (_cards.length < 2) return;
+    final next = _pos.value - d.delta.dx / _slotPx;
+    _pos.value = _circular ? next : next.clamp(-0.2, _maxIdx + 0.2);
+  }
+
+  void _onDragEnd(DragEndDetails d) {
     _isDragging = false;
-    if (_visibleWallets.isEmpty) return;
-    final velocity = details.velocity.pixelsPerSecond.dy;
-    final momentumShift = (-velocity / 1100.0).clamp(-1.6, 1.6);
-    final target = (_scrollPos + momentumShift).roundToDouble();
-    _animateTo(target);
+    if (_cards.isEmpty) return;
+    // Page-style snap: nearest slot, or one slot in the flick direction.
+    var target = _pos.value.round();
+    final vx = d.velocity.pixelsPerSecond.dx;
+    if (target == _dragStartIdx && vx.abs() > 450) {
+      target += vx < 0 ? 1 : -1;
+    }
+    _settleTo(target.toDouble());
   }
 
-  void _handlePointerSignal(PointerSignalEvent event) {
-    if (event is PointerScrollEvent && _visibleWallets.length > 1) {
-      final step = event.scrollDelta.dy > 0 ? 1 : -1;
-      final target = (_scrollPos.round() + step).clamp(
-        0,
-        _visibleWallets.length - 1,
-      );
-      _animateTo(target.toDouble());
+  void _onCardTap(int index) {
+    if (index == _wrap(_pos.value.round())) {
+      widget.onFocusedCardTap?.call(_cards[index]);
+    } else {
+      _settleTo(_targetFor(index));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cards = _visibleWallets;
+    final cards = _cards;
     if (cards.isEmpty) return const SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxWidth = constraints.maxWidth;
-        final cardHeight = maxWidth < 340 ? 168.0 : 182.0;
-        const double step1 = 46.0;
-        const double step2 = 28.0;
-        const shadowTopPad = 14.0;
-        const shadowBottomPad = 18.0;
+        final stageW = constraints.maxWidth;
+        final cardW = stageW * kWalletDeckWidthFactor;
+        final cardH = cardW / kWalletDeckAspect;
+        final stageH = cardH + kWalletDeckStageExtra;
+        _slotPx = cardW * kWalletDeckSpacingFactor;
 
-        // Viewport height adapts tightly to 1, 2, or 3+ cards without wasting space
-        final double maxReach = cards.length >= 3
-            ? (step1 + step2)
-            : (cards.length == 2 ? step1 : 0.0);
-        final viewportHeight =
-            cardHeight + maxReach * 2 + shadowTopPad + shadowBottomPad;
-        final centerTop = shadowTopPad + maxReach;
+        // Built once per data/layout change; the stage only re-positions them.
+        final built = <int, Widget>{
+          for (var i = 0; i < cards.length; i++)
+            i: KeyedSubtree(
+              key: ValueKey('wallet_stack_card_${cards[i].id ?? i}'),
+              child: _PhysicalWalletCard(
+                wallet: cards[i],
+                index: i,
+                height: cardH,
+                onTap: () => _onCardTap(i),
+              ),
+            ),
+        };
 
-        // Only build cards within the 3 visible depth levels (+ smooth exit margin)
-        final orderedIndices =
-            [
-              for (var i = 0; i < cards.length; i++)
-                if ((i - _scrollPos).abs() < _kExitDepthThreshold) i,
-            ]..sort((a, b) {
-              final distA = (a - _scrollPos).abs();
-              final distB = (b - _scrollPos).abs();
-              final cmp = distB.compareTo(distA);
-              return cmp != 0 ? cmp : a.compareTo(b);
-            });
-
-        final activeRoundIndex = _scrollPos.round().clamp(0, cards.length - 1);
-
-        return ClipRect(
-          child: Listener(
-            onPointerSignal: _handlePointerSignal,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: _handleDragUpdate,
-              onVerticalDragEnd: _handleDragEnd,
-              child: SizedBox(
-                height: viewportHeight,
-                width: double.infinity,
-                child: Stack(
-                  alignment: Alignment.topCenter,
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    for (final i in orderedIndices)
-                      _buildPositionedCard(
-                        index: i,
-                        wallet: cards[i],
-                        isFocused: i == activeRoundIndex,
-                        cardHeight: cardHeight,
-                        centerTop: centerTop,
-                      ),
-                  ],
-                ),
+        final stage = GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: _onDragStart,
+          onHorizontalDragUpdate: _onDragUpdate,
+          onHorizontalDragEnd: _onDragEnd,
+          child: SizedBox(
+            width: stageW,
+            height: stageH,
+            child: ClipRect(
+              clipper: _DeckClipper(),
+              child: ValueListenableBuilder<double>(
+                valueListenable: _pos,
+                builder: (context, pos, _) {
+                  final order =
+                      [
+                        for (var i = 0; i < cards.length; i++)
+                          if (_rel(i, pos).abs() < _kExitDistance) i,
+                      ]..sort((a, b) {
+                        final c = _rel(
+                          b,
+                          pos,
+                        ).abs().compareTo(_rel(a, pos).abs());
+                        return c != 0 ? c : a.compareTo(b);
+                      });
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final i in order)
+                        _positioned(
+                          i,
+                          pos,
+                          built[i]!,
+                          stageW,
+                          stageH,
+                          cardW,
+                          cardH,
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
+        );
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                    _step(-1),
+                const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                    _step(1),
+              },
+              child: Focus(
+                focusNode: _focus,
+                child: Listener(
+                  onPointerDown: (_) => _focus.requestFocus(),
+                  child: stage,
+                ),
+              ),
+            ),
+            if (cards.length > 1) ...[
+              const SizedBox(height: 2),
+              _DeckControls(
+                count: cards.length,
+                position: _pos,
+                onPrev: () => _step(-1),
+                onNext: () => _step(1),
+                circular: _circular,
+                onDot: (i) => _settleTo(_targetFor(i)),
+              ),
+            ],
+          ],
         );
       },
     );
   }
 
-  Widget _buildPositionedCard({
-    required int index,
-    required Wallet wallet,
-    required bool isFocused,
-    required double cardHeight,
-    required double centerTop,
-  }) {
-    final distance = index - _scrollPos;
-    final absDist = distance.abs();
-
-    // Bidirectional depth fan: Level 1 at ±46dp, Level 2 at ±74dp
-    final signedStep = distance >= 0 ? 1.0 : -1.0;
-    final offsetY =
-        signedStep *
-        (math.min(absDist, 1.0) * 46.0 + math.max(0.0, absDist - 1.0) * 28.0);
-
-    // Level 0 = 1.00, Level 1 = 0.93, Level 2 = 0.86
-    final scale = (1.0 - absDist * 0.07).clamp(0.80, 1.0);
-
-    // Keep Level 0..2 fully opaque so underlying text/balances never bleed through;
-    // smoothly fade only while exiting beyond Level 2.
-    final opacity = absDist <= kMaxVisibleCardDepth
-        ? 1.0
-        : (1.0 -
-                  (absDist - kMaxVisibleCardDepth) /
-                      (_kExitDepthThreshold - kMaxVisibleCardDepth))
-              .clamp(0.0, 1.0);
-
+  Widget _positioned(
+    int i,
+    double pos,
+    Widget card,
+    double stageW,
+    double stageH,
+    double cardW,
+    double cardH,
+  ) {
+    final d = _rel(i, pos);
+    final absD = d.abs();
+    final scale = 1.0 - (1.0 - kWalletDeckNeighborScale) * math.min(absD, 1.0);
+    // Same centerline (y) for every card; only x differs.
+    final centerX = stageW / 2 + d * cardW * kWalletDeckSpacingFactor;
     return Positioned(
-      top: centerTop + offsetY,
-      left: 6,
-      right: 6,
+      key: ValueKey('wallet_slot_$i'),
+      left: centerX - cardW / 2,
+      top: (stageH - cardH) / 2,
+      width: cardW,
+      height: cardH,
       child: IgnorePointer(
-        ignoring: absDist > kMaxVisibleCardDepth + 0.1,
-        child: Opacity(
-          opacity: opacity,
-          child: Transform.scale(
-            scale: scale,
-            alignment: Alignment.center,
-            child: _PhysicalWalletCard(
-              key: ValueKey('wallet_stack_card_${wallet.id ?? index}'),
-              wallet: wallet,
-              index: index,
-              height: cardHeight,
-              isFocused: isFocused,
-              onTap: () {
-                if (!isFocused) {
-                  _animateTo(index.toDouble());
-                } else {
-                  widget.onFocusedCardTap?.call(wallet);
-                }
-              },
-            ),
-          ),
-        ),
+        ignoring: absD > 1.25,
+        child: Transform.scale(scale: scale, child: card),
       ),
+    );
+  }
+}
+
+/// Clips only horizontally (edge peeks); keeps card shadows vertically.
+class _DeckClipper extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, -48, size.width, size.height + 48);
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Rect> oldClipper) => false;
+}
+
+class _DeckControls extends StatelessWidget {
+  final int count;
+  final ValueListenable<double> position;
+  final VoidCallback onPrev;
+  final VoidCallback onNext;
+  final ValueChanged<int> onDot;
+  final bool circular;
+
+  const _DeckControls({
+    required this.count,
+    required this.circular,
+    required this.position,
+    required this.onPrev,
+    required this.onNext,
+    required this.onDot,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<double>(
+      valueListenable: position,
+      builder: (context, pos, _) {
+        final r = pos.round();
+        final active = circular
+            ? ((r % count) + count) % count
+            : r.clamp(0, count - 1);
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              tooltip: 'Ví trước',
+              onPressed: (circular || active > 0) ? onPrev : null,
+              icon: const Icon(Icons.chevron_left_rounded),
+              color: BbColors.brand,
+            ),
+            const SizedBox(width: 22),
+            for (var i = 0; i < count; i++)
+              Semantics(
+                button: true,
+                selected: i == active,
+                label: 'Chọn ví ${i + 1} trên $count',
+                child: InkResponse(
+                  onTap: () => onDot(i),
+                  radius: 16,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 12,
+                    ),
+                    child: AnimatedContainer(
+                      duration: kWalletDeckDuration,
+                      width: i == active ? 18 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        color: i == active
+                            ? BbColors.emeraldActive
+                            : BbColors.mutedStrong.withValues(alpha: 0.35),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 22),
+            IconButton(
+              tooltip: 'Ví sau',
+              onPressed: (circular || active < count - 1) ? onNext : null,
+              icon: const Icon(Icons.chevron_right_rounded),
+              color: BbColors.brand,
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -318,15 +450,12 @@ class _PhysicalWalletCard extends StatelessWidget {
   final Wallet wallet;
   final int index;
   final double height;
-  final bool isFocused;
   final VoidCallback onTap;
 
   const _PhysicalWalletCard({
-    super.key,
     required this.wallet,
     required this.index,
     required this.height,
-    required this.isFocused,
     required this.onTap,
   });
 
@@ -365,138 +494,155 @@ class _PhysicalWalletCard extends StatelessWidget {
     final isPhysical = _usesPhysicalChip();
     final subtitle = _subtitleLabel();
 
-    return SizedBox(
-      height: height,
-      child: FinancialCardSurface(
-        material: material,
-        ambientAccent: ambient,
-        borderRadius: 20,
-        padding: const EdgeInsets.fromLTRB(18, 15, 18, 15),
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'BUDGET&BUDDY',
-                        style: BbTypography.metadata(
-                          size: 10,
-                          color: spec.mutedInk,
-                          weight: FontWeight.w600,
-                        ).copyWith(letterSpacing: 1.15),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        wallet.name,
-                        style: BbTypography.label(
-                          size: 17.5,
-                          color: spec.primaryInk,
-                          weight: FontWeight.w700,
+    // Card geometry is dictated by the deck (aspect 1.66); small decks use a
+    // tighter inner rhythm instead of scaling text.
+    final compact = height < 142;
+    final nameSize = compact ? 15.5 : 17.5;
+    final amountSize = compact ? 19.0 : 22.5;
+    final gap = compact ? 6.0 : 12.0;
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: compact ? 1.0 : 1.15,
+      child: SizedBox(
+        height: height,
+        child: FinancialCardSurface(
+          material: material,
+          ambientAccent: ambient,
+          borderRadius: 20,
+          padding: EdgeInsets.fromLTRB(
+            18,
+            compact ? 12 : 15,
+            18,
+            compact ? 12 : 15,
+          ),
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!compact) ...[
+                          Text(
+                            'BUDGET&BUDDY',
+                            style: BbTypography.metadata(
+                              size: 10,
+                              color: spec.mutedInk,
+                              weight: FontWeight.w600,
+                            ).copyWith(letterSpacing: 1.15),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 1),
+                        ],
+                        Text(
+                          wallet.name,
+                          style: BbTypography.label(
+                            size: nameSize,
+                            color: spec.primaryInk,
+                            weight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                if (wallet.defaultWallet) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: spec.badgeBg,
-                      borderRadius: BorderRadius.circular(BbRadii.pill),
-                    ),
-                    child: Text(
-                      'Mặc định',
-                      style: BbTypography.metadata(
-                        size: 10.5,
-                        color: spec.badgeFg,
-                        weight: FontWeight.w600,
+                  if (wallet.defaultWallet) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3.5,
                       ),
+                      decoration: BoxDecoration(
+                        color: spec.badgeBg,
+                        borderRadius: BorderRadius.circular(BbRadii.pill),
+                      ),
+                      child: Text(
+                        'Mặc định',
+                        style: BbTypography.metadata(
+                          size: 10.5,
+                          color: spec.badgeFg,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              SizedBox(height: gap),
+              Row(
+                children: [
+                  if (isPhysical)
+                    BbEmvChipGraphic(
+                      baseColor: spec.chipFill,
+                      width: 32,
+                      height: 22,
+                    )
+                  else
+                    BbWalletOutlineSymbol(
+                      color: spec.primaryInk,
+                      width: 30,
+                      height: 21,
+                    ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      subtitle,
+                      style: BbTypography.metadata(
+                        size: 11.5,
+                        color: spec.mutedInk,
+                        weight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (isPhysical)
-                  BbEmvChipGraphic(
-                    baseColor: spec.chipFill,
-                    width: 32,
-                    height: 22,
-                  )
-                else
-                  BbWalletOutlineSymbol(
-                    color: spec.primaryInk,
-                    width: 30,
-                    height: 21,
-                  ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    subtitle,
-                    style: BbTypography.metadata(
-                      size: 11.5,
-                      color: spec.mutedInk,
-                      weight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Số dư khả dụng',
-                        style: BbTypography.metadata(
-                          size: 11,
-                          color: spec.mutedInk,
-                          weight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: AmountText(
-                          amount: wallet.balance,
-                          style: BbTypography.secondaryAmount(
-                            size: 22.5,
-                            color: spec.primaryInk,
+              ),
+              const Spacer(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Số dư khả dụng',
+                          style: BbTypography.metadata(
+                            size: 11,
+                            color: spec.mutedInk,
+                            weight: FontWeight.w500,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 1),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: AmountText(
+                            amount: wallet.balance,
+                            style: BbTypography.secondaryAmount(
+                              size: amountSize,
+                              color: spec.primaryInk,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                BbCardLeafWatermark(color: spec.watermarkColor, size: 26),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 8),
+                  BbCardLeafWatermark(color: spec.watermarkColor, size: 26),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
