@@ -1,6 +1,7 @@
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/budget.dart';
+import '../../domain/entities/transaction.dart';
 import '../../domain/entities/trip.dart';
 import '../../domain/repos/trip_repo.dart';
 
@@ -326,5 +327,30 @@ class ApiTripRepo implements TripRepo {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
     await _client.post('${ApiConstants.trips}/$tripId/leave');
   }
-}
 
+  @override
+  Future<List<Transaction>?> getEventTransactions(int tripId) async {
+    if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
+    final data = await _client.get(ApiConstants.eventTransactions(tripId));
+    if (data is List) {
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(Transaction.fromJson)
+          .toList();
+    }
+    return const [];
+  }
+
+  @override
+  Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async {
+    if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
+    final data = await _client.get(ApiConstants.eventMemberSummary(tripId));
+    if (data is List) {
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map(EventMemberSummary.fromJson)
+          .toList();
+    }
+    return const [];
+  }
+}

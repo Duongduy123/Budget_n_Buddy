@@ -21,6 +21,7 @@ import '../../../transactions/presentation/pages/record_expense_page.dart';
 import '../../../transactions/presentation/controllers/transaction_controller.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_sheet.dart';
+import '../widgets/event_cover.dart';
 import 'trip_detail_page.dart';
 
 class TripsPage extends StatefulWidget {
@@ -42,28 +43,8 @@ class _TripsPageState extends State<TripsPage> {
     });
   }
 
-  String? _eventImageAsset(String name, int index) {
-    final lower = name.toLowerCase();
-    if (lower.contains('đà lạt') || lower.contains('da lat')) {
-      return 'assets/images/dalat.jpg';
-    }
-    if (lower.contains('sinh nhật') ||
-        lower.contains('tiệc') ||
-        lower.contains('dinner')) {
-      return 'assets/images/dinner.jpg';
-    }
-    if (lower.contains('kyoto') ||
-        lower.contains('nhật') ||
-        lower.contains('hà nội')) {
-      return 'assets/images/kyoto.jpg';
-    }
-    const assets = [
-      'assets/images/dalat.jpg',
-      'assets/images/dinner.jpg',
-      'assets/images/kyoto.jpg',
-    ];
-    return assets[index % assets.length];
-  }
+  String? _eventImageAsset(String name, int index) =>
+      eventCoverAsset(name, index);
 
   /// Shared dock navigation. Events is not a dock tab, so no tab is active;
   /// destinations reuse the existing `/home` route + `tab` arguments.
@@ -731,175 +712,198 @@ class _EventCoverCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(BbRadii.card),
         child: Material(
           color: _kCoverTone,
-          child: InkWell(
-            onTap: onTap,
-            child: Stack(
-              children: [
-                // Cover photo, faded into the tonal sage-aqua surface with the
-                // approved 90deg overlay (no hard seam). Missing/failed image
-                // falls back to the plain tonal surface.
-                if (imageAsset != null)
-                  Positioned.fill(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FractionallySizedBox(
-                        widthFactor: 0.64,
-                        heightFactor: 1,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              imageAsset!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const ColoredBox(color: _kCoverTone),
-                            ),
-                            const DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                  colors: [
-                                    Color(0xFFE0EEE8),
-                                    Color(0xF5E0EEE8),
-                                    Color(0x78E0EEE8),
-                                    Color(0x1CE0EEE8),
-                                  ],
-                                  stops: [0.0, 0.38, 0.72, 1.0],
-                                ),
+          child: Stack(
+            children: [
+              // Cover photo, faded into the tonal sage-aqua surface with the
+              // approved 90deg overlay (no hard seam). Missing/failed image
+              // falls back to the plain tonal surface.
+              if (imageAsset != null)
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FractionallySizedBox(
+                      widthFactor: 0.64,
+                      heightFactor: 1,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset(
+                            imageAsset!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const ColoredBox(color: _kCoverTone),
+                          ),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [
+                                  Color(0xFFE0EEE8),
+                                  Color(0xF5E0EEE8),
+                                  Color(0x78E0EEE8),
+                                  Color(0x1CE0EEE8),
+                                ],
+                                stops: [0.0, 0.38, 0.72, 1.0],
                               ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(BbRadii.card),
+                  border: Border.all(
+                    color: BbColors.white.withValues(alpha: 0.85),
+                    width: 1.2,
+                  ),
+                ),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            trip.name,
+                            style: BbTypography.eventTitle(size: 24),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: BorderRadius.circular(BbRadii.pill),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: BbTypography.metadata(
+                              size: 11,
+                              color: statusFg,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.calendar_today_outlined,
+                              size: 13,
+                              color: BbColors.muted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${Formatters.formatDayMonth(trip.startDate)}'
+                              '${trip.endDate != null ? ' – ${Formatters.formatDayMonth(trip.endDate!)}' : ''}',
+                              style: BbTypography.metadata(size: 12),
                             ),
                           ],
                         ),
-                      ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.group_outlined,
+                              size: 14,
+                              color: BbColors.muted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${trip.members.length} thành viên',
+                              style: BbTypography.metadata(size: 12),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ),
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(BbRadii.card),
-                    border: Border.all(
-                      color: BbColors.white.withValues(alpha: 0.85),
-                      width: 1.2,
-                    ),
-                  ),
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              trip.name,
-                              style: BbTypography.eventTitle(size: 24),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusBg,
-                              borderRadius: BorderRadius.circular(BbRadii.pill),
-                            ),
-                            child: Text(
-                              statusLabel,
-                              style: BbTypography.metadata(
-                                size: 11,
-                                color: statusFg,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.calendar_today_outlined,
-                                size: 13,
-                                color: BbColors.muted,
-                              ),
-                              const SizedBox(width: 4),
                               Text(
-                                '${Formatters.formatDayMonth(trip.startDate)}'
-                                '${trip.endDate != null ? ' – ${Formatters.formatDayMonth(trip.endDate!)}' : ''}',
-                                style: BbTypography.metadata(size: 12),
+                                limit > 0
+                                    ? '${Formatters.formatVND(spent)} / ${Formatters.formatVND(limit)}'
+                                    : '${Formatters.formatVND(spent)} đã chi',
+                                style: BbTypography.secondaryAmount(size: 20),
                               ),
+                              const SizedBox(height: 7),
+                              BudgetProgressBar(percent: ratio, height: 7),
                             ],
                           ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.group_outlined,
-                                size: 14,
-                                color: BbColors.muted,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${trip.members.length} thành viên',
-                                style: BbTypography.metadata(size: 12),
-                              ),
-                            ],
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  limit > 0
-                                      ? '${Formatters.formatVND(spent)} / ${Formatters.formatVND(limit)}'
-                                      : '${Formatters.formatVND(spent)} đã chi',
-                                  style: BbTypography.secondaryAmount(size: 20),
-                                ),
-                                const SizedBox(height: 7),
-                                BudgetProgressBar(percent: ratio, height: 7),
-                              ],
+                          decoration: BoxDecoration(
+                            color: BbColors.surface.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(BbRadii.pill),
+                          ),
+                          child: Text(
+                            limit > 0 ? '$pct%' : 'Chưa đặt',
+                            style: BbTypography.uiAmount(
+                              size: 12,
+                              color: BbColors.forest,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: BbColors.surface.withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(BbRadii.pill),
-                            ),
-                            child: Text(
-                              limit > 0 ? '$pct%' : 'Chưa đặt',
-                              style: BbTypography.uiAmount(
-                                size: 12,
-                                color: BbColors.forest,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // State layer. It is the TOPMOST child so hover / pressed /
+              // keyboard-focus ink paints over the cover image and the
+              // content, covering the whole rounded card. (When the InkWell
+              // was the Stack's parent, the ink painted on the Material
+              // below the opaque photo and showed only over the left part.)
+              Positioned.fill(
+                child: Semantics(
+                  button: true,
+                  label:
+                      '${trip.name}, $statusLabel, '
+                      '${Formatters.formatVND(spent)}',
+                  excludeSemantics: true,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      onTap: onTap,
+                      borderRadius: BorderRadius.circular(BbRadii.card),
+                      hoverColor: BbColors.forest.withValues(alpha: 0.05),
+                      focusColor: BbColors.forest.withValues(alpha: 0.09),
+                      highlightColor: BbColors.forest.withValues(alpha: 0.08),
+                      splashColor: BbColors.forest.withValues(alpha: 0.10),
+                      child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

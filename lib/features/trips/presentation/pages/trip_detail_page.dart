@@ -1,471 +1,708 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/constants/app_colors.dart';
+
 import '../../../../core/constants/formatters.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/budget_progress_bar.dart';
+import '../../../../core/design/app_typography.dart';
+import '../../../../core/design/design_tokens.dart';
+import '../../../../core/widgets/brand_header.dart';
+import '../../../../core/widgets/finance_chart_panel.dart';
+import '../../../../core/widgets/luminous_surfaces.dart';
+import '../../../../domain/entities/category.dart';
+import '../../../../domain/entities/transaction.dart';
 import '../../../../domain/entities/trip.dart';
+import '../../../../domain/repos/trip_repo.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../transactions/presentation/controllers/transaction_controller.dart';
-import '../../../transactions/presentation/widgets/add_transaction_sheet.dart';
+import '../../../transactions/presentation/pages/record_expense_page.dart';
+import '../controllers/event_workspace_controller.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_member_dialog.dart';
+import '../widgets/event_cover.dart';
 
-class TripDetailPage extends StatelessWidget {
+// Golden Journey Workspace tokens that are specific to this page (from the
+// approved Design Lab 06 reference). Page atmosphere/surfaces come from
+// BbPageRecipe.event.
+const Color _kGreen = Color(0xFF0A5D4B);
+const Color _kLeaderBg = Color(0xFFE9DFC5); // champagne "Trưởng nhóm"
+const Color _kLeaderInk = Color(0xFF64502A);
+const Color _kMemberBg = Color(0xFFD4EAE3); // sage "Thành viên"
+const Color _kWarmTile = Color(0xFFF0E5CF);
+const Color _kSageTile = Color(0xFFD6EAE3);
+const Color _kLabel = Color(0xFF45616A);
+const Color _kSoft = Color(0xFF5A7078);
+const int _kExpensePage = 40;
+
+/// Event Details — Golden Journey Workspace: cover hero, Golden Horizon budget
+/// summary and a three-tab workspace (Tổng quan / Thành viên / Chi tiêu).
+class TripDetailPage extends StatefulWidget {
   final int tripId;
 
   const TripDetailPage({super.key, required this.tripId});
 
   @override
+  State<TripDetailPage> createState() => _TripDetailPageState();
+}
+
+class _TripDetailPageState extends State<TripDetailPage> {
+  late final EventWorkspaceController _ws;
+  final ValueNotifier<int> _tab = ValueNotifier<int>(0);
+  final GlobalKey _menuKey = GlobalKey();
+  int _expenseShown = _kExpensePage;
+
+  @override
+  void initState() {
+    super.initState();
+    _ws = EventWorkspaceController(context.read<TripRepo>(), widget.tripId)
+      ..load();
+  }
+
+  @override
+  void dispose() {
+    _ws.dispose();
+    _tab.dispose();
+    super.dispose();
+  }
+
+  // ── Data ────────────────────────────────────────────────────────────────
+
+  /// Event-wide expenses. In API mode these come from the event endpoint. In
+  /// mock/session mode the source cannot provide an event ledger, so the
+  /// session-local transaction list filtered by event is used and the page
+  /// discloses it ("Dữ liệu demo").
+  List<Transaction> _expensesFor(Trip trip, TransactionController txCtrl) {
+    final list = List<Transaction>.of(
+      _ws.transactions ??
+          txCtrl.allTransactions.where((t) => t.tripId == trip.id),
+    );
+    list.sort((a, b) {
+      final byDate = b.date.compareTo(a.date);
+      return byDate != 0 ? byDate : (b.id ?? 0).compareTo(a.id ?? 0);
+    });
+    return list;
+  }
+
+  // ── Build ───────────────────────────────────────────────────────────────
+
+  @override
   Widget build(BuildContext context) {
     final tripCtrl = context.watch<TripController>();
-    final trip = tripCtrl.findById(tripId);
+    final trip = tripCtrl.findById(widget.tripId);
+    final isDark = BbSurfaceTheme.isDark(context);
 
     if (trip == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết Event Budget')),
-        body: const Center(
-          child: Text('Không tìm thấy Event Budget này hoặc đã bị xóa.'),
-        ),
-      );
+      return _NotFound(loading: tripCtrl.isLoading);
     }
 
-    final durationDays = trip.endDate != null
-        ? trip.endDate!.difference(trip.startDate).inDays + 1
-        : 1;
-
-    final budgetLimit = trip.budgetLimit ?? 0;
-    final memberCount = trip.members.isEmpty ? 1 : trip.members.length;
-    final perPersonBudget = budgetLimit > 0 ? (budgetLimit / memberCount).round() : 0;
-
-    TransactionController? txCtrl;
-    try {
-      txCtrl = context.watch<TransactionController?>();
-    } catch (_) {}
-    final eventTxs = (txCtrl?.allTransactions ?? const [])
-        .where((tx) => tx.tripId == trip.id)
-        .toList();
-
-    final Map<int, int> paidByMember = {};
-    for (final tx in eventTxs) {
-      final payerId = tx.paidByUserId ?? tx.userId;
-      paidByMember[payerId] = (paidByMember[payerId] ?? 0) + tx.amount;
-    }
-
-    final totalSpent = eventTxs.fold<int>(0, (sum, tx) => sum + tx.amount);
-    final perPersonSpent = memberCount > 0 ? (totalSpent / memberCount).round() : 0;
-    final spentPercent = budgetLimit > 0 ? ((totalSpent / budgetLimit) * 100).round() : 0;
+    final user = context.watch<AuthController>().user;
+    final txCtrl = context.watch<TransactionController>();
+    final cats = context.watch<CategoryController>().categories;
+    final metrics = BbLayoutMetrics.fromWidth(MediaQuery.sizeOf(context).width);
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final footerHeight = 45 + 10 + (safeBottom > 14 ? safeBottom : 14);
+    final atmos = BbPageAtmosphere.of(BbPageRecipe.event)!;
+    final tripIndex = tripCtrl.trips.indexWhere((t) => t.id == trip.id);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(trip.name),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_card_rounded, color: AppColors.primary),
-            tooltip: 'Thêm chi tiêu sự kiện',
-            onPressed: () => AddTransactionSheet.show(context, tripId: trip.id),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline, color: AppColors.error),
-            tooltip: 'Xóa Event Budget',
-            onPressed: () => _confirmDelete(context, trip, tripCtrl),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Future Scope Disclaimer Banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 20, color: Color(0xFF2563EB)),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Bản thử nghiệm (Mock Prototype): Dữ liệu thành viên và chi tiêu nhóm được lưu trữ tạm thời trong bộ nhớ phiên làm việc.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF1E40AF), height: 1.3),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+      backgroundColor: Colors.transparent,
+      body: BbCanvasShell(
+        recipe: BbPageRecipe.event,
+        child: ListenableBuilder(
+          listenable: _ws,
+          builder: (context, _) {
+            final expenses = _expensesFor(trip, txCtrl);
+            final figures = _Figures.of(trip, expenses, _ws.summaries);
+            final sessionLocal = _ws.isSessionLocal;
+            final isLeader = trip.members.any(
+              (m) => m.userId == user?.id && _isLeader(m),
+            );
 
-            // Header Overview Card
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLight,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.flight_takeoff_rounded, color: AppColors.primary, size: 24),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              trip.name,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: SafeArea(
+                    bottom: false,
+                    child: RefreshIndicator(
+                      color: BbColors.forest,
+                      onRefresh: () => _ws.load(silent: true),
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              metrics.gutter,
+                              12,
+                              metrics.gutter,
+                              0,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              trip.endDate != null
-                                  ? '${Formatters.formatDate(trip.startDate)} - ${Formatters.formatDate(trip.endDate!)} ($durationDays ngày)'
-                                  : Formatters.formatDate(trip.startDate),
-                              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLight,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '$durationDays ngày',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (trip.description != null && trip.description!.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-                    Text(
-                      trip.description!,
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Group Budget & Per-Person Allocation Card
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Ngân sách & Định mức chi tiêu nhóm',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Tổng ngân sách', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                          const SizedBox(height: 4),
-                          Text(
-                            budgetLimit > 0 ? Formatters.formatVND(budgetLimit) : 'Chưa đặt',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Text('Dự kiến / người', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                          const SizedBox(height: 4),
-                          Text(
-                            perPersonBudget > 0 ? Formatters.formatVND(perPersonBudget) : '—',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  if (budgetLimit > 0) ...[
-                    const SizedBox(height: 14),
-                    BudgetProgressBar(
-                      percent: (spentPercent / 100.0).clamp(0.0, 1.0),
-                      height: 8,
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Đã chi: ${Formatters.formatVND(totalSpent)}',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                        ),
-                        Text(
-                          '$spentPercent% ngân sách',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: spentPercent > 100 ? AppColors.error : AppColors.primaryDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Members Management Card
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Text(
-                              'Thành viên',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryLight,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                '${trip.members.length}',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
-                              ),
-                            ),
-                          ],
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _showAddMember(context, trip, tripCtrl),
-                          icon: const Icon(Icons.person_add_outlined, size: 16),
-                          label: const Text('Thêm bạn', style: TextStyle(fontSize: 12)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (trip.members.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Center(
-                        child: Text(
-                          'Chưa có thành viên nào trong nhóm.',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                        ),
-                      ),
-                    )
-                  else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: trip.members.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final member = trip.members[index];
-                        final initial = member.name.isNotEmpty
-                            ? member.name.substring(0, 1).toUpperCase()
-                            : '?';
-
-                        return ListTile(
-                          leading: CircleAvatar(
-                            radius: 18,
-                            backgroundColor: member.isOwner
-                                ? AppColors.primary
-                                : const Color(0xFF6366F1),
-                            child: Text(
-                              initial,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          title: Row(
-                            children: [
-                              Text(
-                                member.name,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                              ),
-                              if (member.isOwner) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryLight,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text(
-                                    'Trưởng nhóm',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primaryDark,
+                            sliver: SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _Header(
+                                    menuKey: _menuKey,
+                                    onBack: () => Navigator.of(context).pop(),
+                                    onMenu: () => _openMenu(
+                                      context,
+                                      trip,
+                                      tripCtrl,
+                                      canEditBudget: isLeader,
                                     ),
                                   ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          subtitle: Builder(
-                            builder: (_) {
-                              final paid = paidByMember[member.userId] ?? 0;
-                              final net = paid - perPersonSpent;
-                              final netStr = net >= 0
-                                  ? '+${Formatters.formatVND(net)}'
-                                  : '-${Formatters.formatVND(net.abs())}';
-                              return Text(
-                                '${member.email != null ? '${member.email!} • ' : ''}Đã chi: ${Formatters.formatVND(paid)} ($netStr)',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: net < 0 ? AppColors.error : AppColors.textSecondary,
-                                ),
-                              );
-                            },
-                          ),
-                          trailing: member.isOwner
-                              ? null
-                              : IconButton(
-                                  icon: const Icon(Icons.remove_circle_outline, size: 20, color: AppColors.textHint),
-                                  tooltip: 'Xóa khỏi nhóm',
-                                  onPressed: () => _confirmRemoveMember(context, trip, member, tripCtrl),
-                                ),
-                        );
-                      },
-                    ),
-                  const SizedBox(height: 8),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Event Expenses & Per-Member Split Card
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Chi tiêu theo sự kiện',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => AddTransactionSheet.show(context, tripId: trip.id),
-                        icon: const Icon(Icons.add, size: 16),
-                        label: const Text('Thêm chi tiêu', style: TextStyle(fontSize: 12)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  if (eventTxs.isEmpty)
-                    const Text(
-                      'Chưa có giao dịch gắn với Event Budget này. Bấm "Thêm chi tiêu" để ghi nhận khoản chi và theo dõi đóng góp từng thành viên.',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
-                    )
-                  else
-                    ...eventTxs.map((tx) {
-                      final payerId = tx.paidByUserId ?? tx.userId;
-                      final payerName = trip.members
-                          .where((m) => m.userId == payerId)
-                          .map((m) => m.name)
-                          .firstOrNull ?? 'Thành viên #$payerId';
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.receipt_long_outlined, size: 18, color: AppColors.primary),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    tx.title.isNotEmpty ? tx.title : (tx.note ?? 'Chi tiêu sự kiện'),
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                  const SizedBox(height: 10),
+                                  _Crumb(sessionLocal: sessionLocal),
+                                  const SizedBox(height: 8),
+                                  _CoverHero(
+                                    trip: trip,
+                                    compact: metrics.isCompact,
+                                    asset: eventCoverAsset(
+                                      trip.name,
+                                      tripIndex,
+                                    ),
                                   ),
-                                  Text(
-                                    'Người trả: $payerName',
-                                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                  ),
+                                  const SizedBox(height: 12),
+                                  _BudgetSummary(figures: figures),
                                 ],
                               ),
                             ),
-                            Text(
-                              Formatters.formatVND(tx.amount),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                          ),
+                          SliverPersistentHeader(
+                            pinned: true,
+                            delegate: _TabsDelegate(
+                              tab: _tab,
+                              gutter: metrics.gutter,
+                              solid: atmos.canvasMid,
+                              isDark: isDark,
                             ),
-                          ],
-                        ),
-                      );
-                    }),
-                  const Divider(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Mỗi thành viên đóng góp:',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                          ),
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              metrics.gutter,
+                              2,
+                              metrics.gutter,
+                              footerHeight + 24,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: ValueListenableBuilder<int>(
+                                valueListenable: _tab,
+                                builder: (context, tab, _) => switch (tab) {
+                                  0 => _buildOverview(
+                                    context,
+                                    trip,
+                                    figures,
+                                    expenses,
+                                    cats,
+                                    user?.id,
+                                    sessionLocal,
+                                  ),
+                                  1 => _buildMembers(
+                                    context,
+                                    trip,
+                                    tripCtrl,
+                                    figures,
+                                    sessionLocal,
+                                  ),
+                                  _ => _buildExpenses(
+                                    context,
+                                    trip,
+                                    figures,
+                                    expenses,
+                                    cats,
+                                    sessionLocal,
+                                  ),
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        Formatters.formatVND(perPersonSpent),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primary),
-                      ),
-                    ],
+                    ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _BottomAction(
+                    gutter: metrics.gutter,
+                    isDark: isDark,
+                    onPressed: () => _addExpense(context, trip),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Future<void> _showAddMember(BuildContext context, Trip trip, TripController tripCtrl) async {
-    final effectiveId = trip.id ?? tripId;
+  // ── Tabs ────────────────────────────────────────────────────────────────
+
+  Widget _buildOverview(
+    BuildContext context,
+    Trip trip,
+    _Figures f,
+    List<Transaction> expenses,
+    List<Category> cats,
+    int? userId,
+    bool sessionLocal,
+  ) {
+    final recent = expenses.take(2).toList();
+    final me = f.summaryOf(userId);
+    final hasSettlement =
+        me != null &&
+        me.active &&
+        (me.outstandingPayable > 0 || me.outstandingReceivable > 0);
+
+    return Column(
+      key: const ValueKey('tab_overview'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _MiniCard(
+                onTap: () => _tab.value = 1,
+                icon: Icons.group_outlined,
+                label: 'Thành viên',
+                value: '${trip.members.length} người',
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: _MiniCard(
+                icon: Icons.account_balance_wallet_outlined,
+                label: f.hasLimit ? 'Dự kiến/người' : 'Tổng đã chi',
+                value: f.hasLimit
+                    ? (f.perPerson == null
+                          ? '—'
+                          : Formatters.formatVND(f.perPerson!))
+                    : Formatters.formatVND(f.spent),
+              ),
+            ),
+          ],
+        ),
+        _SectionHead(
+          title: 'Chi tiêu gần đây',
+          actionLabel: 'Xem tất cả →',
+          onAction: () => _tab.value = 2,
+        ),
+        if (_ws.isLoading && _ws.transactions == null)
+          const _LoadingBlock()
+        else if (_ws.hasError)
+          _ErrorBlock(message: _ws.errorMessage!, onRetry: _ws.load)
+        else if (recent.isEmpty)
+          const _EmptyBlock(
+            title: 'Chưa có khoản chi',
+            message: 'Ghi lại khoản chi đầu tiên của sự kiện.',
+          )
+        else
+          _Surface(
+            child: Column(
+              children: [
+                for (var i = 0; i < recent.length; i++)
+                  _ExpenseRow(
+                    tx: recent[i],
+                    category: _catOf(cats, recent[i].categoryId),
+                    payer: _payerName(trip, f, recent[i]),
+                    first: i == 0,
+                  ),
+              ],
+            ),
+          ),
+        if (hasSettlement) ...[
+          const _SectionHead(title: 'Tất toán của bạn'),
+          _Surface(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _Stat(
+                    label: 'Cần trả thêm',
+                    value: Formatters.formatVND(me.outstandingPayable),
+                    color: me.outstandingPayable > 0
+                        ? BbColors.negative
+                        : BbColors.brand,
+                  ),
+                ),
+                Expanded(
+                  child: _Stat(
+                    label: 'Sẽ nhận lại',
+                    value: Formatters.formatVND(me.outstandingReceivable),
+                    color: BbColors.brand,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        _Note(
+          f.hasLimit
+              ? 'Dự kiến/người là phép chia ngân sách theo số thành viên hiện tại, không phải công nợ hay số tiền phải tất toán.'
+              : 'Sự kiện chưa đặt hạn mức nên chỉ theo dõi chi tiêu.',
+          sessionLocal: sessionLocal,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMembers(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+    _Figures f,
+    bool sessionLocal,
+  ) {
+    final activeIds = trip.members.map((m) => m.userId).toSet();
+    final former = [
+      for (final s in _ws.summaries ?? const <EventMemberSummary>[])
+        if (!s.active && !activeIds.contains(s.userId)) s,
+    ];
+
+    return Column(
+      key: const ValueKey('tab_members'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHead(
+          title: 'Thành viên (${trip.members.length})',
+          first: true,
+          actionLabel: 'Thêm bạn',
+          actionIcon: Icons.add_rounded,
+          onAction: () => _showAddMember(context, trip, tripCtrl),
+        ),
+        if (trip.members.isEmpty)
+          const _EmptyBlock(
+            title: 'Chưa có thành viên',
+            message: 'Thêm bạn bè để cùng theo dõi chi tiêu.',
+            icon: Icons.group_outlined,
+          )
+        else
+          _Surface(
+            child: Column(
+              children: [
+                for (var i = 0; i < trip.members.length; i++)
+                  _MemberRow(
+                    key: ValueKey('member_${trip.members[i].userId}'),
+                    name: trip.members[i].name,
+                    leader: _isLeader(trip.members[i]),
+                    paid: f.paidBy(trip.members[i].userId),
+                    summary: f.summaryOf(trip.members[i].userId),
+                    first: i == 0,
+                    onRemove: _isLeader(trip.members[i])
+                        ? null
+                        : () => _confirmRemoveMember(
+                            context,
+                            trip,
+                            trip.members[i],
+                            tripCtrl,
+                          ),
+                  ),
+              ],
+            ),
+          ),
+        if (former.isNotEmpty) ...[
+          _SectionHead(title: 'Đã rời nhóm (${former.length})'),
+          _Surface(
+            child: Column(
+              children: [
+                for (var i = 0; i < former.length; i++)
+                  _MemberRow(
+                    key: ValueKey('former_${former[i].userId}'),
+                    name: former[i].name.isEmpty
+                        ? 'Thành viên #${former[i].userId}'
+                        : former[i].name,
+                    leader: false,
+                    former: true,
+                    paid: former[i].totalPaid,
+                    summary: former[i],
+                    first: i == 0,
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (_ws.summariesFailed)
+          const _Note(
+            'Không tải được số liệu đóng góp chính thức; số tiền đã chi được cộng từ các khoản chi của sự kiện.',
+          ),
+        _Note(
+          'Vai trò lấy từ dữ liệu thành viên của sự kiện. “Đã chi” là khoản thành viên đã thanh toán, không phải nghĩa vụ chia tiền.',
+          sessionLocal: sessionLocal,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExpenses(
+    BuildContext context,
+    Trip trip,
+    _Figures f,
+    List<Transaction> expenses,
+    List<Category> cats,
+    bool sessionLocal,
+  ) {
+    final shown = expenses.take(_expenseShown).toList();
+    return Column(
+      key: const ValueKey('tab_expenses'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHead(
+          title: 'Chi tiêu (${expenses.length})',
+          first: true,
+          trailing: _Pill(text: Formatters.formatVND(f.spent)),
+        ),
+        if (_ws.isLoading && _ws.transactions == null && !sessionLocal)
+          const _LoadingBlock()
+        else if (_ws.hasError)
+          _ErrorBlock(message: _ws.errorMessage!, onRetry: _ws.load)
+        else if (expenses.isEmpty)
+          const _EmptyBlock(
+            title: 'Chưa có khoản chi',
+            message: 'Nhấn Thêm chi tiêu để bắt đầu theo dõi.',
+          )
+        else ...[
+          _Surface(
+            child: Column(
+              children: [
+                for (var i = 0; i < shown.length; i++)
+                  _ExpenseRow(
+                    key: ValueKey('expense_${shown[i].id ?? i}'),
+                    tx: shown[i],
+                    category: _catOf(cats, shown[i].categoryId),
+                    payer: _payerName(trip, f, shown[i]),
+                    first: i == 0,
+                  ),
+              ],
+            ),
+          ),
+          if (expenses.length > shown.length)
+            Align(
+              child: TextButton(
+                onPressed: () => setState(() => _expenseShown += _kExpensePage),
+                child: Text(
+                  'Xem thêm ${expenses.length - shown.length} khoản',
+                  style: BbTypography.label(size: 12.5, color: _kGreen),
+                ),
+              ),
+            ),
+        ],
+        if (sessionLocal)
+          const _Note(
+            'Chi tiêu hiển thị là dữ liệu demo lưu tạm trong phiên, chưa phải sổ chi tiêu từ máy chủ.',
+            sessionLocal: true,
+          ),
+      ],
+    );
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────────────
+
+  /// Leader = authoritative OWNER role (or the ownership flag derived from it).
+  /// Never inferred from list position or `Trip.ownerId` alone.
+  static bool _isLeader(TripMember m) => m.role == 'OWNER' || m.isOwner;
+
+  static Category? _catOf(List<Category> cats, int id) {
+    for (final c in cats) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  static String _payerName(Trip trip, _Figures f, Transaction tx) {
+    final id = tx.paidByUserId ?? tx.userId;
+    for (final m in trip.members) {
+      if (m.userId == id && m.name.isNotEmpty) return m.name;
+    }
+    final s = f.summaryOf(id);
+    if (s != null && s.name.isNotEmpty) return s.name;
+    return 'Không xác định';
+  }
+
+  /// Opens the SAME method selector as the dock "+" button, carrying this
+  /// event's id through manual / OCR / voice / text drafts. The selected tab is
+  /// kept; the event ledger and summaries are refreshed afterwards (also after
+  /// cancel, which is a cheap read-only reload).
+  Future<void> _addExpense(BuildContext context, Trip trip) async {
+    await AddExpenseModeSheet.show(context, tripId: trip.id ?? widget.tripId);
+    if (!mounted) return;
+    await _ws.load(silent: true);
+  }
+
+  Future<void> _openMenu(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl, {
+    required bool canEditBudget,
+  }) async {
+    final box = _menuKey.currentContext?.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) return;
+    final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
+    final position = RelativeRect.fromLTRB(
+      topLeft.dx + box.size.width - 205,
+      topLeft.dy + box.size.height,
+      overlay.size.width - (topLeft.dx + box.size.width),
+      0,
+    );
+    final choice = await showMenu<String>(
+      context: context,
+      position: position,
+      color: const Color(0xFFF9FCFA),
+      elevation: 6,
+      constraints: const BoxConstraints(minWidth: 205, maxWidth: 240),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFD1E2DC)),
+      ),
+      items: [
+        if (canEditBudget)
+          PopupMenuItem<String>(
+            value: 'budget',
+            height: 44,
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 18,
+                  color: BbColors.brand,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Chỉnh sửa ngân sách',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BbTypography.label(size: 12.5, color: BbColors.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        PopupMenuItem<String>(
+          value: 'delete',
+          height: 44,
+          child: Row(
+            children: [
+              const Icon(
+                Icons.delete_outline_rounded,
+                size: 18,
+                color: BbColors.negative,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Xóa sự kiện',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: BbTypography.label(
+                    size: 12.5,
+                    color: BbColors.negative,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (!context.mounted) return;
+    if (choice == 'budget') {
+      await _editBudget(context, trip, tripCtrl);
+    } else if (choice == 'delete') {
+      await _confirmDelete(context, trip, tripCtrl);
+    }
+  }
+
+  Future<void> _editBudget(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+  ) async {
+    final id = trip.id ?? widget.tripId;
+    final ctrl = TextEditingController(
+      text: trip.budgetLimit?.toString() ?? '',
+    );
+    String? error;
+    final value = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(
+            'Chỉnh sửa ngân sách',
+            style: BbTypography.sectionTitle(size: 19),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: 'Hạn mức (₫)',
+                  errorText: error,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _kGreen),
+              onPressed: () {
+                final v = int.tryParse(ctrl.text.trim());
+                if (v == null || v <= 0) {
+                  setLocal(() => error = 'Nhập số tiền lớn hơn 0');
+                  return;
+                }
+                Navigator.of(ctx).pop(v);
+              },
+              child: const Text('Lưu'),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (value == null) return;
+    final ok = await tripCtrl.updateBudgetLimit(id, value);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? 'Đã cập nhật ngân sách' : 'Không thể cập nhật ngân sách',
+        ),
+        backgroundColor: ok ? BbColors.brand : BbColors.negative,
+      ),
+    );
+  }
+
+  Future<void> _showAddMember(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+  ) async {
+    final effectiveId = trip.id ?? widget.tripId;
     final newMember = await AddTripMemberDialog.show(context, effectiveId);
     if (newMember != null) {
       final ok = await tripCtrl.addMember(effectiveId, newMember);
+      if (ok) _ws.load(silent: true);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ok ? 'Đã thêm ${newMember.name} vào nhóm' : 'Không thể thêm thành viên'),
-            backgroundColor: ok ? AppColors.primary : AppColors.error,
+            content: Text(
+              ok
+                  ? 'Đã thêm ${newMember.name} vào nhóm'
+                  : 'Không thể thêm thành viên',
+            ),
+            backgroundColor: ok ? BbColors.brand : BbColors.negative,
           ),
         );
       }
@@ -478,19 +715,22 @@ class TripDetailPage extends StatelessWidget {
     TripMember member,
     TripController tripCtrl,
   ) async {
-    final effectiveId = trip.id ?? tripId;
+    final effectiveId = trip.id ?? widget.tripId;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xác nhận xóa thành viên'),
-        content: Text('Bạn có chắc muốn xóa "${member.name}" khỏi chuyến đi?'),
+        title: Text(
+          'Xóa thành viên?',
+          style: BbTypography.sectionTitle(size: 19),
+        ),
+        content: Text('Bạn có chắc muốn xóa "${member.name}" khỏi sự kiện?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Hủy'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: BbColors.negative),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Xóa'),
           ),
@@ -500,6 +740,7 @@ class TripDetailPage extends StatelessWidget {
 
     if (confirmed == true) {
       await tripCtrl.removeMember(effectiveId, member.userId);
+      _ws.load(silent: true);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Đã xóa ${member.name} khỏi nhóm')),
@@ -508,20 +749,28 @@ class TripDetailPage extends StatelessWidget {
     }
   }
 
-  Future<void> _confirmDelete(BuildContext context, Trip trip, TripController tripCtrl) async {
-    final effectiveId = trip.id ?? tripId;
+  Future<void> _confirmDelete(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+  ) async {
+    final effectiveId = trip.id ?? widget.tripId;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xóa chuyến đi'),
-        content: Text('Bạn có chắc chắn muốn xóa chuyến đi "${trip.name}"?'),
+        title: Text('Xóa sự kiện?', style: BbTypography.sectionTitle(size: 19)),
+        content: Text(
+          'Bạn có chắc chắn muốn xóa sự kiện "${trip.name}"? Hành động này không thể hoàn tác.',
+        ),
         actions: [
           TextButton(
+            key: const ValueKey('event_delete_cancel'),
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Hủy'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+          FilledButton(
+            key: const ValueKey('event_delete_confirm'),
+            style: FilledButton.styleFrom(backgroundColor: BbColors.negative),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Xóa'),
           ),
@@ -535,20 +784,1366 @@ class TripDetailPage extends StatelessWidget {
         if (ok) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Đã xóa chuyến đi "${trip.name}"'),
-              backgroundColor: AppColors.primary,
+              content: Text('Đã xóa sự kiện "${trip.name}"'),
+              backgroundColor: BbColors.brand,
             ),
           );
           Navigator.of(context).pop();
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Không thể xóa chuyến đi'),
-              backgroundColor: AppColors.error,
+              content: Text('Không thể xóa sự kiện'),
+              backgroundColor: BbColors.negative,
             ),
           );
         }
       }
     }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Derived figures (no invented numbers)
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _Figures {
+  final Trip trip;
+  final int spent;
+  final int expenseCount;
+  final int? limit; // null => tracking-only
+  final Map<int, int> _paid;
+  final Map<int, EventMemberSummary> _summaries;
+
+  const _Figures._(
+    this.trip,
+    this.spent,
+    this.expenseCount,
+    this.limit,
+    this._paid,
+    this._summaries,
+  );
+
+  factory _Figures.of(
+    Trip trip,
+    List<Transaction> expenses,
+    List<EventMemberSummary>? summaries,
+  ) {
+    final paid = <int, int>{};
+    var spent = 0;
+    for (final tx in expenses) {
+      spent += tx.amount;
+      final payer = tx.paidByUserId ?? tx.userId;
+      paid[payer] = (paid[payer] ?? 0) + tx.amount;
+    }
+    final lim = trip.budgetLimit;
+    return _Figures._(
+      trip,
+      spent,
+      expenses.length,
+      (lim != null && lim > 0) ? lim : null,
+      paid,
+      {for (final s in summaries ?? const <EventMemberSummary>[]) s.userId: s},
+    );
+  }
+
+  bool get hasLimit => limit != null;
+
+  /// Utilization ratio (can exceed 1.0); null when tracking-only.
+  double? get ratio => hasLimit ? spent / limit! : null;
+  int? get percent => ratio == null ? null : (ratio! * 100).round();
+  bool get over => hasLimit && spent > limit!;
+  bool get near => hasLimit && !over && (ratio ?? 0) >= 0.8;
+  int? get remaining => hasLimit ? limit! - spent : null;
+
+  /// Budget split by current members (an estimate, not a debt).
+  int? get perPerson {
+    if (!hasLimit || trip.members.isEmpty) return null;
+    return (limit! / trip.members.length).round();
+  }
+
+  EventMemberSummary? summaryOf(int? userId) =>
+      userId == null ? null : _summaries[userId];
+
+  /// Amount a member paid: authoritative `totalPaid` when the backend summary
+  /// exists, otherwise the sum of the event expenses they paid.
+  int paidBy(int userId) => _summaries[userId]?.totalPaid ?? _paid[userId] ?? 0;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Header, cover, summary
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _Header extends StatelessWidget {
+  final GlobalKey menuKey;
+  final VoidCallback onBack;
+  final VoidCallback onMenu;
+
+  const _Header({
+    required this.menuKey,
+    required this.onBack,
+    required this.onMenu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          BbUtilityCircleButton(
+            icon: Icons.arrow_back_rounded,
+            semanticLabel: 'Quay lại',
+            onTap: onBack,
+            soft: true,
+          ),
+          const SizedBox(width: 6),
+          const Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: BrandWordmark(),
+            ),
+          ),
+          KeyedSubtree(
+            key: menuKey,
+            child: BbUtilityCircleButton(
+              icon: Icons.more_horiz_rounded,
+              semanticLabel: 'Quản lý sự kiện',
+              onTap: onMenu,
+              soft: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Crumb extends StatelessWidget {
+  final bool sessionLocal;
+
+  const _Crumb({required this.sessionLocal});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = BbSurfaceTheme.isDark(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'CHI TIẾT SỰ KIỆN',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BbTypography.metadata(
+              size: 10,
+              color: isDark
+                  ? BbColors.mutedTextOn(true)
+                  : const Color(0xFF607570),
+              weight: FontWeight.w700,
+            ).copyWith(letterSpacing: 1),
+          ),
+        ),
+        if (sessionLocal)
+          Tooltip(
+            message: 'Bản thử nghiệm: dữ liệu thành viên và chi tiêu được lưu tạm trong phiên làm việc, không đồng bộ với máy chủ.',
+            child: Semantics(
+              label: 'Dữ liệu demo: thành viên và chi tiêu chỉ lưu tạm trong phiên làm việc',
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xB9F9FAF5),
+                  border: Border.all(color: const Color(0xFFD9D9C8)),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'Dữ liệu demo',
+                  style: BbTypography.metadata(
+                    size: 10,
+                    color: const Color(0xFF506773),
+                    weight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CoverHero extends StatelessWidget {
+  final Trip trip;
+  final bool compact;
+  final String? asset;
+
+  const _CoverHero({
+    required this.trip,
+    required this.compact,
+    required this.asset,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final end = trip.endDate;
+    final days = end == null ? 1 : end.difference(trip.startDate).inDays + 1;
+    final dates = end == null
+        ? Formatters.formatDate(trip.startDate)
+        : (trip.startDate.year == end.year
+              ? '${Formatters.formatDayMonth(trip.startDate)} – ${Formatters.formatDate(end)}'
+              : '${Formatters.formatDate(trip.startDate)} – ${Formatters.formatDate(end)}');
+
+    return Semantics(
+      container: true,
+      label: '${trip.name}, $dates, $days ngày',
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: BbShadows.card,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: kEventCoverTone,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: BbColors.white.withValues(alpha: 0.86),
+                width: 1,
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 126),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: EventCoverBackdrop(asset: asset)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 17, 16, 17),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'SỰ KIỆN · $days NGÀY',
+                          style: BbTypography.metadata(
+                            size: 12,
+                            color: _kLabel,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          trip.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: BbTypography.eventTitle(
+                            size: compact ? 27 : 31,
+                            color: BbColors.brand,
+                          ).copyWith(letterSpacing: -1.1),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.calendar_today_outlined,
+                              size: 14,
+                              color: Color(0xFF435D61),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                dates,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: BbTypography.metadata(
+                                  size: 12,
+                                  color: const Color(0xFF435D61),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _Pill(
+                          icon: Icons.group_outlined,
+                          text: '${trip.members.length} thành viên',
+                          color: const Color(0xDEFCFDF7),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BudgetSummary extends StatelessWidget {
+  final _Figures figures;
+
+  const _BudgetSummary({required this.figures});
+
+  @override
+  Widget build(BuildContext context) {
+    final f = figures;
+    final tracking = !f.hasLimit;
+    final String status = tracking
+        ? 'Chỉ theo dõi'
+        : f.over
+        ? 'Vượt ngân sách'
+        : f.near
+        ? 'Gần hạn mức'
+        : 'Đúng tiến độ';
+    final bool alert = f.over;
+    final pillBg = alert
+        ? const Color(0xFFF8DFE1)
+        : f.near
+        ? BbColors.peach
+        : _kMemberBg;
+    final pillInk = alert
+        ? BbColors.negative
+        : f.near
+        ? BbColors.ink
+        : const Color(0xFF125244);
+
+    return LuminousSignatureCard(
+      recipe: BbPageRecipe.event,
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tracking ? 'Tổng đã chi' : 'Ngân sách sự kiện',
+                      style: BbTypography.metadata(size: 12, color: _kLabel),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        Formatters.formatVND(tracking ? f.spent : f.limit!),
+                        key: const ValueKey('budget_headline_amount'),
+                        maxLines: 1,
+                        style: BbTypography.heroAmount(
+                          size: 29,
+                          color: BbColors.brand,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _Pill(
+                      key: const ValueKey('budget_status'),
+                      text: status,
+                      color: pillBg,
+                      ink: pillInk,
+                    ),
+                  ],
+                ),
+              ),
+              if (!tracking) ...[
+                const SizedBox(width: 10),
+                Semantics(
+                  label: 'Đã dùng ${f.percent}% ngân sách',
+                  child: ExcludeSemantics(
+                    child: CircularProgressRing(
+                      ratio: f.ratio!,
+                      size: 53,
+                      strokeWidth: 5,
+                      trackColor: const Color(0xFFC7E3DB),
+                      textColor: const Color(0xFF164B42),
+                      progressColor: f.over ? BbColors.negative : _kGreen,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (!tracking) ...[
+            const SizedBox(height: 9),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 5,
+                child: Stack(
+                  children: [
+                    const Positioned.fill(
+                      child: ColoredBox(color: Color(0xFFBFD9D9)),
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: f.ratio!.clamp(0.0, 1.0),
+                      child: ColoredBox(
+                        color: f.over ? BbColors.negative : _kGreen,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.only(top: 10),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Color(0xFFBDD3D2))),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _Metric(
+                      label: tracking ? 'Khoản chi' : 'Đã chi',
+                      value: tracking
+                          ? '${f.expenseCount}'
+                          : Formatters.formatVND(f.spent),
+                    ),
+                  ),
+                  Container(width: 1, color: const Color(0xFFC6D9D8)),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 10),
+                      child: _Metric(
+                        label: tracking
+                            ? 'Ngân sách'
+                            : f.over
+                            ? 'Vượt hạn mức'
+                            : 'Còn lại',
+                        value: tracking
+                            ? 'Không giới hạn'
+                            : Formatters.formatVND(f.remaining!.abs()),
+                        color: f.over ? BbColors.negative : BbColors.brand,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _Metric({
+    required this.label,
+    required this.value,
+    this.color = BbColors.brand,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: BbTypography.metadata(size: 12, color: _kLabel)),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: BbTypography.uiAmount(
+              size: 17,
+              color: color,
+              weight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Tabs
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _TabsDelegate extends SliverPersistentHeaderDelegate {
+  final ValueNotifier<int> tab;
+  final double gutter;
+  final Color solid;
+  final bool isDark;
+
+  const _TabsDelegate({
+    required this.tab,
+    required this.gutter,
+    required this.solid,
+    required this.isDark,
+  });
+
+  static const double _height = 66;
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    // Opaque only while content scrolls beneath the pinned bar.
+    final fill = overlapsContent
+        ? (isDark ? BbColors.darkCanvas : solid)
+        : Colors.transparent;
+    return Container(
+      color: fill,
+      padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 8),
+      child: _TabBar(tab: tab),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _TabsDelegate old) =>
+      old.gutter != gutter ||
+      old.solid != solid ||
+      old.isDark != isDark ||
+      old.tab != tab;
+}
+
+class _TabBar extends StatelessWidget {
+  final ValueNotifier<int> tab;
+
+  const _TabBar({required this.tab});
+
+  static const _labels = ['Tổng quan', 'Thành viên', 'Chi tiêu'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xCCF8FBF9),
+        border: Border.all(color: const Color(0xFFC9DFDC)),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0C477D94),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ValueListenableBuilder<int>(
+        valueListenable: tab,
+        builder: (context, selected, _) => Row(
+          children: [
+            for (var i = 0; i < _labels.length; i++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: selected == i,
+                  label: _labels[i],
+                  excludeSemantics: true,
+                  child: Material(
+                    key: ValueKey('event_tab_$i'),
+                    color: selected == i ? _kGreen : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => tab.value = i,
+                      child: SizedBox(
+                        height: 38,
+                        child: Center(
+                          child: Text(
+                            _labels[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: BbTypography.label(
+                              size: 12.5,
+                              color: selected == i
+                                  ? BbColors.white
+                                  : const Color(0xFF48636C),
+                              weight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Rows & small building blocks
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _Surface extends StatelessWidget {
+  final Widget child;
+
+  const _Surface({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return SupportingGlassSurface(
+      recipe: BbPageRecipe.event,
+      borderRadius: 16,
+      padding: const EdgeInsets.all(13),
+      child: child,
+    );
+  }
+}
+
+class _SectionHead extends StatelessWidget {
+  final String title;
+  final bool first;
+  final String? actionLabel;
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
+  final Widget? trailing;
+
+  const _SectionHead({
+    required this.title,
+    this.first = false,
+    this.actionLabel,
+    this.actionIcon,
+    this.onAction,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = BbSurfaceTheme.isDark(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(0, first ? 4 : 16, 0, 9),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: BbTypography.sectionTitle(
+                size: 17,
+                color: BbColors.primaryTextOn(isDark),
+              ),
+            ),
+          ),
+          ?trailing,
+          if (actionLabel != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (actionIcon != null) ...[
+                    Icon(actionIcon, size: 16, color: _kGreen),
+                    const SizedBox(width: 3),
+                  ],
+                  Text(
+                    actionLabel!,
+                    style: BbTypography.label(
+                      size: 12,
+                      color: isDark ? BbColors.incomeAccent : _kGreen,
+                      weight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+  final Color color;
+  final Color ink;
+
+  const _Pill({
+    super.key,
+    required this.text,
+    this.icon,
+    this.color = _kMemberBg,
+    this.ink = const Color(0xFF125244),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: ink),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: BbTypography.metadata(
+                size: 11,
+                color: ink,
+                weight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+
+  const _MiniCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SupportingGlassSurface(
+      recipe: BbPageRecipe.event,
+      borderRadius: 16,
+      padding: const EdgeInsets.all(12),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 17, color: _kLabel),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: BbTypography.metadata(size: 12, color: _kLabel),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: BbTypography.uiAmount(
+                size: 18,
+                color: BbColors.brand,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _Stat({required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: BbTypography.metadata(size: 12, color: _kLabel)),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: BbTypography.uiAmount(
+              size: 16,
+              color: color,
+              weight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _IconTile extends StatelessWidget {
+  final IconData icon;
+  final bool warm;
+
+  const _IconTile({required this.icon, this.warm = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: warm ? _kWarmTile : _kSageTile,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Icon(icon, size: 18, color: _kGreen),
+    );
+  }
+}
+
+class _ExpenseRow extends StatelessWidget {
+  final Transaction tx;
+  final Category? category;
+  final String payer;
+  final bool first;
+
+  const _ExpenseRow({
+    super.key,
+    required this.tx,
+    required this.category,
+    required this.payer,
+    required this.first,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final title = tx.title.isNotEmpty
+        ? tx.title
+        : (tx.note != null && tx.note!.isNotEmpty
+              ? tx.note!
+              : 'Chi tiêu sự kiện');
+    final catName = category?.name;
+    final warm = (catName ?? '').toLowerCase().contains('ăn');
+    final meta = [
+      payer,
+      Formatters.formatDayMonth(tx.date),
+      ?catName,
+    ].join(' · ');
+
+    return Container(
+      padding: EdgeInsets.only(top: first ? 0 : 11, bottom: 11),
+      decoration: BoxDecoration(
+        border: first
+            ? null
+            : const Border(top: BorderSide(color: Color(0xFFDBE6E5))),
+      ),
+      child: Row(
+        children: [
+          _IconTile(
+            icon: category?.icon ?? Icons.receipt_long_outlined,
+            warm: warm,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: BbTypography.label(size: 13, color: BbColors.ink),
+                ),
+                Text(
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: BbTypography.metadata(size: 11, color: _kSoft),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                Formatters.formatVND(tx.amount),
+                maxLines: 1,
+                style: BbTypography.uiAmount(
+                  size: 13,
+                  color: BbColors.brand,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MemberRow extends StatelessWidget {
+  final String name;
+  final bool leader;
+  final bool former;
+  final int paid;
+  final EventMemberSummary? summary;
+  final bool first;
+  final VoidCallback? onRemove;
+
+  const _MemberRow({
+    super.key,
+    required this.name,
+    required this.leader,
+    this.former = false,
+    required this.paid,
+    required this.summary,
+    required this.first,
+    this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = name.trim();
+    final initial = trimmed.isEmpty
+        ? '?'
+        : trimmed.split(RegExp(r'\s+')).last.characters.first.toUpperCase();
+    final payable = summary?.outstandingPayable ?? 0;
+    final receivable = summary?.outstandingReceivable ?? 0;
+
+    final badgeBg = former
+        ? const Color(0xFFE6E9E6)
+        : leader
+        ? _kLeaderBg
+        : _kMemberBg;
+    final badgeInk = former
+        ? _kSoft
+        : leader
+        ? _kLeaderInk
+        : _kGreen;
+    final badge = former
+        ? 'Đã rời nhóm'
+        : leader
+        ? 'Trưởng nhóm'
+        : 'Thành viên';
+
+    return Container(
+      padding: EdgeInsets.only(top: first ? 0 : 11, bottom: 11),
+      decoration: BoxDecoration(
+        border: first
+            ? null
+            : const Border(top: BorderSide(color: Color(0xFFDBE6E5))),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 37,
+            height: 37,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: leader ? const Color(0xFF0B6552) : const Color(0xFFD4E8E1),
+            ),
+            child: Text(
+              initial,
+              style: BbTypography.label(
+                size: 15,
+                color: leader ? BbColors.white : _kGreen,
+                weight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: BbTypography.label(size: 13, color: BbColors.ink),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  key: ValueKey(
+                    leader ? 'role_badge_leader' : 'role_badge_member',
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    badge,
+                    style: BbTypography.metadata(
+                      size: 10,
+                      color: badgeInk,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 124),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  'Đã chi',
+                  style: BbTypography.metadata(size: 11, color: _kSoft),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    Formatters.formatVND(paid),
+                    maxLines: 1,
+                    style: BbTypography.uiAmount(
+                      size: 13,
+                      color: BbColors.brand,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (payable > 0)
+                  Text(
+                    'Còn nợ ${Formatters.formatVND(payable)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BbTypography.metadata(
+                      size: 10.5,
+                      color: BbColors.negative,
+                    ),
+                  )
+                else if (receivable > 0)
+                  Text(
+                    'Chờ nhận ${Formatters.formatVND(receivable)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BbTypography.metadata(
+                      size: 10.5,
+                      color: BbColors.brand,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (onRemove != null)
+            IconButton(
+              tooltip: 'Xóa khỏi nhóm',
+              onPressed: onRemove,
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.remove_circle_outline,
+                size: 20,
+                color: BbColors.muted,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyBlock extends StatelessWidget {
+  final String title;
+  final String message;
+  final IconData icon;
+
+  const _EmptyBlock({
+    required this.title,
+    required this.message,
+    this.icon = Icons.receipt_long_outlined,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _Surface(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 1),
+        child: Column(
+          children: [
+            _IconTile(icon: icon),
+            const SizedBox(height: 9),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: BbTypography.label(
+                size: 14,
+                color: const Color(0xFF163F37),
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: BbTypography.metadata(
+                size: 12,
+                color: const Color(0xFF587078),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LoadingBlock extends StatelessWidget {
+  const _LoadingBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _Surface(
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 18),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: _kGreen),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorBlock extends StatelessWidget {
+  final String message;
+  final Future<void> Function({bool silent}) onRetry;
+
+  const _ErrorBlock({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return _Surface(
+      child: Column(
+        children: [
+          const _IconTile(icon: Icons.error_outline_rounded),
+          const SizedBox(height: 9),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: BbTypography.label(
+              size: 13.5,
+              color: const Color(0xFF163F37),
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: () => onRetry(),
+            child: Text(
+              'Thử lại',
+              style: BbTypography.label(size: 13, color: _kGreen),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  final String text;
+  final bool sessionLocal;
+
+  const _Note(this.text, {this.sessionLocal = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = BbSurfaceTheme.isDark(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(1, 14, 1, 0),
+      child: Text(
+        sessionLocal && !text.contains('demo')
+            ? '$text Dữ liệu demo chỉ lưu tạm trong phiên, không đồng bộ với máy chủ.'
+            : text,
+        style: BbTypography.metadata(
+          size: 10.5,
+          color: isDark ? BbColors.mutedTextOn(true) : const Color(0xFF5A716D),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Bottom action & not-found
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _BottomAction extends StatelessWidget {
+  final double gutter;
+  final bool isDark;
+  final VoidCallback onPressed;
+
+  const _BottomAction({
+    required this.gutter,
+    required this.isDark,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final base = isDark ? BbColors.darkCanvas : const Color(0xFFF1F7F3);
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        gutter,
+        10,
+        gutter,
+        bottom > 14 ? bottom : 14,
+      ),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base.withValues(alpha: 0), base.withValues(alpha: 0.91)],
+          stops: const [0.0, 0.28],
+        ),
+      ),
+      child: Semantics(
+        button: true,
+        label: 'Thêm chi tiêu',
+        excludeSemantics: true,
+        child: Container(
+          key: const ValueKey('event_add_expense'),
+          height: 45,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment(-0.8, -1),
+              end: Alignment(0.8, 1),
+              colors: [Color(0xFF12715E), Color(0xFF07483B)],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0x66FFFFFF)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x2B0A5D4B),
+                blurRadius: 13,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: onPressed,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.add_rounded, color: Colors.white, size: 22),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Thêm chi tiêu',
+                    style: BbTypography.label(
+                      size: 14,
+                      color: Colors.white,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotFound extends StatelessWidget {
+  final bool loading;
+
+  const _NotFound({required this.loading});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: BbCanvasShell(
+        recipe: BbPageRecipe.event,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 44,
+                  child: Row(
+                    children: [
+                      BbUtilityCircleButton(
+                        icon: Icons.arrow_back_rounded,
+                        semanticLabel: 'Quay lại',
+                        onTap: () => Navigator.of(context).maybePop(),
+                        soft: true,
+                      ),
+                      const SizedBox(width: 6),
+                      const BrandWordmark(),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: loading
+                        ? const CircularProgressIndicator(color: _kGreen)
+                        : Text(
+                            'Không tìm thấy sự kiện này hoặc đã bị xóa.',
+                            textAlign: TextAlign.center,
+                            style: BbTypography.subtitle(size: 14),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

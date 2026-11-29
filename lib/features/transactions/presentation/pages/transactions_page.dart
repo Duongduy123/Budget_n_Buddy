@@ -1593,14 +1593,29 @@ class _StickyFilterHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
+    // Light mode: the rail only needs an opaque fill while content actually
+    // scrolls beneath it. At rest it is transparent so the Aqua Pearl canvas
+    // shows through (no flat band with hard edges); once pinned it uses the
+    // recipe canvas tone instead of the generic blue. Dark mode is unchanged.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final pinned = isScrolled || overlapsContent;
+    final Color railFill;
+    if (dark) {
+      railFill = isScrolled
+          ? BbColors.stickyRailScrolledBg
+          : BbColors.stickyRailBg;
+    } else if (pinned) {
+      // Fully opaque: content scrolls beneath, so no ghosting may show through.
+      railFill = BbPageAtmosphere.of(BbPageRecipe.activity)!.canvasMid;
+    } else {
+      railFill = Colors.transparent;
+    }
     return SizedBox(
       height: height,
       child: Container(
         alignment: Alignment.topCenter,
         decoration: BoxDecoration(
-          color: isScrolled
-              ? BbColors.stickyRailScrolledBg
-              : BbColors.stickyRailBg,
+          color: railFill,
           border: isScrolled
               ? const Border(
                   bottom: BorderSide(

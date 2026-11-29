@@ -408,6 +408,12 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
   int? _categoryId;
   int? _walletId;
   int? _tripId;
+
+  /// Event supplied by the launcher (Event Details). While set, the form is an
+  /// Event-specific flow: the event and its classification cannot be changed
+  /// here, and AI output never overrides it (drafts take it from the launcher,
+  /// not from parsed candidates). `null` keeps the global flow fully editable.
+  int? _lockedTripId;
   String _markAs = 'Chi tiêu cá nhân';
   Uint8List? _receiptBytes;
   bool _isDirty = false;
@@ -415,9 +421,11 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
   late ExpenseInputMode _sourceMode;
   String? _reviewMessage;
 
+  static const _eventMark = 'Chi tiêu sự kiện';
+
   static const _markOptions = [
     'Chi tiêu cá nhân',
-    'Chi tiêu sự kiện',
+    _eventMark,
     'Hoàn ứng / Chia sẻ',
   ];
 
@@ -436,7 +444,12 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
     _categoryId = d?.categoryId;
     _walletId = d?.walletId;
     _tripId = d?.tripId;
-    _markAs = d?.markAs ?? 'Chi tiêu cá nhân';
+    _lockedTripId = d?.tripId;
+    // Event-specific flow: the classification is always the event expense
+    // (the draft's default markAs is "personal" and must not win here).
+    _markAs = _lockedTripId != null
+        ? _eventMark
+        : (d?.markAs ?? 'Chi tiêu cá nhân');
     _receiptBytes = d?.receiptBytes;
     _sourceMode = d?.sourceMode ?? ExpenseInputMode.manual;
     _reviewMessage = d?.reviewMessage;
@@ -596,8 +609,8 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
       note: extraParts.isEmpty ? null : extraParts.join(' • '),
       paymentMethod: wallet?.name,
       walletId: _walletId,
-      tripId: _tripId,
-      paidByUserId: _tripId != null ? user.id : null,
+      tripId: _lockedTripId ?? _tripId,
+      paidByUserId: (_lockedTripId ?? _tripId) != null ? user.id : null,
     );
 
     if (!mounted) return;
@@ -978,7 +991,9 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                 );
 
                                 final projectField = _LabeledField(
-                                  label: 'Sự kiện / Dự án (tùy chọn)',
+                                  label: _lockedTripId != null
+                                      ? 'Sự kiện / Dự án'
+                                      : 'Sự kiện / Dự án (tùy chọn)',
                                   child: DropdownButtonFormField<int?>(
                                     initialValue:
                                         trips.any((t) => t.id == _tripId)
@@ -1012,10 +1027,12 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                         ),
                                       ),
                                     ],
-                                    onChanged: (v) => setState(() {
-                                      _tripId = v;
-                                      _isDirty = true;
-                                    }),
+                                    onChanged: _lockedTripId != null
+                                        ? null
+                                        : (v) => setState(() {
+                                            _tripId = v;
+                                            _isDirty = true;
+                                          }),
                                   ),
                                 );
 
@@ -1042,10 +1059,12 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                           ),
                                         )
                                         .toList(),
-                                    onChanged: (v) => setState(() {
-                                      _markAs = v ?? _markOptions.first;
-                                      _isDirty = true;
-                                    }),
+                                    onChanged: _lockedTripId != null
+                                        ? null
+                                        : (v) => setState(() {
+                                            _markAs = v ?? _markOptions.first;
+                                            _isDirty = true;
+                                          }),
                                   ),
                                 );
 

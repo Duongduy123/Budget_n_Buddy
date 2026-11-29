@@ -1,5 +1,6 @@
 import '../../core/mock_data.dart';
 import '../../domain/entities/budget.dart';
+import '../../domain/entities/transaction.dart';
 import '../../domain/entities/trip.dart';
 import '../../domain/repos/trip_repo.dart';
 
@@ -126,4 +127,13 @@ class MockTripRepo implements TripRepo {
     final idx = _trips.indexWhere((t) => t.id == tripId);
     if (idx == -1) throw Exception('Trip not found: $tripId');
   }
+
+  /// Mock data has no server-side event ledger: expenses live in the
+  /// session-local transaction repo, so event-wide data is not provided.
+  @override
+  Future<List<Transaction>?> getEventTransactions(int tripId) async => null;
+
+  @override
+  Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async =>
+      null;
 }

@@ -8,6 +8,7 @@ import 'package:budget_buddy/data/repos/api_trip_repo.dart';
 import 'package:budget_buddy/data/repos/mock_auth_repo.dart';
 import 'package:budget_buddy/data/repos/mock_trip_repo.dart';
 import 'package:budget_buddy/domain/entities/budget.dart';
+import 'package:budget_buddy/domain/entities/transaction.dart';
 import 'package:budget_buddy/domain/entities/trip.dart';
 import 'package:budget_buddy/domain/repos/trip_repo.dart';
 import 'package:budget_buddy/features/trips/presentation/controllers/trip_controller.dart';
@@ -97,6 +98,13 @@ class FakeTripRepo implements TripRepo {
 
   @override
   Future<void> leaveTrip(int tripId) async {}
+
+  @override
+  Future<List<Transaction>?> getEventTransactions(int tripId) async => null;
+
+  @override
+  Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async =>
+      null;
 }
 
 void main() {

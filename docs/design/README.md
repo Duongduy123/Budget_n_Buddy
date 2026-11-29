@@ -27,3 +27,6 @@ Use one implementation task at a time. Separate independent `/browser` review (t
 
 ## Source precedence
 Business correctness/accessibility/security and current approved production behavior first; then user-approved page recipes/Wallet geometry and Lab 05; shared baseline/semantic rules; older references last. Do not roll back Login or approved financial cards. Prototype fallback fonts and demo data are not production specifications.
+
+## Implementation status (checkpoint 2026-11-30)
+The six page recipes are implemented and approved, together with: **Event Details — Golden Journey Workspace** (cover hero, Golden Horizon budget summary, tabs Tổng quan / Thành viên / Chi tiêu, fixed "Thêm chi tiêu" action, no global dock on the details page, OWNER-derived "Trưởng nhóm" badge) and the **Unified Event Expense Entry Flow** (Event Details reuses the dock "+" four-option selector; Event and "Chi tiêu sự kiện" classification are preselected and locked through Manual, OCR, Voice and Text). Reference: `docs/references/BudgetBuddy-Golden-Journey-Workspace.html`. These are locked. Status, evidence, limitations (live backend NOT VERIFIED) and technical debt: `docs/P3_FINAL_IMPLEMENTATION_HANDOFF.md`. P3-FINAL-07 (performance) is not started.

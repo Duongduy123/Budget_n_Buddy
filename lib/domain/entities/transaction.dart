@@ -60,4 +60,25 @@ class Transaction {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  /// Maps a backend `TransactionDto` (used by the Event transactions endpoint).
+  factory Transaction.fromJson(Map<String, dynamic> json) {
+    DateTime? parse(dynamic v) =>
+        v == null ? null : DateTime.tryParse(v.toString());
+    return Transaction(
+      id: (json['id'] as num?)?.toInt(),
+      userId: (json['userId'] as num).toInt(),
+      categoryId: (json['categoryId'] as num).toInt(),
+      amount: (json['amount'] as num?)?.toInt() ?? 0,
+      date: parse(json['date']) ?? DateTime.now(),
+      title: json['title']?.toString() ?? '',
+      note: json['note']?.toString(),
+      paymentMethod: json['paymentMethod']?.toString(),
+      walletId: (json['walletId'] as num?)?.toInt(),
+      tripId: (json['tripId'] as num?)?.toInt(),
+      paidByUserId: (json['paidByUserId'] as num?)?.toInt(),
+      createdAt: parse(json['createdAt']) ?? DateTime.now(),
+      updatedAt: parse(json['updatedAt']),
+    );
+  }
 }

@@ -1,4 +1,5 @@
 import '../entities/budget.dart';
+import '../entities/transaction.dart';
 import '../entities/trip.dart';
 
 abstract class TripRepo {
@@ -19,4 +20,17 @@ abstract class TripRepo {
   Future<void> attachTransaction(int tripId, int transactionId);
   Future<void> detachTransaction(int tripId, int transactionId);
   Future<void> leaveTrip(int tripId);
+
+  /// All expenses of the event across every member (membership-authorized),
+  /// from `GET /api/events/{id}/transactions`.
+  ///
+  /// Returns `null` when the data source cannot provide event-wide data
+  /// (mock / session-local mode). Callers must not substitute another user's
+  /// personal list without disclosing it.
+  Future<List<Transaction>?> getEventTransactions(int tripId);
+
+  /// Authoritative per-member summaries, including historical members
+  /// (`active == false`), from `GET /api/events/{id}/members/summary`.
+  /// Returns `null` when unsupported by the data source.
+  Future<List<EventMemberSummary>?> getMemberSummaries(int tripId);
 }

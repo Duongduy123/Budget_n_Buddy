@@ -409,6 +409,9 @@ class _WalletsPageState extends State<WalletsPage> {
     final walletCtrl = context.watch<WalletController>();
     final notifCtrl = context.watch<NotificationController>();
     final user = context.read<AuthController>().user;
+    // Header text sits directly on the canvas (no card), so it must follow the
+    // theme polarity; the light-mode tokens are unchanged.
+    final isDark = BbSurfaceTheme.isDark(context);
 
     // Never silently truncate: an API response above the limit is surfaced.
     final stackWallets = walletCtrl.wallets;
@@ -472,7 +475,9 @@ class _WalletsPageState extends State<WalletsPage> {
                                     'Tổng tài sản các ví',
                                     style: BbTypography.metadata(
                                       size: 12.5,
-                                      color: BbColors.mutedStrong,
+                                      color: isDark
+                                          ? BbColors.mutedTextOn(true)
+                                          : BbColors.mutedStrong,
                                       weight: FontWeight.w500,
                                     ),
                                   ),
@@ -483,7 +488,7 @@ class _WalletsPageState extends State<WalletsPage> {
                                       amount: walletCtrl.totalBalance,
                                       style: BbTypography.heroAmount(
                                         size: 34,
-                                        color: BbColors.brand,
+                                        color: BbColors.heroAmountOn(isDark),
                                       ),
                                     ),
                                   ),
@@ -529,7 +534,10 @@ class _WalletsPageState extends State<WalletsPage> {
                                 Expanded(
                                   child: Text(
                                     'Ví của bạn',
-                                    style: BbTypography.sectionTitle(size: 18),
+                                    style: BbTypography.sectionTitle(
+                                      size: 18,
+                                      color: BbColors.primaryTextOn(isDark),
+                                    ),
                                   ),
                                 ),
                                 Semantics(

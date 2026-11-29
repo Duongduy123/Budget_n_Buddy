@@ -202,3 +202,65 @@ class TripMember {
     };
   }
 }
+
+/// Authoritative per-member financial summary of an event
+/// (`GET /api/events/{id}/members/summary`, `EventMemberSummaryDto`).
+///
+/// Semantics (do not mix them up):
+/// * [totalPaid]: amount the member paid for event expenses.
+/// * [fairShare]: expense responsibility allocated to the member.
+/// * [netBalance]: `totalPaid - fairShare`. It is NOT the current debt.
+/// * [outstandingPayable] / [outstandingReceivable]: the current unpaid
+///   obligation / receivable. Only these describe what is still owed.
+/// * [active]: `false` for historical members who have left the event.
+class EventMemberSummary {
+  final int userId;
+  final String name;
+  final String? email;
+  final String? role;
+  final int totalPaid;
+  final int fairShare;
+  final int netBalance;
+  final int transactionCount;
+  final int outstandingPayable;
+  final int outstandingReceivable;
+  final int unallocatedAmount;
+  final bool active;
+
+  const EventMemberSummary({
+    required this.userId,
+    required this.name,
+    this.email,
+    this.role,
+    this.totalPaid = 0,
+    this.fairShare = 0,
+    this.netBalance = 0,
+    this.transactionCount = 0,
+    this.outstandingPayable = 0,
+    this.outstandingReceivable = 0,
+    this.unallocatedAmount = 0,
+    this.active = true,
+  });
+
+  factory EventMemberSummary.fromJson(Map<String, dynamic> json) {
+    int n(dynamic v) => (v as num?)?.toInt() ?? 0;
+    final userIdVal = json['userId'];
+    if (userIdVal is! num) {
+      throw const FormatException('EventMemberSummary userId is required');
+    }
+    return EventMemberSummary(
+      userId: userIdVal.toInt(),
+      name: json['name'] as String? ?? '',
+      email: json['email'] as String?,
+      role: json['role'] as String?,
+      totalPaid: n(json['totalPaid']),
+      fairShare: n(json['fairShare']),
+      netBalance: n(json['netBalance']),
+      transactionCount: n(json['transactionCount']),
+      outstandingPayable: n(json['outstandingPayable']),
+      outstandingReceivable: n(json['outstandingReceivable']),
+      unallocatedAmount: n(json['unallocatedAmount']),
+      active: json['active'] as bool? ?? true,
+    );
+  }
+}
