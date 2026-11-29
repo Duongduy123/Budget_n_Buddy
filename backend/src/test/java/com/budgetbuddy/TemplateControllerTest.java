@@ -1,9 +1,9 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.controller.TemplateController;
-import com.budgetbuddy.dto.TemplateDto;
-import com.budgetbuddy.service.AuthService;
-import com.budgetbuddy.service.TemplateService;
+import com.budgetbuddy.template.TemplateController;
+import com.budgetbuddy.template.dto.TemplateDto;
+import com.budgetbuddy.auth.AuthService;
+import com.budgetbuddy.template.TemplateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

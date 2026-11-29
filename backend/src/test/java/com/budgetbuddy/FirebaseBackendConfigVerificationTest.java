@@ -3,12 +3,12 @@ package com.budgetbuddy;
 import com.budgetbuddy.config.DotenvEnvironmentPostProcessor;
 import com.budgetbuddy.config.DotenvLoader;
 import com.budgetbuddy.config.FirebaseConfig;
-import com.budgetbuddy.entity.NotificationEntity;
-import com.budgetbuddy.entity.PushSubscriptionEntity;
-import com.budgetbuddy.service.push.DefaultPushSender;
-import com.budgetbuddy.service.push.FcmPushSender;
-import com.budgetbuddy.service.push.SimulatedPushSender;
-import com.budgetbuddy.service.push.WebPushProperties;
+import com.budgetbuddy.notification.NotificationEntity;
+import com.budgetbuddy.push.PushSubscriptionEntity;
+import com.budgetbuddy.push.DefaultPushSender;
+import com.budgetbuddy.push.FcmPushSender;
+import com.budgetbuddy.push.SimulatedPushSender;
+import com.budgetbuddy.push.WebPushProperties;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import org.junit.jupiter.api.AfterEach;
@@ -57,6 +57,7 @@ public class FirebaseBackendConfigVerificationTest {
 
     @Test
     @DisplayName("Check 1: Dotenv loads backend/.env into Spring Environment as SystemEnvironmentPropertySource")
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "BB_LIVE_FIREBASE_VERIFICATION", matches = "true")
     void testCheck1_DotenvLoaded() {
         assertTrue(environment.getPropertySources().contains(DotenvEnvironmentPostProcessor.PROPERTY_SOURCE_NAME),
                 "dotenvProperties property source must be present");
@@ -67,6 +68,7 @@ public class FirebaseBackendConfigVerificationTest {
 
     @Test
     @DisplayName("Check 2: All BUDGETBUDDY_PUSH_* variables bind cleanly to WebPushProperties")
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "BB_LIVE_FIREBASE_VERIFICATION", matches = "true")
     void testCheck2_PushVariablesMapped() {
         assertNotNull(properties, "WebPushProperties must not be null");
         assertEquals("real", properties.getTransportMode(),
@@ -82,6 +84,7 @@ public class FirebaseBackendConfigVerificationTest {
 
     @Test
     @DisplayName("Check 3: Firebase Admin credentials file exists and is readable without exposing contents")
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "BB_LIVE_FIREBASE_VERIFICATION", matches = "true")
     void testCheck3_CredentialsFileReadable() throws IOException {
         String path = properties.getFcmCredentialsPath();
         assertNotNull(path, "FCM credentials path must be set");
@@ -98,6 +101,7 @@ public class FirebaseBackendConfigVerificationTest {
 
     @Test
     @DisplayName("Check 4: Firebase Admin SDK initializes against target project budget-buddy-d8bef")
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "BB_LIVE_FIREBASE_VERIFICATION", matches = "true")
     void testCheck4_FirebaseAppInitializesWithCorrectProjectId() {
         FirebaseConfig config = new FirebaseConfig(properties);
         FirebaseApp app = config.firebaseApp();
@@ -109,6 +113,7 @@ public class FirebaseBackendConfigVerificationTest {
 
     @Test
     @DisplayName("Check 5: transport-mode=real selects FcmPushSender over SimulatedPushSender")
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "BB_LIVE_FIREBASE_VERIFICATION", matches = "true")
     void testCheck5_RealTransportSelectsFcmSender() {
         assertFalse(properties.isSimulationMode(), "isSimulationMode() must be false for transport-mode=real");
 

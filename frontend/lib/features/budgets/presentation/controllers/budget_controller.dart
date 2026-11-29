@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../../domain/entities/budget.dart';
 import '../../../../domain/repos/budget_repo.dart';
 import '../../../../domain/usecases/budget_usecases.dart';
@@ -24,30 +25,57 @@ class BudgetController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isSubmitting => _isSubmitting;
   DateTime get selectedMonth => _selectedMonth;
-  Budget? get currentBudget => _budgets.firstWhere(
-        (b) => b.year == _selectedMonth.year && b.month == _selectedMonth.month,
-        orElse: () => Budget(
-          userId: 0,
-          year: _selectedMonth.year,
-          month: _selectedMonth.month,
-          totalLimit: 0,
-          createdAt: DateTime.now(),
-        ),
-      );
+  Budget? get currentBudget {
+    for (final budget in _budgets) {
+      if (budget.year == _selectedMonth.year &&
+          budget.month == _selectedMonth.month) {
+        return budget;
+      }
+    }
+    return null;
+  }
 
   bool get hasCurrentBudget => _budgets.any(
-        (b) => b.year == _selectedMonth.year && b.month == _selectedMonth.month && b.id != null && b.id! > 0,
-      );
+    (b) =>
+        b.year == _selectedMonth.year &&
+        b.month == _selectedMonth.month &&
+        b.id != null &&
+        b.id! > 0,
+  );
+
+  int _generation = 0;
+  int? _currentUserId;
+  void clear() {
+    ++_generation;
+    _currentUserId = null;
+    _isSubmitting = false;
+    _budgets = [];
+    _currentProgress = null;
+    _state = BudgetLoadState.initial;
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   Future<void> load(int userId) async {
+    if (_currentUserId != userId) clear();
+    _currentUserId = userId;
+    final generation = ++_generation;
     _state = BudgetLoadState.loading;
     notifyListeners();
     try {
-      _budgets = await _budgetRepo.getBudgets(userId);
-      _currentProgress = await _getBudgetProgress(
-          userId, _selectedMonth.year, _selectedMonth.month);
+      final budgets = await _budgetRepo.getBudgets(userId);
+      if (generation != _generation) return;
+      _budgets = budgets;
+      final progress = await _getBudgetProgress(
+        userId,
+        _selectedMonth.year,
+        _selectedMonth.month,
+      );
+      if (generation != _generation) return;
+      _currentProgress = progress;
       _state = BudgetLoadState.loaded;
     } catch (e) {
+      if (generation != _generation) return;
       _errorMessage = 'Không thể tải ngân sách. Vui lòng thử lại.';
       _state = BudgetLoadState.error;
     }
@@ -55,9 +83,14 @@ class BudgetController extends ChangeNotifier {
   }
 
   Future<void> refreshProgress(int userId) async {
+    final generation = _generation;
     try {
       _currentProgress = await _getBudgetProgress(
-          userId, _selectedMonth.year, _selectedMonth.month);
+        userId,
+        _selectedMonth.year,
+        _selectedMonth.month,
+      );
+      if (generation != _generation) return;
       notifyListeners();
     } catch (_) {}
   }
@@ -68,6 +101,7 @@ class BudgetController extends ChangeNotifier {
     required List<CategoryBudgetLimit> categoryLimits,
     int? existingId,
   }) async {
+    final generation = _generation;
     if (_isSubmitting) return false;
     if (totalLimit <= 0) {
       _errorMessage = 'Ngân sách phải lớn hơn 0';
@@ -90,21 +124,30 @@ class BudgetController extends ChangeNotifier {
       Budget saved;
       if (existingId != null && existingId > 0) {
         saved = await _budgetRepo.updateBudget(budget);
+        if (generation != _generation) return false;
         final idx = _budgets.indexWhere((b) => b.id == saved.id);
         if (idx != -1) _budgets[idx] = saved;
       } else {
         saved = await _budgetRepo.addBudget(budget);
-        _budgets.removeWhere((b) => b.year == saved.year && b.month == saved.month);
+        if (generation != _generation) return false;
+        _budgets.removeWhere(
+          (b) => b.year == saved.year && b.month == saved.month,
+        );
         _budgets.add(saved);
       }
 
       _currentProgress = await _getBudgetProgress(
-          userId, _selectedMonth.year, _selectedMonth.month);
+        userId,
+        _selectedMonth.year,
+        _selectedMonth.month,
+      );
+      if (generation != _generation) return false;
 
       _isSubmitting = false;
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = 'Không thể lưu ngân sách. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();

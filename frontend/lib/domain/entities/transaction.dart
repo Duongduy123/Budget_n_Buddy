@@ -1,4 +1,6 @@
 class Transaction {
+  final List<int>? participantUserIds;
+  final Map<int, int>? splitAmounts;
   final int? id;
   final int userId;
   final int categoryId;
@@ -7,10 +9,15 @@ class Transaction {
   final String title;
   final String? note;
   final String? paymentMethod;
+  final int? walletId;
+  final int? tripId;
+  final int? paidByUserId;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
   const Transaction({
+    this.participantUserIds,
+    this.splitAmounts,
     this.id,
     required this.userId,
     required this.categoryId,
@@ -19,6 +26,9 @@ class Transaction {
     required this.title,
     this.note,
     this.paymentMethod,
+    this.walletId,
+    this.tripId,
+    this.paidByUserId,
     required this.createdAt,
     this.updatedAt,
   });
@@ -32,6 +42,9 @@ class Transaction {
     String? title,
     String? note,
     String? paymentMethod,
+    int? walletId,
+    int? tripId,
+    int? paidByUserId,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -44,6 +57,9 @@ class Transaction {
       title: title ?? this.title,
       note: note ?? this.note,
       paymentMethod: paymentMethod ?? this.paymentMethod,
+      walletId: walletId ?? this.walletId,
+      tripId: tripId ?? this.tripId,
+      paidByUserId: paidByUserId ?? this.paidByUserId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../../domain/entities/trip.dart';
 import '../../../../domain/repos/trip_repo.dart';
 
@@ -75,6 +76,7 @@ class TripController extends ChangeNotifier {
   /// Clears trips and resets user state upon logout.
   void clear() {
     ++_activeRequestId;
+    _isSubmitting = false;
     _trips = [];
     _currentUserId = null;
     _isLoaded = false;
@@ -92,6 +94,7 @@ class TripController extends ChangeNotifier {
     int? budgetLimit,
     String? description,
   }) async {
+    final generation = _activeRequestId;
     if (_isSubmitting) return false;
     _isSubmitting = true;
     notifyListeners();
@@ -124,16 +127,26 @@ class TripController extends ChangeNotifier {
         endDate: endDate,
         budgetLimit: budgetLimit,
         description: description,
-        members: [TripMember(userId: ownerId, name: ownerName.isNotEmpty ? ownerName : 'Bạn', isOwner: true)],
+        members: [
+          TripMember(
+            userId: ownerId,
+            name: ownerName.isNotEmpty ? ownerName : 'Bạn',
+            isOwner: true,
+          ),
+        ],
         createdAt: DateTime.now(),
       );
       final added = await _repo.addTrip(trip);
+      if (generation != _activeRequestId) return false;
       _trips.insert(0, added);
       _isSubmitting = false;
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = e is ArgumentError ? e.message?.toString() : 'Không thể tạo chuyến đi.';
+      if (generation != _activeRequestId) return false;
+      _errorMessage = e is ArgumentError
+          ? e.message?.toString()
+          : 'Không thể tạo chuyến đi.';
       _isSubmitting = false;
       notifyListeners();
       return false;
@@ -141,6 +154,7 @@ class TripController extends ChangeNotifier {
   }
 
   Future<bool> updateTrip(Trip trip) async {
+    final generation = _activeRequestId;
     if (_isSubmitting) return false;
     _isSubmitting = true;
     notifyListeners();
@@ -166,6 +180,7 @@ class TripController extends ChangeNotifier {
 
     try {
       final updated = await _repo.updateTrip(trip);
+      if (generation != _activeRequestId) return false;
       final idx = _trips.indexWhere((t) => t.id == trip.id);
       if (idx != -1) {
         _trips[idx] = updated;
@@ -174,9 +189,11 @@ class TripController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _activeRequestId) return false;
       if (trip.id != null) {
         try {
           final refreshed = await _repo.getTripById(trip.id!);
+          if (generation != _activeRequestId) return false;
           if (refreshed != null) {
             final idx = _trips.indexWhere((t) => t.id == trip.id);
             if (idx != -1) {
@@ -195,21 +212,42 @@ class TripController extends ChangeNotifier {
   }
 
   Future<bool> deleteTrip(int tripId) async {
+    final generation = _activeRequestId;
     try {
       await _repo.deleteTrip(tripId);
+      if (generation != _activeRequestId) return false;
       _trips.removeWhere((t) => t.id == tripId);
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _activeRequestId) return false;
       _errorMessage = 'Không thể xóa chuyến đi.';
       notifyListeners();
       return false;
     }
   }
 
+  Future<bool> addMemberByEmail(int tripId, String email) async {
+    final generation = _activeRequestId;
+    try {
+      await _repo.addMemberByEmail(tripId, email);
+      if (generation != _activeRequestId) return false;
+      await refresh();
+      return true;
+    } catch (e) {
+      if (generation != _activeRequestId) return false;
+      _errorMessage =
+          'Không thể thêm thành viên. Kiểm tra email và quyền chủ nhóm.';
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> addMember(int tripId, TripMember member) async {
+    final generation = _activeRequestId;
     try {
       await _repo.addMember(tripId, member);
+      if (generation != _activeRequestId) return false;
       final idx = _trips.indexWhere((t) => t.id == tripId);
       if (idx != -1) {
         final current = _trips[idx];
@@ -220,6 +258,7 @@ class TripController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _activeRequestId) return false;
       _errorMessage = 'Không thể thêm thành viên.';
       notifyListeners();
       return false;
@@ -227,18 +266,23 @@ class TripController extends ChangeNotifier {
   }
 
   Future<bool> removeMember(int tripId, int memberUserId) async {
+    final generation = _activeRequestId;
     try {
       await _repo.removeMember(tripId, memberUserId);
+      if (generation != _activeRequestId) return false;
       final idx = _trips.indexWhere((t) => t.id == tripId);
       if (idx != -1) {
         final current = _trips[idx];
         _trips[idx] = current.copyWith(
-          members: current.members.where((m) => m.userId != memberUserId).toList(),
+          members: current.members
+              .where((m) => m.userId != memberUserId)
+              .toList(),
         );
       }
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _activeRequestId) return false;
       _errorMessage = 'Không thể xóa thành viên.';
       notifyListeners();
       return false;
@@ -246,8 +290,10 @@ class TripController extends ChangeNotifier {
   }
 
   Future<bool> updateBudgetLimit(int tripId, int? totalLimit) async {
+    final generation = _activeRequestId;
     try {
       await _repo.updateBudgetLimit(tripId, totalLimit);
+      if (generation != _activeRequestId) return false;
       final idx = _trips.indexWhere((t) => t.id == tripId);
       if (idx != -1) {
         _trips[idx] = _trips[idx].copyWith(budgetLimit: totalLimit);
@@ -255,6 +301,7 @@ class TripController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _activeRequestId) return false;
       _errorMessage = 'Không thể cập nhật hạn mức chuyến đi.';
       notifyListeners();
       return false;
@@ -262,10 +309,13 @@ class TripController extends ChangeNotifier {
   }
 
   Future<bool> attachTransaction(int tripId, int transactionId) async {
+    final generation = _activeRequestId;
     try {
       await _repo.attachTransaction(tripId, transactionId);
+      if (generation != _activeRequestId) return false;
       return true;
     } catch (e) {
+      if (generation != _activeRequestId) return false;
       _errorMessage = 'Không thể gắn giao dịch vào chuyến đi.';
       notifyListeners();
       return false;
@@ -273,10 +323,13 @@ class TripController extends ChangeNotifier {
   }
 
   Future<bool> detachTransaction(int tripId, int transactionId) async {
+    final generation = _activeRequestId;
     try {
       await _repo.detachTransaction(tripId, transactionId);
+      if (generation != _activeRequestId) return false;
       return true;
     } catch (e) {
+      if (generation != _activeRequestId) return false;
       _errorMessage = 'Không thể tách giao dịch khỏi chuyến đi.';
       notifyListeners();
       return false;

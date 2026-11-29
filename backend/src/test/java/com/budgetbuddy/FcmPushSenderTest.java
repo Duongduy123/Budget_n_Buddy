@@ -1,10 +1,10 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.entity.NotificationEntity;
-import com.budgetbuddy.entity.PushSubscriptionEntity;
-import com.budgetbuddy.service.push.FcmClient;
-import com.budgetbuddy.service.push.FcmPushSender;
-import com.budgetbuddy.service.push.PushDeliveryResult;
+import com.budgetbuddy.notification.NotificationEntity;
+import com.budgetbuddy.push.PushSubscriptionEntity;
+import com.budgetbuddy.push.FcmClient;
+import com.budgetbuddy.push.FcmPushSender;
+import com.budgetbuddy.push.PushDeliveryResult;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.MessagingErrorCode;

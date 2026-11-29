@@ -1,10 +1,19 @@
 package com.budgetbuddy.config;
 
-import com.budgetbuddy.entity.*;
-import com.budgetbuddy.repository.BudgetRepository;
-import com.budgetbuddy.repository.CategoryRepository;
-import com.budgetbuddy.repository.TransactionRepository;
-import com.budgetbuddy.repository.UserRepository;
+import com.budgetbuddy.budget.BudgetCategoryLimitEntity;
+import com.budgetbuddy.budget.BudgetEntity;
+import com.budgetbuddy.category.CategoryEntity;
+import com.budgetbuddy.template.TemplateEntity;
+import com.budgetbuddy.transaction.TransactionEntity;
+import com.budgetbuddy.auth.UserEntity;
+import com.budgetbuddy.budget.BudgetRepository;
+import com.budgetbuddy.category.CategoryRepository;
+import com.budgetbuddy.transaction.TransactionRepository;
+import com.budgetbuddy.auth.UserRepository;
+import com.budgetbuddy.template.TemplateRepository;
+import com.budgetbuddy.wallet.WalletEntity;
+import com.budgetbuddy.wallet.WalletRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
@@ -18,27 +27,40 @@ import java.util.List;
 
 @Component
 @Order(1)
-@Profile("!prod") // Development-only initialization guard
+@Profile("demo") // Development-only initialization guard
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
     private final BudgetRepository budgetRepository;
-    private final com.budgetbuddy.repository.TemplateRepository templateRepository;
+    private final TemplateRepository templateRepository;
+    private final WalletRepository walletRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(UserRepository userRepository,
                            CategoryRepository categoryRepository,
                            TransactionRepository transactionRepository,
                            BudgetRepository budgetRepository,
-                           com.budgetbuddy.repository.TemplateRepository templateRepository,
+                           TemplateRepository templateRepository,
+                           PasswordEncoder passwordEncoder) {
+        this(userRepository, categoryRepository, transactionRepository, budgetRepository, templateRepository, null, passwordEncoder);
+    }
+
+    @Autowired
+    public DataInitializer(UserRepository userRepository,
+                           CategoryRepository categoryRepository,
+                           TransactionRepository transactionRepository,
+                           BudgetRepository budgetRepository,
+                           TemplateRepository templateRepository,
+                           @Autowired(required = false) WalletRepository walletRepository,
                            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
         this.budgetRepository = budgetRepository;
         this.templateRepository = templateRepository;
+        this.walletRepository = walletRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -49,6 +71,9 @@ public class DataInitializer implements CommandLineRunner {
         }
         if (userRepository.count() == 0) {
             seedUsers();
+        }
+        if (walletRepository != null && walletRepository.count() == 0) {
+            seedWallets();
         }
         if (transactionRepository.count() == 0) {
             seedTransactions();
@@ -61,6 +86,16 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 
+    private void seedWallets() {
+        UserEntity demo = userRepository.findByEmail("demo@budgetbuddy.vn").orElse(null);
+        if (demo == null) return;
+        walletRepository.saveAll(List.of(
+                new WalletEntity(demo.getId(), "Ví tiền mặt", "CASH", "MANUAL", 1500000L, "VND", false, null, true),
+                new WalletEntity(demo.getId(), "Ví MoMo", "E_WALLET", "MOMO", 2300000L, "VND", true, "0901238842", false),
+                new WalletEntity(demo.getId(), "Techcombank", "BANK", "TECHCOMBANK", 8500000L, "VND", true, "190345678912", false)
+        ));
+    }
+
     private void seedTemplates() {
         Integer foodCatId = categoryRepository.findByUserIdIsNullAndName("Ăn uống").map(CategoryEntity::getId).orElse(1);
         Integer transportCatId = categoryRepository.findByUserIdIsNullAndName("Di chuyển").map(CategoryEntity::getId).orElse(2);
@@ -68,13 +103,13 @@ public class DataInitializer implements CommandLineRunner {
         Integer utilCatId = categoryRepository.findByUserIdIsNullAndName("Tiện ích").map(CategoryEntity::getId).orElse(6);
         Integer entCatId = categoryRepository.findByUserIdIsNullAndName("Giải trí").map(CategoryEntity::getId).orElse(5);
 
-        List<com.budgetbuddy.entity.TemplateEntity> defaults = List.of(
-                new com.budgetbuddy.entity.TemplateEntity(null, "Ăn trưa", foodCatId, 45000L, "Bữa trưa hàng ngày", "🍜", false),
-                new com.budgetbuddy.entity.TemplateEntity(null, "Cà phê", foodCatId, 35000L, "Cà phê sáng / gặp gỡ bạn bè", "☕", false),
-                new com.budgetbuddy.entity.TemplateEntity(null, "Đi chợ / Siêu thị", shoppingCatId, 200000L, "Mua thực phẩm / gia vị", "🛒", false),
-                new com.budgetbuddy.entity.TemplateEntity(null, "Đổ xăng", transportCatId, 50000L, "Đổ xăng xe máy", "⛽", false),
-                new com.budgetbuddy.entity.TemplateEntity(null, "Tiền điện nước", utilCatId, 500000L, "Hóa đơn sinh hoạt hàng tháng", "💡", false),
-                new com.budgetbuddy.entity.TemplateEntity(null, "Xem phim", entCatId, 120000L, "Vé xem phim cuối tuần", "🎬", false)
+        List<com.budgetbuddy.template.TemplateEntity> defaults = List.of(
+                new com.budgetbuddy.template.TemplateEntity(null, "Ăn trưa", foodCatId, 45000L, "Bữa trưa hàng ngày", "🍜", false),
+                new com.budgetbuddy.template.TemplateEntity(null, "Cà phê", foodCatId, 35000L, "Cà phê sáng / gặp gỡ bạn bè", "☕", false),
+                new com.budgetbuddy.template.TemplateEntity(null, "Đi chợ / Siêu thị", shoppingCatId, 200000L, "Mua thực phẩm / gia vị", "🛒", false),
+                new com.budgetbuddy.template.TemplateEntity(null, "Đổ xăng", transportCatId, 50000L, "Đổ xăng xe máy", "⛽", false),
+                new com.budgetbuddy.template.TemplateEntity(null, "Tiền điện nước", utilCatId, 500000L, "Hóa đơn sinh hoạt hàng tháng", "💡", false),
+                new com.budgetbuddy.template.TemplateEntity(null, "Xem phim", entCatId, 120000L, "Vé xem phim cuối tuần", "🎬", false)
         );
         templateRepository.saveAll(defaults);
     }

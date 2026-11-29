@@ -1,6 +1,8 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_routes.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -11,6 +13,7 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
+import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/dashboard_controller.dart';
 import '../../../transactions/presentation/widgets/add_transaction_sheet.dart';
 import '../../../transactions/presentation/widgets/ai_expense_sheet.dart';
@@ -435,7 +438,39 @@ class _DashboardPageState extends State<DashboardPage> {
   // ─── Quick Actions ─────────────────────────────────────────────────────────
 
   Widget _buildQuickActions(BuildContext context) {
-    return Row(
+    WalletController? walletCtrl;
+    try {
+      walletCtrl = context.watch<WalletController?>();
+    } catch (_) {}
+    final hasWallets = walletCtrl != null && walletCtrl.wallets.isNotEmpty;
+
+    return Column(
+      children: [
+        if (hasWallets)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: InkWell(
+              onTap: () => Navigator.of(context).pushNamed(AppRoutes.wallets),
+              borderRadius: BorderRadius.circular(14),
+              child: AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    const Icon(Icons.account_balance_wallet_rounded, color: AppColors.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Tổng số dư ${walletCtrl.wallets.length} ví: ${Formatters.formatVND(walletCtrl.totalBalance)}',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: AppColors.textHint),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Row(
       children: [
         Expanded(
           child: _QuickActionButton(
@@ -457,12 +492,14 @@ class _DashboardPageState extends State<DashboardPage> {
         const SizedBox(width: 10),
         Expanded(
           child: _QuickActionButton(
-            icon: Icons.savings_outlined,
-            label: 'Ngân sách',
+            icon: Icons.celebration_outlined,
+            label: 'Event Budget',
             color: const Color(0xFF0284C7),
-            onTap: widget.onNavigateToBudgets ?? () {},
+            onTap: () => Navigator.of(context).pushNamed(AppRoutes.trips),
           ),
         ),
+      ],
+    ),
       ],
     );
   }
@@ -496,53 +533,60 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
           const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(weeklyData.length, (index) {
-              final week = weeklyData[index];
-              final ratio = (week.total / maxTotal).clamp(0.05, 1.0);
-              const maxHeight = 100.0;
-              final barHeight = maxHeight * ratio;
-
-              return Column(
-                children: [
-                  Text(
-                    Formatters.formatVND(week.total).replaceAll(' ₫', ''),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
+          SizedBox(
+            height: 160,
+            child: BarChart(
+              BarChartData(
+                alignment: BarChartAlignment.spaceAround,
+                maxY: (maxTotal * 1.2).toDouble(),
+                barTouchData: BarTouchData(
+                  touchTooltipData: BarTouchTooltipData(
+                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                      return BarTooltipItem(
+                        Formatters.formatVND(rod.toY.round()),
+                        const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 6),
-                  Container(
-                    width: 28,
-                    height: barHeight,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primary.withValues(alpha: 0.7),
-                          AppColors.primary,
-                        ],
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
+                ),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (val, meta) => Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Tuần ${val.toInt() + 1}',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tuần ${index + 1}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
-              );
-            }),
+                ),
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  getDrawingHorizontalLine: (_) => FlLine(color: AppColors.divider, strokeWidth: 1),
+                ),
+                borderData: FlBorderData(show: false),
+                barGroups: List.generate(weeklyData.length, (index) {
+                  return BarChartGroupData(
+                    x: index,
+                    barRods: [
+                      BarChartRodData(
+                        toY: weeklyData[index].total.toDouble(),
+                        width: 24,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
           ),
         ],
       ),
@@ -586,6 +630,34 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
           const SizedBox(height: 14),
+          if (totalSpent > 0) ...[
+            SizedBox(
+              height: 150,
+              child: PieChart(
+                PieChartData(
+                  centerSpaceRadius: 34,
+                  sectionsSpace: 2,
+                  sections: sortedEntries.take(5).map((entry) {
+                    final cat = context.watch<CategoryController>().resolve(entry.key);
+                    final catColor = cat?.color ?? Colors.grey;
+                    final pct = ((entry.value / totalSpent) * 100).round();
+                    return PieChartSectionData(
+                      value: entry.value.toDouble(),
+                      color: catColor,
+                      radius: 42,
+                      title: pct >= 8 ? '$pct%' : '',
+                      titleStyle: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           ...sortedEntries.take(5).map((entry) {
             final cat = context.watch<CategoryController>().resolve(entry.key);
             final catName = cat?.name ?? 'Danh mục không khả dụng';

@@ -70,6 +70,13 @@
             <groupId>com.google.firebase</groupId>
             <artifactId>firebase-admin</artifactId>
             <version>9.4.0</version>
+            <exclusions>
+                <!-- MockServer bundles an incompatible SLF4J implementation in the executable JAR. -->
+                <exclusion>
+                    <groupId>org.mock-server</groupId>
+                    <artifactId>mockserver-junit-rule-no-dependencies</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- SpringDoc OpenAPI 3 with Swagger UI -->
         <dependency>

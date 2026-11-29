@@ -1,6 +1,9 @@
+import '../../../../core/utils/vnd_amount.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/category_chip.dart';
@@ -13,7 +16,10 @@ class AddCustomTemplateSheet extends StatefulWidget {
 
   const AddCustomTemplateSheet({super.key, this.templateToEdit});
 
-  static Future<bool?> show(BuildContext context, {ActivityTemplate? templateToEdit}) {
+  static Future<bool?> show(
+    BuildContext context, {
+    ActivityTemplate? templateToEdit,
+  }) {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -35,7 +41,22 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
   late String _selectedEmoji;
 
   static const List<String> _emojiOptions = [
-    '📝', '☕', '🚗', '🍜', '🛒', '🎬', '💪', '🎵', '🏠', '💡', '💊', '📚', '🎁', '✈️', '⚡', '🎮',
+    '📝',
+    '☕',
+    '🚗',
+    '🍜',
+    '🛒',
+    '🎬',
+    '💪',
+    '🎵',
+    '🏠',
+    '💡',
+    '💊',
+    '📚',
+    '🎁',
+    '✈️',
+    '⚡',
+    '🎮',
   ];
 
   @override
@@ -67,7 +88,7 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
     int? suggestedAmount;
     final rawAmount = _amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (rawAmount.isNotEmpty) {
-      final parsed = int.tryParse(rawAmount);
+      final parsed = tryParseVnd(rawAmount);
       if (parsed == null || parsed <= 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -99,7 +120,9 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
         name: _nameCtrl.text.trim(),
         categoryId: _selectedCategory!,
         suggestedAmount: suggestedAmount,
-        description: _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
+        description: _descCtrl.text.trim().isEmpty
+            ? null
+            : _descCtrl.text.trim(),
         emoji: _selectedEmoji,
       );
       success = await tmplCtrl.updateCustomTemplate(updated);
@@ -108,7 +131,9 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
         name: _nameCtrl.text.trim(),
         categoryId: _selectedCategory!,
         suggestedAmount: suggestedAmount,
-        description: _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
+        description: _descCtrl.text.trim().isEmpty
+            ? null
+            : _descCtrl.text.trim(),
         emoji: _selectedEmoji,
       );
     }
@@ -117,9 +142,11 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isEditing
-                ? 'Đã cập nhật mẫu "${_nameCtrl.text.trim()}"'
-                : 'Đã tạo mẫu chi tiêu "${_nameCtrl.text.trim()}"'),
+            content: Text(
+              isEditing
+                  ? 'Đã cập nhật mẫu "${_nameCtrl.text.trim()}"'
+                  : 'Đã tạo mẫu chi tiêu "${_nameCtrl.text.trim()}"',
+            ),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -175,7 +202,9 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    isEditing ? 'Chỉnh sửa mẫu chi tiêu' : 'Tạo mẫu chi tiêu mới',
+                    isEditing
+                        ? 'Chỉnh sửa mẫu chi tiêu'
+                        : 'Tạo mẫu chi tiêu mới',
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -183,7 +212,10 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppColors.textSecondary,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -193,7 +225,11 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
               // Emoji Picker
               const Text(
                 'Biểu tượng đại diện',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -213,10 +249,14 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
                         height: 44,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primaryLight : AppColors.background,
+                          color: isSelected
+                              ? AppColors.primaryLight
+                              : AppColors.background,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSelected ? AppColors.primary : AppColors.divider,
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.divider,
                             width: isSelected ? 2 : 1,
                           ),
                         ),
@@ -250,7 +290,11 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
               // Category Picker
               const Text(
                 'Danh mục mặc định',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               Builder(
@@ -277,12 +321,18 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
                         children: [
                           const Text(
                             'Không tải được danh mục',
-                            style: TextStyle(fontSize: 12, color: AppColors.error),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.error,
+                            ),
                           ),
                           const Spacer(),
                           TextButton(
                             onPressed: catCtrl.refreshCategories,
-                            child: const Text('Thử lại', style: TextStyle(fontSize: 12)),
+                            child: const Text(
+                              'Thử lại',
+                              style: TextStyle(fontSize: 12),
+                            ),
                           ),
                         ],
                       ),
@@ -297,7 +347,10 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Chưa có danh mục khả dụng',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     );
@@ -314,7 +367,8 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
                         return CategoryChip(
                           category: cat,
                           isSelected: _selectedCategory == cat.id,
-                          onTap: () => setState(() => _selectedCategory = cat.id),
+                          onTap: () =>
+                              setState(() => _selectedCategory = cat.id),
                         );
                       },
                     ),

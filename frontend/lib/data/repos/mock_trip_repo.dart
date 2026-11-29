@@ -15,6 +15,9 @@ class MockTripRepo implements TripRepo {
   }
 
   @override
+  Future<TripMember> addMemberByEmail(int tripId, String email) async => throw UnsupportedError('Requires registered account API');
+
+  @override
   Future<List<Trip>> getTrips(int userId) async {
     return _trips
         .where((t) => t.ownerId == userId || t.members.any((m) => m.userId == userId))

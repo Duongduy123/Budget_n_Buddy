@@ -1,3 +1,4 @@
+import '../../core/utils/vnd_amount.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/budget.dart';
@@ -17,7 +18,9 @@ class ApiBudgetRepo implements BudgetRepo {
       queryParams: {'userId': userId.toString()},
     );
     if (data is List) {
-      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+      return data
+          .map((item) => _fromJson(item as Map<String, dynamic>))
+          .toList()
         ..sort((a, b) => b.monthDate.compareTo(a.monthDate));
     }
     return [];
@@ -52,7 +55,10 @@ class ApiBudgetRepo implements BudgetRepo {
   @override
   Future<Budget> updateBudget(Budget budget) async {
     final body = _toJson(budget);
-    final data = await _client.put('${ApiConstants.budgets}/${budget.id}', body: body);
+    final data = await _client.put(
+      '${ApiConstants.budgets}/${budget.id}',
+      body: body,
+    );
     if (data != null && data is Map<String, dynamic>) {
       return _fromJson(data);
     }
@@ -72,7 +78,10 @@ class ApiBudgetRepo implements BudgetRepo {
       return CategoryBudgetLimit(
         budgetId: budgetId,
         categoryId: (m['categoryId'] as num).toInt(),
-        limit: (m['limitAmount'] as num?)?.toInt() ?? (m['limit'] as num?)?.toInt() ?? 0,
+        limit:
+            (m['limitAmount'] == null ? null : readVnd(m['limitAmount'])) ??
+            (m['limit'] == null ? null : readVnd(m['limit'])) ??
+            0,
       );
     }).toList();
 
@@ -81,7 +90,9 @@ class ApiBudgetRepo implements BudgetRepo {
       userId: (json['userId'] as num).toInt(),
       year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
       month: (json['month'] as num?)?.toInt() ?? DateTime.now().month,
-      totalLimit: (json['totalLimit'] as num?)?.toInt() ?? 0,
+      totalLimit:
+          (json['totalLimit'] == null ? null : readVnd(json['totalLimit'])) ??
+          0,
       categoryLimits: categoryLimits,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'].toString())
@@ -99,10 +110,9 @@ class ApiBudgetRepo implements BudgetRepo {
       'month': b.month,
       'totalLimit': b.totalLimit,
       'categoryLimits': b.categoryLimits
-          .map((lim) => {
-                'categoryId': lim.categoryId,
-                'limitAmount': lim.limit,
-              })
+          .map(
+            (lim) => {'categoryId': lim.categoryId, 'limitAmount': lim.limit},
+          )
           .toList(),
       'createdAt': b.createdAt.toIso8601String(),
       'updatedAt': b.updatedAt?.toIso8601String(),

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../constants/app_colors.dart';
 
 class PickedImageData {
@@ -24,7 +26,9 @@ class ImagePickerHelper {
   static final ImagePicker _picker = ImagePicker();
 
   /// Prompts the user with a dialog to choose between Camera and Gallery
-  static Future<PickedImageData?> showImageSourceDialog(BuildContext context) async {
+  static Future<PickedImageData?> showImageSourceDialog(
+    BuildContext context,
+  ) async {
     final ImageSource? source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -62,7 +66,11 @@ class ImagePickerHelper {
                     color: AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary, size: 24),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: AppColors.primary,
+                    size: 24,
+                  ),
                 ),
                 title: const Text(
                   'Chụp ảnh bằng Camera',
@@ -70,9 +78,16 @@ class ImagePickerHelper {
                 ),
                 subtitle: const Text(
                   'Chụp trực tiếp biên lai, hóa đơn giấy',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textHint),
+                trailing: const Icon(
+                  Icons.arrow_forward_ios,
+                  size: 14,
+                  color: AppColors.textHint,
+                ),
                 onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
               ),
               const Divider(height: 1),
@@ -83,7 +98,11 @@ class ImagePickerHelper {
                     color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.photo_library_rounded, color: Color(0xFF3B82F6), size: 24),
+                  child: const Icon(
+                    Icons.photo_library_rounded,
+                    color: Color(0xFF3B82F6),
+                    size: 24,
+                  ),
                 ),
                 title: const Text(
                   'Chọn từ Thư viện ảnh',
@@ -91,9 +110,16 @@ class ImagePickerHelper {
                 ),
                 subtitle: const Text(
                   'Chọn ảnh chụp màn hình ngân hàng, e-bill',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textHint),
+                trailing: const Icon(
+                  Icons.arrow_forward_ios,
+                  size: 14,
+                  color: AppColors.textHint,
+                ),
                 onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
               ),
             ],
@@ -103,15 +129,30 @@ class ImagePickerHelper {
     );
 
     if (source == null) return null;
-    return pickImage(source: source);
+    final image = await pickImage(source: source);
+    if (image != null &&
+        image.mimeType != 'image/jpeg' &&
+        image.mimeType != 'image/png') {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Vui lòng chọn ảnh JPEG hoặc PNG. Định dạng này chưa được hỗ trợ.',
+            ),
+          ),
+        );
+      }
+      return null;
+    }
+    return image;
   }
 
-  /// Picks an image from the specified source, compresses it, and returns [PickedImageData]
+  /// Preserves the original by default; threshold compression belongs to the new frontend adapter.
   static Future<PickedImageData?> pickImage({
     required ImageSource source,
-    double maxWidth = 1280,
-    double maxHeight = 1280,
-    int imageQuality = 85,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
   }) async {
     try {
       final picked = await _picker.pickImage(
@@ -125,14 +166,7 @@ class ImagePickerHelper {
       final bytes = await picked.readAsBytes();
       final base64Str = base64Encode(bytes);
 
-      // Determine mime type from filename extension
-      final name = picked.name.toLowerCase();
-      String mime = 'image/jpeg';
-      if (name.endsWith('.png')) {
-        mime = 'image/png';
-      } else if (name.endsWith('.webp')) {
-        mime = 'image/webp';
-      }
+      final mime = detectMime(bytes);
 
       return PickedImageData(
         base64: base64Str,
@@ -144,5 +178,20 @@ class ImagePickerHelper {
       debugPrint('[ImagePickerHelper] Error picking image: $e');
       return null;
     }
+  }
+
+  static String detectMime(Uint8List bytes) {
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xff &&
+        bytes[1] == 0xd8 &&
+        bytes[2] == 0xff) {
+      return 'image/jpeg';
+    }
+    const png = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (bytes.length >= png.length &&
+        List.generate(png.length, (i) => bytes[i] == png[i]).every((v) => v)) {
+      return 'image/png';
+    }
+    return 'application/octet-stream';
   }
 }

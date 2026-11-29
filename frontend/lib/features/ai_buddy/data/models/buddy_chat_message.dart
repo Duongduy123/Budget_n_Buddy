@@ -1,3 +1,5 @@
+import '../../../../core/utils/vnd_amount.dart';
+
 class BuddyPlaceCardData {
   final String name;
   final String category;
@@ -16,20 +18,24 @@ class BuddyPlaceCardData {
   });
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'category': category,
-        'address': address,
-        'estimatedCost': estimatedCost,
-        'rating': rating,
-        'googleMapsUri': googleMapsUri,
-      };
+    'name': name,
+    'category': category,
+    'address': address,
+    'estimatedCost': estimatedCost,
+    'rating': rating,
+    'googleMapsUri': googleMapsUri,
+  };
 
   factory BuddyPlaceCardData.fromJson(Map<String, dynamic> json) =>
       BuddyPlaceCardData(
         name: json['name']?.toString() ?? '',
         category: json['category']?.toString() ?? '',
         address: json['address']?.toString() ?? '',
-        estimatedCost: (json['estimatedCost'] as num?)?.toInt() ?? 0,
+        estimatedCost:
+            (json['estimatedCost'] == null
+                ? null
+                : readVnd(json['estimatedCost'])) ??
+            0,
         rating: (json['rating'] as num?)?.toDouble() ?? 4.5,
         googleMapsUri: json['googleMapsUri']?.toString(),
       );
@@ -57,15 +63,15 @@ class BuddyItineraryItemData {
   });
 
   Map<String, dynamic> toJson() => {
-        'timeSlot': timeSlot,
-        'activityTitle': activityTitle,
-        'categoryName': categoryName,
-        'categoryId': categoryId,
-        'estimatedAmount': estimatedAmount,
-        'venueName': venueName,
-        'venueAddress': venueAddress,
-        'googleMapsUri': googleMapsUri,
-      };
+    'timeSlot': timeSlot,
+    'activityTitle': activityTitle,
+    'categoryName': categoryName,
+    'categoryId': categoryId,
+    'estimatedAmount': estimatedAmount,
+    'venueName': venueName,
+    'venueAddress': venueAddress,
+    'googleMapsUri': googleMapsUri,
+  };
 
   factory BuddyItineraryItemData.fromJson(Map<String, dynamic> json) =>
       BuddyItineraryItemData(
@@ -73,7 +79,11 @@ class BuddyItineraryItemData {
         activityTitle: json['activityTitle']?.toString() ?? '',
         categoryName: json['categoryName']?.toString() ?? '',
         categoryId: (json['categoryId'] as num?)?.toInt(),
-        estimatedAmount: (json['estimatedAmount'] as num?)?.toInt() ?? 0,
+        estimatedAmount:
+            (json['estimatedAmount'] == null
+                ? null
+                : readVnd(json['estimatedAmount'])) ??
+            0,
         venueName: json['venueName']?.toString(),
         venueAddress: json['venueAddress']?.toString(),
         googleMapsUri: json['googleMapsUri']?.toString(),
@@ -94,22 +104,33 @@ class BuddyItineraryData {
   });
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'totalBudget': totalBudget,
-        'totalAllocated': totalAllocated,
-        'items': items.map((i) => i.toJson()).toList(),
-      };
+    'title': title,
+    'totalBudget': totalBudget,
+    'totalAllocated': totalAllocated,
+    'items': items.map((i) => i.toJson()).toList(),
+  };
 
-  factory BuddyItineraryData.fromJson(Map<String, dynamic> json) =>
-      BuddyItineraryData(
-        title: json['title']?.toString() ?? 'Lịch trình ngày',
-        totalBudget: (json['totalBudget'] as num?)?.toInt() ?? 0,
-        totalAllocated: (json['totalAllocated'] as num?)?.toInt() ?? 0,
-        items: (json['items'] as List<dynamic>?)
-                ?.map((item) => BuddyItineraryItemData.fromJson(item as Map<String, dynamic>))
-                .toList() ??
-            [],
-      );
+  factory BuddyItineraryData.fromJson(
+    Map<String, dynamic> json,
+  ) => BuddyItineraryData(
+    title: json['title']?.toString() ?? 'Lịch trình ngày',
+    totalBudget:
+        (json['totalBudget'] == null ? null : readVnd(json['totalBudget'])) ??
+        0,
+    totalAllocated:
+        (json['totalAllocated'] == null
+            ? null
+            : readVnd(json['totalAllocated'])) ??
+        0,
+    items:
+        (json['items'] as List<dynamic>?)
+            ?.map(
+              (item) =>
+                  BuddyItineraryItemData.fromJson(item as Map<String, dynamic>),
+            )
+            .toList() ??
+        [],
+  );
 }
 
 class BuddyActionData {
@@ -126,11 +147,11 @@ class BuddyActionData {
   });
 
   Map<String, dynamic> toJson() => {
-        'actionType': actionType,
-        'description': description,
-        'payload': payload,
-        'isExecuted': isExecuted,
-      };
+    'actionType': actionType,
+    'description': description,
+    'payload': payload,
+    'isExecuted': isExecuted,
+  };
 
   factory BuddyActionData.fromJson(Map<String, dynamic> json) =>
       BuddyActionData(
@@ -169,42 +190,44 @@ class BuddyChatMessage {
   bool get isBuddy => sender == 'buddy';
 
   Map<String, dynamic> toJson() => {
-        'sender': sender,
-        'text': text,
-        'timestamp': timestamp.toIso8601String(),
-        'quickOptions': quickOptions,
-        'places': places.map((p) => p.toJson()).toList(),
-        'itinerary': itinerary?.toJson(),
-        'action': action?.toJson(),
-        'replyToText': replyToText,
-        'replyToSender': replyToSender,
-        'imageBase64': imageBase64,
-      };
+    'sender': sender,
+    'text': text,
+    'timestamp': timestamp.toIso8601String(),
+    'quickOptions': quickOptions,
+    'places': places.map((p) => p.toJson()).toList(),
+    'itinerary': itinerary?.toJson(),
+    'action': action?.toJson(),
+    'replyToText': replyToText,
+    'replyToSender': replyToSender,
+    'imageBase64': imageBase64,
+  };
 
-  factory BuddyChatMessage.fromJson(Map<String, dynamic> json) =>
-      BuddyChatMessage(
-        sender: json['sender']?.toString() ?? 'buddy',
-        text: json['text']?.toString() ?? '',
-        timestamp: json['timestamp'] != null
-            ? DateTime.tryParse(json['timestamp'].toString()) ?? DateTime.now()
-            : DateTime.now(),
-        quickOptions: (json['quickOptions'] as List<dynamic>?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            [],
-        places: (json['places'] as List<dynamic>?)
-                ?.map((p) => BuddyPlaceCardData.fromJson(p as Map<String, dynamic>))
-                .toList() ??
-            [],
-        itinerary: json['itinerary'] != null
-                ? BuddyItineraryData.fromJson(json['itinerary'] as Map<String, dynamic>)
-                : null,
-        action: json['action'] != null
-                ? BuddyActionData.fromJson(json['action'] as Map<String, dynamic>)
-                : null,
-        replyToText: json['replyToText']?.toString(),
-        replyToSender: json['replyToSender']?.toString(),
-        imageBase64: json['imageBase64']?.toString(),
-      );
+  factory BuddyChatMessage.fromJson(
+    Map<String, dynamic> json,
+  ) => BuddyChatMessage(
+    sender: json['sender']?.toString() ?? 'buddy',
+    text: json['text']?.toString() ?? '',
+    timestamp: json['timestamp'] != null
+        ? DateTime.tryParse(json['timestamp'].toString()) ?? DateTime.now()
+        : DateTime.now(),
+    quickOptions:
+        (json['quickOptions'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [],
+    places:
+        (json['places'] as List<dynamic>?)
+            ?.map((p) => BuddyPlaceCardData.fromJson(p as Map<String, dynamic>))
+            .toList() ??
+        [],
+    itinerary: json['itinerary'] != null
+        ? BuddyItineraryData.fromJson(json['itinerary'] as Map<String, dynamic>)
+        : null,
+    action: json['action'] != null
+        ? BuddyActionData.fromJson(json['action'] as Map<String, dynamic>)
+        : null,
+    replyToText: json['replyToText']?.toString(),
+    replyToSender: json['replyToSender']?.toString(),
+    imageBase64: json['imageBase64']?.toString(),
+  );
 }
-

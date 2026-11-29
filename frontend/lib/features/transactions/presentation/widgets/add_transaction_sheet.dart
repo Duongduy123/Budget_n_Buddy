@@ -1,6 +1,8 @@
+import '../../../../core/utils/vnd_amount.dart';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -9,41 +11,54 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
+import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/transaction_controller.dart';
+import '../../../trips/presentation/widgets/group_expense_split_dialog.dart';
+import '../../../../domain/repos/trip_repo.dart';
+import '../../../../domain/entities/transaction.dart';
 
 class AddTransactionSheet extends StatefulWidget {
+  final Transaction? existingTransaction;
   final String? initialTitle;
   final int? initialAmount;
   final int? initialCategoryId;
   final String? initialNote;
   final DateTime? initialDate;
+  final int? tripId;
 
   const AddTransactionSheet({
     super.key,
+    this.existingTransaction,
     this.initialTitle,
     this.initialAmount,
     this.initialCategoryId,
     this.initialNote,
     this.initialDate,
+    this.tripId,
   });
 
-  static Future<bool?> show(BuildContext context, {
+  static Future<bool?> show(
+    BuildContext context, {
+    Transaction? existingTransaction,
     String? initialTitle,
     int? initialAmount,
     int? initialCategoryId,
     String? initialNote,
     DateTime? initialDate,
+    int? tripId,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => AddTransactionSheet(
+        existingTransaction: existingTransaction,
         initialTitle: initialTitle,
         initialAmount: initialAmount,
         initialCategoryId: initialCategoryId,
         initialNote: initialNote,
         initialDate: initialDate,
+        tripId: tripId,
       ),
     );
   }
@@ -58,21 +73,33 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   late final TextEditingController _amountCtrl;
   late final TextEditingController _noteCtrl;
   int? _selectedCategory;
+  int? _selectedWalletId;
   late DateTime _selectedDate;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _titleCtrl = TextEditingController(text: widget.initialTitle ?? '');
+    _titleCtrl = TextEditingController(
+      text: widget.existingTransaction?.title ?? widget.initialTitle ?? '',
+    );
     _amountCtrl = TextEditingController(
-      text: widget.initialAmount != null && widget.initialAmount! > 0
-          ? widget.initialAmount.toString()
+      text:
+          (widget.existingTransaction?.amount ?? widget.initialAmount ?? 0) > 0
+          ? (widget.existingTransaction?.amount ?? widget.initialAmount)
+                .toString()
           : '',
     );
-    _noteCtrl = TextEditingController(text: widget.initialNote ?? '');
-    _selectedCategory = widget.initialCategoryId;
-    _selectedDate = widget.initialDate ?? DateTime.now();
+    _noteCtrl = TextEditingController(
+      text: widget.existingTransaction?.note ?? widget.initialNote ?? '',
+    );
+    _selectedCategory =
+        widget.existingTransaction?.categoryId ?? widget.initialCategoryId;
+    _selectedWalletId = widget.existingTransaction?.walletId;
+    _selectedDate =
+        widget.existingTransaction?.date ??
+        widget.initialDate ??
+        DateTime.now();
   }
 
   @override
@@ -110,9 +137,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final rawAmount = int.tryParse(
-      _amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
-    );
+    final rawAmount = tryParseVnd(_amountCtrl.text.trim());
     if (rawAmount == null || rawAmount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -148,28 +173,77 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     }
     final userId = user.id;
 
+    ExpenseAllocation? allocation;
+    final eventId = widget.existingTransaction?.tripId ?? widget.tripId;
+    if (eventId != null) {
+      try {
+        final members = await context.read<TripRepo>().getMembers(eventId);
+        if (!mounted) return;
+        allocation = await chooseExpenseAllocation(context, members, rawAmount);
+        if (allocation == null || !mounted) return;
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Cannot load event members')),
+          );
+        }
+        return;
+      }
+    }
     setState(() => _isSaving = true);
 
     final txCtrl = context.read<TransactionController>();
-    final success = await txCtrl.addTransaction(
-      userId: userId,
-      categoryId: _selectedCategory!,
-      amount: rawAmount,
-      date: _selectedDate,
-      title: _titleCtrl.text.trim(),
-      note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
-    );
+    final existing = widget.existingTransaction;
+    final success = existing != null
+        ? await txCtrl.updateTransaction(
+            Transaction(
+              id: existing.id,
+              userId: existing.userId,
+              participantUserIds: allocation?.participants,
+              splitAmounts: allocation?.amounts,
+              categoryId: _selectedCategory!,
+              amount: rawAmount,
+              date: _selectedDate,
+              title: _titleCtrl.text.trim(),
+              note: _noteCtrl.text.trim().isEmpty
+                  ? null
+                  : _noteCtrl.text.trim(),
+              walletId: _selectedWalletId,
+              tripId: existing.tripId,
+              paidByUserId: existing.paidByUserId,
+              paymentMethod: existing.paymentMethod,
+              createdAt: existing.createdAt,
+            ),
+          )
+        : await txCtrl.addTransaction(
+            userId: userId,
+            participantUserIds: allocation?.participants,
+            splitAmounts: allocation?.amounts,
+            categoryId: _selectedCategory!,
+            amount: rawAmount,
+            date: _selectedDate,
+            title: _titleCtrl.text.trim(),
+            note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+            walletId: _selectedWalletId,
+            tripId: widget.tripId,
+            paidByUserId: widget.tripId != null ? userId : null,
+          );
 
     if (mounted) {
       setState(() => _isSaving = false);
       if (success) {
-        // Refresh dashboard and budgets
+        // Refresh dashboard, budgets, and wallets
         context.read<DashboardController>().load(userId);
         context.read<BudgetController>().refreshProgress(userId);
+        try {
+          context.read<WalletController?>()?.loadWallets(userId);
+        } catch (_) {}
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã thêm chi tiêu: ${_titleCtrl.text.trim()} (${Formatters.formatVND(rawAmount)})'),
+            content: Text(
+              'Đã thêm chi tiêu: ${_titleCtrl.text.trim()} (${Formatters.formatVND(rawAmount)})',
+            ),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -231,7 +305,10 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppColors.textSecondary,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -242,8 +319,9 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
               TextFormField(
                 controller: _amountCtrl,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                autofocus: widget.initialAmount == null || widget.initialAmount == 0,
+
+                autofocus:
+                    widget.initialAmount == null || widget.initialAmount == 0,
                 style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
@@ -258,12 +336,17 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
-                  prefixIcon: const Icon(Icons.payments_outlined, color: AppColors.primary),
+                  prefixIcon: const Icon(
+                    Icons.payments_outlined,
+                    color: AppColors.primary,
+                  ),
                   fillColor: AppColors.primaryLight.withValues(alpha: 0.5),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Vui lòng nhập số tiền';
-                  final num = int.tryParse(val.replaceAll(RegExp(r'[^0-9]'), ''));
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Vui lòng nhập số tiền';
+                  }
+                  final num = int.tryParse(val.trim());
                   if (num == null || num <= 0) return 'Số tiền phải lớn hơn 0';
                   return null;
                 },
@@ -280,7 +363,9 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                   prefixIcon: Icon(Icons.edit_outlined),
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Vui lòng nhập tên chi tiêu';
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Vui lòng nhập tên chi tiêu';
+                  }
                   return null;
                 },
               ),
@@ -320,12 +405,18 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                         children: [
                           const Text(
                             'Không tải được danh mục',
-                            style: TextStyle(fontSize: 12, color: AppColors.error),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.error,
+                            ),
                           ),
                           const Spacer(),
                           TextButton(
                             onPressed: catCtrl.refreshCategories,
-                            child: const Text('Thử lại', style: TextStyle(fontSize: 12)),
+                            child: const Text(
+                              'Thử lại',
+                              style: TextStyle(fontSize: 12),
+                            ),
                           ),
                         ],
                       ),
@@ -340,7 +431,10 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Chưa có danh mục khả dụng',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     );
@@ -357,7 +451,8 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                         return CategoryChip(
                           category: cat,
                           isSelected: _selectedCategory == cat.id,
-                          onTap: () => setState(() => _selectedCategory = cat.id),
+                          onTap: () =>
+                              setState(() => _selectedCategory = cat.id),
                         );
                       },
                     ),
@@ -371,7 +466,10 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 onTap: _pickDate,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(12),
@@ -379,7 +477,11 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.calendar_today_outlined, size: 20, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -391,12 +493,52 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                           ),
                         ),
                       ),
-                      const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: AppColors.textSecondary,
+                      ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 16),
+
+              // Wallet selector (if user has wallets)
+              Builder(
+                builder: (context) {
+                  WalletController? walletCtrl;
+                  try {
+                    walletCtrl = context.watch<WalletController?>();
+                  } catch (_) {}
+                  final wallets = walletCtrl?.wallets ?? const [];
+                  if (wallets.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: DropdownButtonFormField<int?>(
+                      initialValue: _selectedWalletId,
+                      decoration: const InputDecoration(
+                        labelText: 'Ví thanh toán (tùy chọn)',
+                        prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                      ),
+                      items: [
+                        const DropdownMenuItem<int?>(
+                          value: null,
+                          child: Text('Không chọn ví'),
+                        ),
+                        ...wallets.map(
+                          (w) => DropdownMenuItem<int?>(
+                            value: w.id,
+                            child: Text(
+                              '${w.name} (${Formatters.formatVND(w.balance)})',
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _selectedWalletId = v),
+                    ),
+                  );
+                },
+              ),
 
               // Note field
               TextFormField(

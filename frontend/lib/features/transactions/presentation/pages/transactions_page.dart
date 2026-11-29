@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -7,6 +8,9 @@ import '../../../../core/widgets/transaction_tile.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
 import '../controllers/transaction_controller.dart';
+import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
+import '../../../budgets/presentation/controllers/budget_controller.dart';
+import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../widgets/add_transaction_sheet.dart';
 import '../widgets/ai_expense_sheet.dart';
 
@@ -57,7 +61,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
     }
     final userId = user.id;
 
-    final totalFiltered = txCtrl.transactions.fold<int>(0, (sum, t) => sum + t.amount);
+    final totalFiltered = txCtrl.transactions.fold<int>(
+      0,
+      (sum, t) => sum + t.amount,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -99,7 +106,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             },
                           )
                         : null,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                   ),
                   onChanged: (val) => txCtrl.updateSearch(val),
                 ),
@@ -121,15 +131,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             child: FilterChip(
                               label: const Text('Tất cả'),
                               selected: txCtrl.filterCategory == null,
-                              onSelected: (_) => txCtrl.updateCategoryFilter(null),
+                              onSelected: (_) =>
+                                  txCtrl.updateCategoryFilter(null),
                               selectedColor: AppColors.primary,
                               labelStyle: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: txCtrl.filterCategory == null ? Colors.white : AppColors.textPrimary,
+                                color: txCtrl.filterCategory == null
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
                               ),
                               backgroundColor: AppColors.background,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
                               side: BorderSide.none,
                             ),
                           ),
@@ -140,17 +155,25 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 child: SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 ),
                               ),
                             )
-                          else if (catCtrl.errorMessage != null && !catCtrl.isLoaded)
+                          else if (catCtrl.errorMessage != null &&
+                              !catCtrl.isLoaded)
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                               child: Center(
                                 child: TextButton(
                                   onPressed: catCtrl.refreshCategories,
-                                  child: const Text('Thử lại', style: TextStyle(fontSize: 12)),
+                                  child: const Text(
+                                    'Thử lại',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
                                 ),
                               ),
                             )
@@ -162,16 +185,29 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 child: FilterChip(
                                   label: Text(cat.name),
                                   selected: isSel,
-                                  onSelected: (_) => txCtrl.updateCategoryFilter(isSel ? null : cat.id),
+                                  onSelected: (_) =>
+                                      txCtrl.updateCategoryFilter(
+                                        isSel ? null : cat.id,
+                                      ),
                                   selectedColor: cat.color,
-                                  avatar: Icon(cat.icon, size: 14, color: isSel ? Colors.white : cat.color),
+                                  avatar: Icon(
+                                    cat.icon,
+                                    size: 14,
+                                    color: isSel ? Colors.white : cat.color,
+                                  ),
                                   labelStyle: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
-                                    color: isSel ? Colors.white : AppColors.textPrimary,
+                                    color: isSel
+                                        ? Colors.white
+                                        : AppColors.textPrimary,
                                   ),
-                                  backgroundColor: cat.color.withValues(alpha: 0.1),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                  backgroundColor: cat.color.withValues(
+                                    alpha: 0.1,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
                                   side: BorderSide.none,
                                 ),
                               );
@@ -215,102 +251,126 @@ class _TransactionsPageState extends State<TransactionsPage> {
           // Transaction List
           Expanded(
             child: txCtrl.state == TransactionLoadState.loading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                ? const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  )
                 : txCtrl.transactions.isEmpty
-                    ? EmptyState(
-                        icon: Icons.receipt_long_outlined,
-                        title: txCtrl.hasActiveFilters ? 'Không tìm thấy giao dịch nào' : 'Chưa có giao dịch',
-                        subtitle: txCtrl.hasActiveFilters
-                            ? 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.'
-                            : 'Ghi lại chi tiêu đầu tiên của bạn ngay bây giờ!',
-                        actionLabel: txCtrl.hasActiveFilters ? 'Xóa bộ lọc' : 'Thêm chi tiêu',
-                        onAction: () {
-                          if (txCtrl.hasActiveFilters) {
-                            _searchCtrl.clear();
-                            txCtrl.clearFilters();
-                          } else {
-                            AddTransactionSheet.show(context);
-                          }
-                        },
-                      )
-                    : RefreshIndicator(
-                        color: AppColors.primary,
-                        onRefresh: () => txCtrl.loadTransactions(userId),
-                        child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          itemCount: txCtrl.transactions.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final tx = txCtrl.transactions[index];
-                            return Dismissible(
-                              key: ValueKey(tx.id),
-                              direction: DismissDirection.endToStart,
-                              background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 20),
-                                color: AppColors.error,
-                                child: const Icon(Icons.delete_outline, color: Colors.white),
-                              ),
-                              confirmDismiss: (_) async {
-                                return await showDialog<bool>(
-                                  context: context,
-                                  builder: (ctx) => AlertDialog(
-                                    title: const Text('Xác nhận xóa'),
-                                    content: Text('Bạn có chắc muốn xóa giao dịch "${tx.title}" không?'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.of(ctx).pop(false),
-                                        child: const Text('Hủy'),
-                                      ),
-                                      ElevatedButton(
-                                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-                                        onPressed: () => Navigator.of(ctx).pop(true),
-                                        child: const Text('Xóa'),
-                                      ),
-                                    ],
+                ? EmptyState(
+                    icon: Icons.receipt_long_outlined,
+                    title: txCtrl.hasActiveFilters
+                        ? 'Không tìm thấy giao dịch nào'
+                        : 'Chưa có giao dịch',
+                    subtitle: txCtrl.hasActiveFilters
+                        ? 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.'
+                        : 'Ghi lại chi tiêu đầu tiên của bạn ngay bây giờ!',
+                    actionLabel: txCtrl.hasActiveFilters
+                        ? 'Xóa bộ lọc'
+                        : 'Thêm chi tiêu',
+                    onAction: () {
+                      if (txCtrl.hasActiveFilters) {
+                        _searchCtrl.clear();
+                        txCtrl.clearFilters();
+                      } else {
+                        AddTransactionSheet.show(context);
+                      }
+                    },
+                  )
+                : RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: () => txCtrl.loadTransactions(userId),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: txCtrl.transactions.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final tx = txCtrl.transactions[index];
+                        return Dismissible(
+                          key: ValueKey(tx.id),
+                          direction: DismissDirection.endToStart,
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            color: AppColors.error,
+                            child: const Icon(
+                              Icons.delete_outline,
+                              color: Colors.white,
+                            ),
+                          ),
+                          confirmDismiss: (_) async {
+                            final confirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('Xác nhận xóa'),
+                                content: Text(
+                                  'Bạn có chắc muốn xóa giao dịch "${tx.title}" không?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(ctx).pop(false),
+                                    child: const Text('Hủy'),
                                   ),
-                                );
-                              },
-                              onDismissed: (_) {
-                                if (tx.id != null) {
-                                  txCtrl.deleteTransaction(tx.id!);
-                                }
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Đã xóa giao dịch "${tx.title}"'),
-                                    action: SnackBarAction(
-                                      label: 'Hoàn tác',
-                                      onPressed: () {
-                                        txCtrl.addTransaction(
-                                          userId: tx.userId,
-                                          categoryId: tx.categoryId,
-                                          amount: tx.amount,
-                                          date: tx.date,
-                                          title: tx.title,
-                                          note: tx.note,
-                                        );
-                                      },
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.error,
                                     ),
+                                    onPressed: () =>
+                                        Navigator.of(ctx).pop(true),
+                                    child: const Text('Xóa'),
                                   ),
+                                ],
+                              ),
+                            );
+                            if (confirmed != true || tx.id == null) {
+                              return false;
+                            }
+                            final deleted = await txCtrl.deleteTransaction(
+                              tx.id!,
+                            );
+                            if (deleted && context.mounted) {
+                              final userId = context
+                                  .read<AuthController>()
+                                  .user
+                                  ?.id;
+                              if (userId != null) {
+                                context.read<DashboardController>().load(
+                                  userId,
                                 );
-                              },
-                              child: TransactionTile(
-                                transaction: tx,
-                                onTap: () {
-                                  AddTransactionSheet.show(
-                                    context,
-                                    initialTitle: tx.title,
-                                    initialAmount: tx.amount,
-                                    initialCategoryId: tx.categoryId,
-                                    initialNote: tx.note,
-                                    initialDate: tx.date,
-                                  );
-                                },
+                                context
+                                    .read<BudgetController>()
+                                    .refreshProgress(userId);
+                                context.read<WalletController>().loadWallets(
+                                  userId,
+                                );
+                              }
+                            }
+                            return deleted;
+                          },
+                          onDismissed: (_) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Đã xóa giao dịch "${tx.title}"'),
                               ),
                             );
                           },
-                        ),
-                      ),
+                          child: TransactionTile(
+                            transaction: tx,
+                            onTap: () {
+                              AddTransactionSheet.show(
+                                context,
+                                existingTransaction: tx,
+                                initialTitle: tx.title,
+                                initialAmount: tx.amount,
+                                initialCategoryId: tx.categoryId,
+                                initialNote: tx.note,
+                                initialDate: tx.date,
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),

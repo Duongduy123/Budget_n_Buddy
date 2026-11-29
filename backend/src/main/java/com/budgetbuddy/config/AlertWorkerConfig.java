@@ -1,8 +1,8 @@
 package com.budgetbuddy.config;
 
-import com.budgetbuddy.service.alert.AlertEvaluationPolicy;
-import com.budgetbuddy.service.alert.LinearRunRateForecastCalculator;
-import com.budgetbuddy.service.alert.ThresholdAlertEvaluationPolicy;
+import com.budgetbuddy.alert.AlertEvaluationPolicy;
+import com.budgetbuddy.alert.LinearRunRateForecastCalculator;
+import com.budgetbuddy.alert.ThresholdAlertEvaluationPolicy;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

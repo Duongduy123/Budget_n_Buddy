@@ -24,7 +24,7 @@ public class OpenApiConfig {
                         .title("Budget&Buddy REST API Explorer")
                         .version("1.0.0")
                         .description("### Tài liệu API tự động & Giao diện thử nghiệm tương tác (Interactive API Documentation)\n\n"
-                                + "Hệ thống hỗ trợ kiểm thử trực tiếp các API của Budget&Buddy (Authentication, Transactions, Budgets, AI Mascot Buddy, Categories, Trips, Notifications, WebPush/FCM).\n\n"
+                                + "Hệ thống hỗ trợ kiểm thử trực tiếp các API của Budget&Buddy (Authentication & Profile, Wallets, Transactions & Analytics, Budgets, AI Mascot Buddy RAG, Categories, Event Budgets, Notifications, WebPush/FCM).\n\n"
                                 + "**Hướng dẫn xác thực (Authorization):**\n"
                                 + "1. Gọi API `POST /api/auth/login` hoặc `POST /api/auth/register` để lấy access token.\n"
                                 + "2. Bấm nút **Authorize** (ổ khóa màu xanh phía trên bên phải).\n"
@@ -44,8 +44,8 @@ public class OpenApiConfig {
                                         .name(securitySchemeName)
                                         .type(SecurityScheme.Type.HTTP)
                                         .scheme("bearer")
-                                        .bearerFormat("JWT")
-                                        .description("Nhập Bearer Token (JWT) được trả về từ API Login/Register")));
+                                        .bearerFormat("Opaque")
+                                        .description("Nhập Bearer Token được trả về từ API Login/Register. Token có thời hạn và có thể bị thu hồi.")));
     }
 }
 

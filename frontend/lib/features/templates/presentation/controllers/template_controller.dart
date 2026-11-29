@@ -19,13 +19,28 @@ class TemplateController extends ChangeNotifier {
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
 
+  int _generation = 0;
+  int _loadRequest = 0;
+  void clear() {
+    ++_generation;
+    _templates = [];
+    _isLoading = false;
+    _isSubmitting = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
   Future<void> loadTemplates() async {
+    final generation = _generation;
+    final request = ++_loadRequest;
     _isLoading = true;
     notifyListeners();
     try {
-      _templates = await _repo.getTemplates();
+      final templates = await _repo.getTemplates();
+      if (generation != _generation || request != _loadRequest) return;
+      _templates = templates;
       _errorMessage = null;
     } catch (e) {
+      if (generation != _generation || request != _loadRequest) return;
       _errorMessage = 'Không thể tải danh sách mẫu chi tiêu.';
     }
     _isLoading = false;
@@ -39,6 +54,7 @@ class TemplateController extends ChangeNotifier {
     String? description,
     String emoji = '📝',
   }) async {
+    final generation = _generation;
     if (name.trim().isEmpty) {
       _errorMessage = 'Tên mẫu không được để trống.';
       notifyListeners();
@@ -64,12 +80,14 @@ class TemplateController extends ChangeNotifier {
       );
 
       final added = await _repo.addTemplate(template);
+      if (generation != _generation) return false;
       _templates = [..._templates, added];
       _errorMessage = null;
       _isSubmitting = false;
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = 'Không thể tạo mẫu chi tiêu mới.';
       _isSubmitting = false;
       notifyListeners();
@@ -78,6 +96,7 @@ class TemplateController extends ChangeNotifier {
   }
 
   Future<bool> updateCustomTemplate(ActivityTemplate template) async {
+    final generation = _generation;
     if (template.name.trim().isEmpty) {
       _errorMessage = 'Tên mẫu không được để trống.';
       notifyListeners();
@@ -93,6 +112,7 @@ class TemplateController extends ChangeNotifier {
     notifyListeners();
     try {
       final updated = await _repo.updateTemplate(template);
+      if (generation != _generation) return false;
       final idx = _templates.indexWhere((t) => t.id == updated.id);
       if (idx != -1) {
         _templates = [
@@ -106,6 +126,7 @@ class TemplateController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = 'Không thể cập nhật mẫu chi tiêu.';
       _isSubmitting = false;
       notifyListeners();
@@ -114,13 +135,16 @@ class TemplateController extends ChangeNotifier {
   }
 
   Future<bool> deleteCustomTemplate(int id) async {
+    final generation = _generation;
     try {
       await _repo.deleteTemplate(id);
+      if (generation != _generation) return false;
       _templates = _templates.where((t) => t.id != id).toList();
       _errorMessage = null;
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = e.toString().contains('Không thể xóa')
           ? 'Không thể xóa mẫu mặc định của hệ thống.'
           : 'Không thể xóa mẫu chi tiêu.';
@@ -132,5 +156,11 @@ class TemplateController extends ChangeNotifier {
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    ++_generation;
+    super.dispose();
   }
 }

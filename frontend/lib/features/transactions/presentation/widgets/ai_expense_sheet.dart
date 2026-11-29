@@ -1,5 +1,9 @@
+import '../../../../core/services/api_ai_parser_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/services/ai_parser_service.dart';
@@ -9,6 +13,7 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
+import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/transaction_controller.dart';
 import 'add_transaction_sheet.dart';
 
@@ -17,7 +22,10 @@ class AiExpenseSheet extends StatefulWidget {
 
   const AiExpenseSheet({super.key, this.initialImage});
 
-  static Future<bool?> show(BuildContext context, {PickedImageData? initialImage}) {
+  static Future<bool?> show(
+    BuildContext context, {
+    PickedImageData? initialImage,
+  }) {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -32,9 +40,12 @@ class AiExpenseSheet extends StatefulWidget {
 
 class _AiExpenseSheetState extends State<AiExpenseSheet> {
   final _inputCtrl = TextEditingController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
   PickedImageData? _selectedImage;
   bool _isParsing = false;
   bool _isSaving = false;
+  bool _isListening = false;
+  int? _selectedWalletId;
   List<ParsedExpenseCandidate> _candidates = [];
   String? _errorMessage;
 
@@ -61,8 +72,71 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
 
   @override
   void dispose() {
+    _speech.stop();
     _inputCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleListening() async {
+    if (_isListening) {
+      await _speech.stop();
+      if (mounted) {
+        setState(() => _isListening = false);
+      }
+      if (_inputCtrl.text.trim().isNotEmpty) {
+        await _parseText(_inputCtrl.text.trim());
+      }
+      return;
+    }
+
+    try {
+      final available = await _speech.initialize(
+        onStatus: (status) {
+          if ((status == 'done' || status == 'notListening') && mounted) {
+            setState(() => _isListening = false);
+          }
+        },
+        onError: (_) {
+          if (mounted) {
+            setState(() => _isListening = false);
+          }
+        },
+      );
+      if (!available) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Thiết bị hoặc trình duyệt chưa cấp quyền micro Speech-to-Text.',
+              ),
+              backgroundColor: AppColors.warning,
+            ),
+          );
+        }
+        return;
+      }
+
+      setState(() => _isListening = true);
+      await _speech.listen(
+        listenOptions: stt.SpeechListenOptions(localeId: 'vi_VN'),
+        onResult: (result) {
+          if (!mounted) return;
+          setState(() {
+            _inputCtrl.text = result.recognizedWords;
+          });
+          if (result.finalResult && result.recognizedWords.trim().isNotEmpty) {
+            setState(() => _isListening = false);
+            _parseText(result.recognizedWords.trim());
+          }
+        },
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isListening = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Không thể bật micro: $e')));
+      }
+    }
   }
 
   Future<void> _pickAndParseImage() async {
@@ -102,7 +176,7 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
       if (mounted) {
         setState(() {
           _isParsing = false;
-          _errorMessage = 'Đã có lỗi khi phân tích hóa đơn. Vui lòng thử lại hoặc nhập thủ công.';
+          _errorMessage = e is ExpenseImageParseException ? e.message : 'Không thể kết nối để phân tích ảnh. Vui lòng thử lại hoặc nhập thủ công.';
         });
       }
     }
@@ -166,7 +240,9 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
     if (c.categoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Vui lòng chọn danh mục cho chi tiêu này trước khi lưu'),
+          content: Text(
+            'Vui lòng chọn danh mục cho chi tiêu này trước khi lưu',
+          ),
           backgroundColor: AppColors.warning,
         ),
       );
@@ -183,6 +259,7 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
       date: c.date,
       title: c.title,
       note: c.note,
+      walletId: _selectedWalletId,
     );
 
     if (mounted) {
@@ -190,10 +267,15 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
       if (success) {
         context.read<DashboardController>().load(userId);
         context.read<BudgetController>().refreshProgress(userId);
+        try {
+          context.read<WalletController?>()?.loadWallets(userId);
+        } catch (_) {}
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã lưu chi tiêu: ${c.title} (${Formatters.formatVND(c.amount)})'),
+            content: Text(
+              'Đã lưu chi tiêu: ${c.title} (${Formatters.formatVND(c.amount)})',
+            ),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -261,7 +343,11 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                     color: AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
+                  child: const Icon(
+                    Icons.auto_awesome,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
@@ -278,7 +364,10 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                       ),
                       Text(
                         'Nhập văn bản tự nhiên bằng tiếng Việt',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -299,7 +388,9 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                 decoration: BoxDecoration(
                   color: AppColors.primaryLight,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -319,11 +410,18 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                         children: [
                           const Text(
                             'Ảnh hóa đơn đã chọn 🧾',
-                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textPrimary),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                           Text(
                             _selectedImage!.name,
-                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textSecondary,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -331,7 +429,11 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 18, color: AppColors.textSecondary),
+                      icon: const Icon(
+                        Icons.close,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
                       tooltip: 'Hủy chọn ảnh',
                       onPressed: () {
                         setState(() {
@@ -351,19 +453,39 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
               autofocus: _selectedImage == null,
               maxLines: 2,
               decoration: InputDecoration(
-                hintText: _selectedImage != null
-                    ? 'Nhập thêm ghi chú/gợi ý cho hóa đơn (tùy chọn)...'
-                    : 'Ví dụ: "Ăn trưa phở bò 45k", "Grab đi làm 85k"...',
+                hintText: _isListening
+                    ? 'Đang nghe giọng nói của bạn...'
+                    : (_selectedImage != null
+                          ? 'Nhập thêm ghi chú/gợi ý cho hóa đơn (tùy chọn)...'
+                          : 'Ví dụ: "Ăn trưa phở bò 45k", "Grab đi làm 85k"...'),
                 suffixIcon: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+                      icon: Icon(
+                        _isListening ? Icons.mic : Icons.mic_none_outlined,
+                        color: _isListening
+                            ? AppColors.error
+                            : AppColors.primary,
+                      ),
+                      tooltip: _isListening
+                          ? 'Dừng ghi âm'
+                          : 'Nhập bằng giọng nói (Speech-to-Text)',
+                      onPressed: _isParsing ? null : _toggleListening,
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.camera_alt_outlined,
+                        color: AppColors.primary,
+                      ),
                       tooltip: 'Chụp hoặc tải ảnh hóa đơn',
                       onPressed: _isParsing ? null : _pickAndParseImage,
                     ),
                     IconButton(
-                      icon: const Icon(Icons.arrow_forward_rounded, color: AppColors.primary),
+                      icon: const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: AppColors.primary,
+                      ),
                       tooltip: 'Phân tích',
                       onPressed: _isParsing ? null : () => _parseText(),
                     ),
@@ -402,7 +524,10 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                         _selectedImage != null
                             ? 'AI đang đọc và bóc tách hóa đơn...'
                             : 'Đang phân tích thông tin chi tiêu...',
-                        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -421,12 +546,19 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+                    const Icon(
+                      Icons.error_outline,
+                      color: AppColors.error,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(fontSize: 13, color: AppColors.error),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.error,
+                        ),
                       ),
                     ),
                   ],
@@ -436,7 +568,10 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.of(context).pop();
-                  AddTransactionSheet.show(context, initialTitle: _inputCtrl.text.trim());
+                  AddTransactionSheet.show(
+                    context,
+                    initialTitle: _inputCtrl.text.trim(),
+                  );
                 },
                 icon: const Icon(Icons.edit, size: 16),
                 label: const Text('Nhập thủ công thay thế'),
@@ -455,7 +590,9 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
               ),
               const SizedBox(height: 10),
               ..._candidates.map((c) {
-                final cat = context.watch<CategoryController>().resolve(c.categoryId);
+                final cat = context.watch<CategoryController>().resolve(
+                  c.categoryId,
+                );
                 final catName = cat?.name ?? 'Chưa phân loại';
                 final catIcon = cat?.icon ?? Icons.help_outline;
                 final catColor = cat?.color ?? Colors.grey;
@@ -466,7 +603,10 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1.5),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -496,7 +636,10 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                                 ),
                                 Text(
                                   '$catName • ${Formatters.formatDate(c.date)}',
-                                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -515,7 +658,11 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                         const SizedBox(height: 8),
                         Text(
                           'Ghi chú: ${c.note}',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontStyle: FontStyle.italic),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                            fontStyle: FontStyle.italic,
+                          ),
                         ),
                       ],
                       if (c.isUncertain) ...[
@@ -529,12 +676,20 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.help_outline, size: 16, color: Color(0xFFEA580C)),
+                              const Icon(
+                                Icons.help_outline,
+                                size: 16,
+                                color: Color(0xFFEA580C),
+                              ),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  c.uncertaintyReason ?? 'Chưa chắc chắn về danh mục',
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFFC2410C)),
+                                  c.uncertaintyReason ??
+                                      'Chưa chắc chắn về danh mục',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFFC2410C),
+                                  ),
                                 ),
                               ),
                             ],

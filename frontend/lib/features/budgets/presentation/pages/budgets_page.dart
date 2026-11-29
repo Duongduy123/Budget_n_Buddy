@@ -1,6 +1,9 @@
+import '../../../../core/utils/vnd_amount.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -32,99 +35,163 @@ class _BudgetsPageState extends State<BudgetsPage> {
     });
   }
 
-  void _showSetBudgetDialog(BuildContext context, Budget? currentBudget) {
+  Future<void> _showSetBudgetDialog(
+    BuildContext context,
+    Budget? currentBudget,
+  ) async {
     final limitCtrl = TextEditingController(
-      text: currentBudget != null && currentBudget.totalLimit > 0
-          ? currentBudget.totalLimit.toString()
-          : '5000000',
+      text: currentBudget?.totalLimit.toString() ?? '',
     );
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(currentBudget != null && currentBudget.id != null
-            ? 'Chỉnh sửa ngân sách tháng'
-            : 'Thiết lập ngân sách tháng'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Nhập hạn mức chi tiêu tối đa cho tháng:',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+    final categories = context.read<CategoryController>().categories;
+    final limitControllers = <int, TextEditingController>{};
+    for (final category in categories) {
+      final existing = currentBudget?.categoryLimits
+          .where((limit) => limit.categoryId == category.id)
+          .firstOrNull;
+      limitControllers[category.id] = TextEditingController(
+        text: existing?.limit.toString() ?? '',
+      );
+    }
+    final formKey = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    try {
+      final route = DialogRoute<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text(
+              currentBudget?.id != null
+                  ? 'Chỉnh sửa ngân sách tháng'
+                  : 'Thiết lập ngân sách tháng',
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: limitCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              autofocus: true,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Hạn mức (₫)',
-                suffixText: '₫',
-                prefixIcon: Icon(Icons.savings_outlined, color: AppColors.primary),
+            content: SizedBox(
+              width: 440,
+              child: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: limitCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: const InputDecoration(
+                          labelText: 'Hạn mức tháng (₫)',
+                        ),
+                        validator: (value) =>
+                            (tryParseVnd(value ?? '') ?? 0) > 0
+                            ? null
+                            : 'Nhập hạn mức lớn hơn 0',
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('Hạn mức danh mục. Để trống để bỏ hạn mức.'),
+                      for (final category in categories)
+                        TextFormField(
+                          key: ValueKey('category-limit-${category.id}'),
+                          controller: limitControllers[category.id],
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: InputDecoration(
+                            labelText: '${category.name} (₫)',
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) return null;
+                            return (tryParseVnd(value) ?? 0) > 0
+                                ? null
+                                : 'Nhập số tiền lớn hơn 0 hoặc để trống';
+                          },
+                        ),
+                      if (error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            error!,
+                            style: const TextStyle(color: AppColors.error),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ],
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+                child: const Text('Hủy'),
+              ),
+              ElevatedButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        if (!formKey.currentState!.validate()) return;
+                        final user = context.read<AuthController>().user;
+                        if (user == null) return;
+                        final limits = limitControllers.entries
+                            .where((entry) => entry.value.text.isNotEmpty)
+                            .map(
+                              (entry) => CategoryBudgetLimit(
+                                categoryId: entry.key,
+                                limit: readVnd(tryParseVnd(entry.value.text)),
+                              ),
+                            )
+                            .toList();
+                        // Keep existing categories that have not loaded into this editor.
+                        for (final existing
+                            in currentBudget?.categoryLimits ??
+                                <CategoryBudgetLimit>[]) {
+                          if (!limitControllers.containsKey(
+                            existing.categoryId,
+                          )) {
+                            limits.add(existing);
+                          }
+                        }
+                        setDialogState(() {
+                          saving = true;
+                          error = null;
+                        });
+                        final controller = context.read<BudgetController>();
+                        final ok = await controller.saveBudget(
+                          userId: user.id,
+                          totalLimit: readVnd(tryParseVnd(limitCtrl.text)),
+                          categoryLimits: limits,
+                          existingId: currentBudget?.id,
+                        );
+                        if (!ctx.mounted) return;
+                        if (ok) {
+                          Navigator.of(ctx).pop();
+                          if (context.mounted) {
+                            context.read<DashboardController>().load(user.id);
+                          }
+                        } else {
+                          setDialogState(() {
+                            saving = false;
+                            error =
+                                controller.errorMessage ??
+                                'Không lưu được ngân sách. Vui lòng thử lại.';
+                          });
+                        }
+                      },
+                child: Text(saving ? 'Đang lưu…' : 'Lưu'),
+              ),
+            ],
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final limit = int.tryParse(limitCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''));
-              if (limit == null || limit <= 0) return;
-
-              final authCtrl = context.read<AuthController>();
-              final user = authCtrl.user;
-              if (user == null) {
-                if (ctx.mounted) {
-                  Navigator.of(ctx).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Vui lòng đăng nhập để lưu ngân sách'),
-                      backgroundColor: AppColors.error,
-                    ),
-                  );
-                }
-                return;
-              }
-              final userId = user.id;
-              final budgetCtrl = context.read<BudgetController>();
-
-              final ok = await budgetCtrl.saveBudget(
-                userId: userId,
-                totalLimit: limit,
-                categoryLimits: currentBudget?.categoryLimits ?? [],
-                existingId: currentBudget?.id,
-              );
-
-              if (ctx.mounted) {
-                Navigator.of(ctx).pop();
-                if (ok) {
-                  context.read<DashboardController>().load(userId);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đã cập nhật ngân sách thành công!'),
-                      backgroundColor: AppColors.primary,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Lưu'),
-          ),
-        ],
-      ),
-    );
+      );
+      await Navigator.of(context, rootNavigator: true).push(route);
+      await route.completed;
+    } finally {
+      limitCtrl.dispose();
+      for (final controller in limitControllers.values) {
+        controller.dispose();
+      }
+    }
   }
 
   @override
@@ -150,7 +217,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
           IconButton(
             icon: const Icon(Icons.edit_calendar_outlined),
             tooltip: 'Đặt ngân sách',
-            onPressed: () => _showSetBudgetDialog(context, budgetCtrl.currentBudget),
+            onPressed: () =>
+                _showSetBudgetDialog(context, budgetCtrl.currentBudget),
           ),
         ],
       ),
@@ -176,9 +244,13 @@ class _BudgetsPageState extends State<BudgetsPage> {
                     ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () => _showSetBudgetDialog(context, budgetCtrl.currentBudget),
+                    onPressed: () =>
+                        _showSetBudgetDialog(context, budgetCtrl.currentBudget),
                     icon: const Icon(Icons.edit, size: 14),
-                    label: const Text('Thay đổi', style: TextStyle(fontSize: 12)),
+                    label: const Text(
+                      'Thay đổi',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -206,25 +278,34 @@ class _BudgetsPageState extends State<BudgetsPage> {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: progress.isExceeded
                                   ? AppColors.error.withValues(alpha: 0.12)
                                   : (progress.isNearLimit
-                                      ? AppColors.warning.withValues(alpha: 0.12)
-                                      : AppColors.primaryLight),
+                                        ? AppColors.warning.withValues(
+                                            alpha: 0.12,
+                                          )
+                                        : AppColors.primaryLight),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               progress.isExceeded
                                   ? 'Đã vượt ngân sách!'
-                                  : (progress.isNearLimit ? 'Cảnh báo 80%' : 'Tiến độ an toàn'),
+                                  : (progress.isNearLimit
+                                        ? 'Cảnh báo 80%'
+                                        : 'Tiến độ an toàn'),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: progress.isExceeded
                                     ? AppColors.error
-                                    : (progress.isNearLimit ? AppColors.warning : AppColors.primaryDark),
+                                    : (progress.isNearLimit
+                                          ? AppColors.warning
+                                          : AppColors.primaryDark),
                               ),
                             ),
                           ),
@@ -237,7 +318,13 @@ class _BudgetsPageState extends State<BudgetsPage> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Đã chi', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                              const Text(
+                                'Đã chi',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 Formatters.formatVND(progress.totalSpent),
@@ -252,10 +339,18 @@ class _BudgetsPageState extends State<BudgetsPage> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text('Hạn mức', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                              const Text(
+                                'Hạn mức',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
                               const SizedBox(height: 4),
                               Text(
-                                Formatters.formatVND(progress.budget.totalLimit),
+                                Formatters.formatVND(
+                                  progress.budget.totalLimit,
+                                ),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
@@ -283,12 +378,17 @@ class _BudgetsPageState extends State<BudgetsPage> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: progress.isExceeded ? AppColors.error : AppColors.primaryDark,
+                              color: progress.isExceeded
+                                  ? AppColors.error
+                                  : AppColors.primaryDark,
                             ),
                           ),
                           Text(
                             '${progress.percentUsed}% đã dùng',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -309,7 +409,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
                   ),
                   const SizedBox(height: 12),
                   ...progress.categoryProgress.map((cp) {
-                    final cat = context.watch<CategoryController>().resolve(cp.categoryId);
+                    final cat = context.watch<CategoryController>().resolve(
+                      cp.categoryId,
+                    );
                     final catName = cat?.name ?? 'Danh mục không khả dụng';
                     final catIcon = cat?.icon ?? Icons.help_outline;
                     final catColor = cat?.color ?? Colors.grey;
@@ -329,12 +431,17 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                     color: catColor.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Icon(catIcon, color: catColor, size: 18),
+                                  child: Icon(
+                                    catIcon,
+                                    color: catColor,
+                                    size: 18,
+                                  ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         catName,
@@ -346,7 +453,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                       ),
                                       Text(
                                         'Hạn mức: ${Formatters.formatVND(cp.limit)}',
-                                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -359,7 +469,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: cp.isExceeded ? AppColors.error : AppColors.textPrimary,
+                                        color: cp.isExceeded
+                                            ? AppColors.error
+                                            : AppColors.textPrimary,
                                       ),
                                     ),
                                     Text(
@@ -369,7 +481,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                         fontWeight: FontWeight.w600,
                                         color: cp.isExceeded
                                             ? AppColors.error
-                                            : (cp.isNearLimit ? AppColors.warning : AppColors.textSecondary),
+                                            : (cp.isNearLimit
+                                                  ? AppColors.warning
+                                                  : AppColors.textSecondary),
                                       ),
                                     ),
                                   ],
@@ -391,7 +505,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
                 EmptyState(
                   icon: Icons.savings_outlined,
                   title: 'Chưa có ngân sách cho tháng này',
-                  subtitle: 'Hãy thiết lập hạn mức để kiểm soát chi tiêu tốt hơn.',
+                  subtitle:
+                      'Hãy thiết lập hạn mức để kiểm soát chi tiêu tốt hơn.',
                   actionLabel: 'Thiết lập ngay',
                   onAction: () => _showSetBudgetDialog(context, null),
                 ),

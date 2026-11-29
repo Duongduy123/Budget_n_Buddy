@@ -1,11 +1,27 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.controller.BudgetController;
-import com.budgetbuddy.entity.*;
-import com.budgetbuddy.exception.GlobalExceptionHandler;
-import com.budgetbuddy.repository.*;
-import com.budgetbuddy.service.AlertEvaluationJobEnqueueService;
-import com.budgetbuddy.service.BudgetService;
+import com.budgetbuddy.budget.BudgetController;
+import com.budgetbuddy.alert.AlertEvaluationJobEntity;
+import com.budgetbuddy.budget.BudgetAlertStateEntity;
+import com.budgetbuddy.budget.BudgetCategoryLimitEntity;
+import com.budgetbuddy.budget.BudgetEntity;
+import com.budgetbuddy.category.CategoryEntity;
+import com.budgetbuddy.event.GroupBudgetCategoryLimitEntity;
+import com.budgetbuddy.event.GroupBudgetEntity;
+import com.budgetbuddy.event.GroupBudgetMemberEntity;
+import com.budgetbuddy.notification.NotificationEntity;
+import com.budgetbuddy.push.PushSubscriptionEntity;
+import com.budgetbuddy.transaction.TransactionEntity;
+import com.budgetbuddy.event.TripEntity;
+import com.budgetbuddy.auth.UserEntity;
+import com.budgetbuddy.common.exception.GlobalExceptionHandler;
+import com.budgetbuddy.alert.AlertEvaluationJobRepository;
+import com.budgetbuddy.budget.BudgetCategoryLimitRepository;
+import com.budgetbuddy.budget.BudgetRepository;
+import com.budgetbuddy.category.CategoryRepository;
+import com.budgetbuddy.auth.UserRepository;
+import com.budgetbuddy.alert.AlertEvaluationJobEnqueueService;
+import com.budgetbuddy.budget.BudgetService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -59,6 +75,7 @@ public class BudgetControllerHttpIntegrationTest {
     private BudgetService budgetService;
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
+    private com.budgetbuddy.common.security.AuthenticatedUserResolver authenticatedUsers;
 
     @BeforeAll
     static void setUpAll() {
@@ -119,7 +136,8 @@ public class BudgetControllerHttpIntegrationTest {
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-        BudgetController budgetController = new BudgetController(budgetService);
+        authenticatedUsers = org.mockito.Mockito.mock(com.budgetbuddy.common.security.AuthenticatedUserResolver.class);
+        BudgetController budgetController = new BudgetController(budgetService, authenticatedUsers);
         mockMvc = MockMvcBuilders.standaloneSetup(budgetController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
@@ -163,7 +181,15 @@ public class BudgetControllerHttpIntegrationTest {
         em.persist(user);
         em.flush();
         em.getTransaction().commit();
+        org.mockito.Mockito.when(authenticatedUsers.requireUserId(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(user.getId());
         return user;
+    }
+
+    private String budgetJson(BudgetEntity entity) throws Exception {
+        return objectMapper.writeValueAsString(new com.budgetbuddy.budget.BudgetDto(
+                entity.getId(), entity.getUserId(), entity.getMonth() == null ? null : entity.getYear(),
+                entity.getMonth() == null ? null : entity.getMonthValue(), entity.getTotalLimit(), entity.getCategoryLimits()));
     }
 
     private CategoryEntity createTestCategory(String name, Integer userId) {
@@ -190,7 +216,7 @@ public class BudgetControllerHttpIntegrationTest {
 
         mockMvc.perform(post("/api/budgets")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(requestBudget)))
+                        .content(budgetJson(requestBudget)))
                 .andDo(result -> {
                     if (result.getResolvedException() != null) {
                         result.getResolvedException().printStackTrace();
@@ -201,7 +227,7 @@ public class BudgetControllerHttpIntegrationTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.userId").value(user.getId()))
                 .andExpect(jsonPath("$.totalLimit").value(15000000))
-                .andExpect(jsonPath("$.month").value("2026-11-01"))
+                .andExpect(jsonPath("$.month").value(11))
                 .andExpect(jsonPath("$.categoryLimits", hasSize(2)));
 
         // Verify alert evaluation job was atomically enqueued
@@ -234,10 +260,11 @@ public class BudgetControllerHttpIntegrationTest {
         // 2. Client sends PUT request updating only totalLimit (categoryLimits is null)
         BudgetEntity updateRequest = new BudgetEntity();
         updateRequest.setTotalLimit(18000000L);
+        updateRequest.setCategoryLimits(null);
 
         mockMvc.perform(put("/api/budgets/" + existingBudget.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
+                        .content(budgetJson(updateRequest)))
                 .andDo(result -> {
                     if (result.getResolvedException() != null) {
                         result.getResolvedException().printStackTrace();
@@ -248,7 +275,7 @@ public class BudgetControllerHttpIntegrationTest {
                 .andExpect(jsonPath("$.id").value(existingBudget.getId()))
                 .andExpect(jsonPath("$.totalLimit").value(18000000))
                 .andExpect(jsonPath("$.userId").value(user.getId()))
-                .andExpect(jsonPath("$.month").value("2026-11-01"));
+                .andExpect(jsonPath("$.month").value(11));
 
         // Verify alert evaluation job was enqueued
         Optional<AlertEvaluationJobEntity> job = alertEvaluationJobRepository.findByUserIdAndBudgetMonth(
@@ -280,7 +307,7 @@ public class BudgetControllerHttpIntegrationTest {
 
         mockMvc.perform(put("/api/budgets/" + existingBudget.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
+                        .content(budgetJson(updateRequest)))
                 .andDo(result -> {
                     if (result.getResolvedException() != null) {
                         result.getResolvedException().printStackTrace();

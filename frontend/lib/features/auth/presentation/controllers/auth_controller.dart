@@ -11,7 +11,9 @@ class AuthController extends ChangeNotifier {
   final Future<dynamic> Function()? onPreLogout;
   final String? Function()? deviceTokenProvider;
 
-  AuthController(this._authRepo, {this.onPreLogout, this.deviceTokenProvider});
+  AuthController(this._authRepo, {this.onPreLogout, this.deviceTokenProvider, this.allowDemo = false});
+  final bool allowDemo;
+  int _generation = 0;
 
   AuthState _state = AuthState.initial;
   User? _user;
@@ -25,8 +27,10 @@ class AuthController extends ChangeNotifier {
 
   /// Restore active session on app startup / page reload without requiring re-login
   Future<bool> checkAuth() async {
+    final generation = ++_generation;
     try {
       final user = await _authRepo.getCurrentUser();
+      if (generation != _generation) return false;
       if (user != null) {
         _user = user;
         _setState(AuthState.authenticated);
@@ -35,14 +39,17 @@ class AuthController extends ChangeNotifier {
     } catch (_) {
       // Session missing or expired
     }
+    if (generation != _generation) return false;
     _setState(AuthState.unauthenticated);
     return false;
   }
 
   Future<bool> login(String email, String password) async {
+    final generation = ++_generation;
     _setState(AuthState.loading);
     try {
       final user = await _authRepo.login(email, password);
+      if (generation != _generation) return false;
       if (user != null) {
         _user = user;
         _setState(AuthState.authenticated);
@@ -53,6 +60,7 @@ class AuthController extends ChangeNotifier {
         return false;
       }
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = e.toString();
       _setState(AuthState.error);
       return false;
@@ -60,9 +68,11 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<bool> register(String name, String email, String password) async {
+    final generation = ++_generation;
     _setState(AuthState.loading);
     try {
       final user = await _authRepo.register(name, email, password);
+      if (generation != _generation) return false;
       if (user != null) {
         _user = user;
         _setState(AuthState.authenticated);
@@ -73,6 +83,7 @@ class AuthController extends ChangeNotifier {
         return false;
       }
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = e.toString();
       _setState(AuthState.error);
       return false;
@@ -80,18 +91,23 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> loginDemo() async {
+    if (!allowDemo) return;
+    final generation = ++_generation;
     _setState(AuthState.loading);
     try {
       final user = await _authRepo.loginDemo();
+      if (generation != _generation) return;
       _user = user;
       _setState(AuthState.authenticated);
     } catch (e) {
+      if (generation != _generation) return;
       _errorMessage = 'Không thể bắt đầu phiên demo.';
       _setState(AuthState.error);
     }
   }
 
   Future<void> logout({String? deviceToken}) async {
+    final generation = ++_generation;
     // 1. Initial token check (from parameter or provider)
     String? tokenToRevoke = deviceToken ?? deviceTokenProvider?.call();
 
@@ -128,17 +144,22 @@ class AuthController extends ChangeNotifier {
     tokenToRevoke ??= deviceTokenProvider?.call();
 
     // 4. Perform authenticated backend logout carrying the resolved device token
+    if (generation != _generation) return;
     await _authRepo.logout(deviceToken: tokenToRevoke);
+    if (generation != _generation) return;
     _user = null;
     _setState(AuthState.unauthenticated);
   }
 
   Future<void> updateProfile(User user) async {
+    final generation = _generation;
     try {
       final updated = await _authRepo.updateProfile(user);
+      if (generation != _generation) return;
       _user = updated;
       notifyListeners();
     } catch (e) {
+      if (generation != _generation) return;
       _errorMessage = 'Cập nhật thất bại. Vui lòng thử lại.';
       notifyListeners();
     }
@@ -152,5 +173,11 @@ class AuthController extends ChangeNotifier {
   void _setState(AuthState state) {
     _state = state;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    ++_generation;
+    super.dispose();
   }
 }

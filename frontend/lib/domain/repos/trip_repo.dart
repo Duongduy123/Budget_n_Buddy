@@ -8,6 +8,9 @@ abstract class TripRepo {
   Future<Trip> updateTrip(Trip trip);
   Future<void> deleteTrip(int id);
   Future<void> addMember(int tripId, TripMember member);
+
+  Future<TripMember> addMemberByEmail(int tripId, String email) =>
+      throw UnsupportedError('Email membership requires API');
   Future<void> removeMember(int tripId, int userId);
 
   // Group budget, membership & transaction operations

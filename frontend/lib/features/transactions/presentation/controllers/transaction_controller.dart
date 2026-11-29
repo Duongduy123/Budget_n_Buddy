@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../../domain/entities/transaction.dart';
 import '../../../../domain/usecases/transaction_usecases.dart';
 
@@ -46,14 +47,33 @@ class TransactionController extends ChangeNotifier {
       _filterStartDate != null ||
       _filterEndDate != null;
 
+  int _generation = 0;
+  int? _currentUserId;
+  void clear() {
+    ++_generation;
+    _currentUserId = null;
+    _isSubmitting = false;
+    _allTransactions = [];
+    _filteredTransactions = [];
+    _state = TransactionLoadState.initial;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Future<void> loadTransactions(int userId) async {
+    if (_currentUserId != userId) clear();
+    _currentUserId = userId;
+    final generation = ++_generation;
     _state = TransactionLoadState.loading;
     notifyListeners();
     try {
-      _allTransactions = await _getTransactions(userId);
+      final fetched = await _getTransactions(userId);
+      if (generation != _generation) return;
+      _allTransactions = fetched;
       _applyFilters();
       _state = TransactionLoadState.loaded;
     } catch (e) {
+      if (generation != _generation) return;
       _errorMessage = 'Không thể tải giao dịch. Vui lòng thử lại.';
       _state = TransactionLoadState.error;
     }
@@ -61,6 +81,8 @@ class TransactionController extends ChangeNotifier {
   }
 
   Future<bool> addTransaction({
+    List<int>? participantUserIds,
+    Map<int, int>? splitAmounts,
     required int userId,
     required int categoryId,
     required int amount,
@@ -68,13 +90,19 @@ class TransactionController extends ChangeNotifier {
     required String title,
     String? note,
     String? paymentMethod,
+    int? walletId,
+    int? tripId,
+    int? paidByUserId,
   }) async {
+    final generation = _generation;
     if (_isSubmitting) return false;
     _isSubmitting = true;
     notifyListeners();
     try {
       final tx = Transaction(
         id: null,
+        participantUserIds: participantUserIds,
+        splitAmounts: splitAmounts,
         userId: userId,
         categoryId: categoryId,
         amount: amount,
@@ -82,15 +110,20 @@ class TransactionController extends ChangeNotifier {
         title: title,
         note: note,
         paymentMethod: paymentMethod,
+        walletId: walletId,
+        tripId: tripId,
+        paidByUserId: paidByUserId,
         createdAt: DateTime.now(),
       );
       final added = await _addTransaction(tx);
+      if (generation != _generation) return false;
       _allTransactions.insert(0, added);
       _applyFilters();
       _isSubmitting = false;
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = 'Không thể thêm giao dịch. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();
@@ -99,11 +132,13 @@ class TransactionController extends ChangeNotifier {
   }
 
   Future<bool> updateTransaction(Transaction transaction) async {
+    final generation = _generation;
     if (_isSubmitting) return false;
     _isSubmitting = true;
     notifyListeners();
     try {
       final updated = await _updateTransaction(transaction);
+      if (generation != _generation) return false;
       final idx = _allTransactions.indexWhere((t) => t.id == updated.id);
       if (idx != -1) _allTransactions[idx] = updated;
       _applyFilters();
@@ -111,6 +146,7 @@ class TransactionController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = 'Không thể cập nhật giao dịch. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();
@@ -119,13 +155,16 @@ class TransactionController extends ChangeNotifier {
   }
 
   Future<bool> deleteTransaction(int id) async {
+    final generation = _generation;
     try {
       await _deleteTransaction(id);
+      if (generation != _generation) return false;
       _allTransactions.removeWhere((t) => t.id == id);
       _applyFilters();
       notifyListeners();
       return true;
     } catch (e) {
+      if (generation != _generation) return false;
       _errorMessage = 'Không thể xóa giao dịch.';
       notifyListeners();
       return false;

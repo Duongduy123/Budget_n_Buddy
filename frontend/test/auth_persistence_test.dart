@@ -1,8 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart' as testing;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:budget_buddy/core/services/api_client.dart';
 import 'package:budget_buddy/data/repos/api_auth_repo.dart';
+import 'package:budget_buddy/features/auth/presentation/controllers/auth_controller.dart';
 
 class MockHttpPersistenceClient extends http.BaseClient {
   String? lastPath;
@@ -10,6 +14,11 @@ class MockHttpPersistenceClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path == '/api/auth/csrf') {
+      return http.StreamedResponse(Stream.value(
+        '{"token":"test-csrf","headerName":"X-XSRF-TOKEN"}'.codeUnits), 200,
+        headers: {'content-type': 'application/json'});
+    }
     lastPath = request.url.path;
     lastAuthHeader = request.headers['authorization'];
 
@@ -71,6 +80,56 @@ class MockHttpPersistenceClient extends http.BaseClient {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('cookie-only restored account sends authenticated server logout', () async {
+    SharedPreferences.setMockInitialValues({});
+    final paths = <String>[];
+    final client = ApiClient(client: testing.MockClient((request) async {
+      paths.add(request.url.path);
+      if (request.url.path == '/api/auth/csrf') {
+        return http.Response('{"token":"cookie-csrf"}', 200);
+      }
+      if (request.url.path == '/api/auth/me') {
+        return http.Response('{"id":9,"name":"Cookie user","email":"cookie@example.test"}', 200);
+      }
+      expect(request.url.path, '/api/auth/logout');
+      expect(request.headers['X-XSRF-TOKEN'], 'cookie-csrf');
+      return http.Response('', 204);
+    }));
+    final repo = ApiAuthRepo(client: client);
+    expect((await repo.getCurrentUser())?.id, 9);
+    expect(client.authToken, isNull);
+    await repo.logout();
+    expect(paths, ['/api/auth/me', '/api/auth/csrf', '/api/auth/logout']);
+  });
+
+  test('stale session check cannot clear a newer login or its persisted token', () async {
+    SharedPreferences.setMockInitialValues({'budgetbuddy_auth_token': 'A-token'});
+    final oldResponse = Completer<http.Response>();
+    final oldRequested = Completer<void>();
+    final client = ApiClient(client: testing.MockClient((request) async {
+      if (request.url.path == '/api/auth/me') {
+        oldRequested.complete();
+        return oldResponse.future;
+      }
+      if (request.url.path == '/api/auth/csrf') return http.Response('{"token":"login-csrf"}', 200);
+      return http.Response(jsonEncode({'token': 'B-token', 'user': {
+        'id': 2, 'name': 'B', 'email': 'b@example.test',
+      }}), 200);
+    }));
+    final controller = AuthController(ApiAuthRepo(client: client));
+    final oldCheck = controller.checkAuth();
+    await oldRequested.future;
+    expect(await controller.login('b@example.test', 'password123'), isTrue);
+    oldResponse.complete(http.Response('Unauthorized', 401));
+    expect(await oldCheck, isFalse);
+    expect(controller.isAuthenticated, isTrue);
+    expect(controller.user?.id, 2);
+    expect(client.authToken, 'B-token');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('budgetbuddy_auth_token'), 'B-token');
+    controller.dispose();
+  });
 
   group('Auth Session Persistence (F5 Refresh)', () {
     setUp(() {

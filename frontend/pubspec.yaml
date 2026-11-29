@@ -38,6 +38,7 @@ dependencies:
 
   url_launcher: ^6.3.0 # Dùng để mở deep link Google Maps hoặc rạp phim khi bấm vào Card
   image_picker: ^1.2.4
+  speech_to_text: ^7.0.0
 
 dev_dependencies:
   flutter_test:

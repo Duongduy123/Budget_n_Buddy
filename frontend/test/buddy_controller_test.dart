@@ -76,6 +76,39 @@ class MockBuddyRepo implements BuddyRepo {
   }
 
   @override
+  Future<BuddyChatMessage> recommendActivities({
+    required int userId,
+    required int budget,
+    required int groupSize,
+    required String setting,
+    String? preferences,
+  }) async {
+    return BuddyChatMessage(
+      sender: 'buddy',
+      text: 'Chuỗi hoạt động cho nhóm $groupSize người ($setting) trong ngân sách $budgetđ',
+      timestamp: DateTime.now(),
+      itinerary: BuddyItineraryData(
+        title: 'Chuỗi hoạt động nhóm $groupSize người',
+        totalBudget: budget,
+        totalAllocated: budget,
+        items: const [
+          BuddyItineraryItemData(
+            timeSlot: 'Chặng 1',
+            activityTitle: 'Board Game Cafe',
+            categoryName: 'Giải trí',
+            estimatedAmount: 260000,
+          ),
+        ],
+      ),
+      action: BuddyActionData(
+        actionType: 'CREATE_EVENT_BUDGET',
+        description: 'Tạo Event Budget cho nhóm',
+        payload: {'totalLimit': budget},
+      ),
+    );
+  }
+
+  @override
   Future<Map<String, dynamic>> executeAction({
     required int userId,
     required String actionType,
@@ -199,6 +232,23 @@ void main() {
       expect(restored.replyToText, greetingMsg.text);
       expect(restored.replyToSender, 'Buddy');
       expect(restored.imageBase64, testImageBase64);
+    });
+
+    test('recommendGroupActivities generates itinerary and CREATE_EVENT_BUDGET action', () async {
+      await controller.initSession();
+      await controller.recommendGroupActivities(
+        budget: 800000,
+        groupSize: 4,
+        setting: 'INDOOR',
+        preferences: 'board game',
+      );
+
+      final last = controller.messages.last;
+      expect(last.itinerary, isNotNull);
+      expect(last.itinerary!.totalBudget, 800000);
+      expect(last.action, isNotNull);
+      expect(last.action!.actionType, 'CREATE_EVENT_BUDGET');
+      expect(controller.currentStep, 'COMPLETED');
     });
   });
 }

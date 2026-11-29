@@ -1,4 +1,3 @@
-
 class ParsedExpenseCandidate {
   final String title;
   final int? categoryId;
@@ -65,7 +64,9 @@ class MockAiParserService implements AiParserService {
     final now = DateTime.now();
     return [
       ParsedExpenseCandidate(
-        title: (hint != null && hint.trim().isNotEmpty) ? hint.trim() : 'Hóa đơn thanh toán',
+        title: (hint != null && hint.trim().isNotEmpty)
+            ? hint.trim()
+            : 'Hóa đơn thanh toán',
         categoryId: 1, // Food & Dining default
         amount: 150000,
         date: DateTime(now.year, now.month, now.day),
@@ -74,6 +75,7 @@ class MockAiParserService implements AiParserService {
       ),
     ];
   }
+
   @override
   Future<List<ParsedExpenseCandidate>> parseExpenses(String description) async {
     // Simulate processing delay
@@ -94,13 +96,15 @@ class MockAiParserService implements AiParserService {
     if (grabMatch != null) {
       final amount = _parseAmount(grabMatch.group(1) ?? '0');
       if (amount > 0) {
-        results.add(ParsedExpenseCandidate(
-          title: 'Grab',
-          categoryId: 2,
-          amount: amount,
-          date: today,
-          note: 'Di chuyển bằng Grab',
-        ));
+        results.add(
+          ParsedExpenseCandidate(
+            title: 'Grab',
+            categoryId: 2,
+            amount: amount,
+            date: today,
+            note: 'Di chuyển bằng Grab',
+          ),
+        );
       }
     }
 
@@ -136,46 +140,57 @@ class MockAiParserService implements AiParserService {
         }
 
         if (amount > 0) {
-          results.add(ParsedExpenseCandidate(
-            title: title,
-            categoryId: 1,
-            amount: amount,
-            date: today,
-          ));
+          results.add(
+            ParsedExpenseCandidate(
+              title: title,
+              categoryId: 1,
+              amount: amount,
+              date: today,
+            ),
+          );
         }
       }
     }
 
     // Cà phê / cafe / coffee (Category 1: Food & Beverage)
-    final coffeeMatch = RegExp(r'(?:cà phê|cafe|coffee)[^\d]*(\d[\d.,]*)').firstMatch(normalized);
+    final coffeeMatch = RegExp(r'(?:cà phê|cafe|coffee)[^\d]*(\d[\d.,]*)')
+        .firstMatch(normalized);
     if (coffeeMatch != null) {
       final amount = _parseAmount(coffeeMatch.group(1) ?? '0');
       if (amount > 0) {
-        results.add(ParsedExpenseCandidate(
-          title: 'Cà phê',
-          categoryId: 1,
-          amount: amount,
-          date: today,
-        ));
+        results.add(
+          ParsedExpenseCandidate(
+            title: 'Cà phê',
+            categoryId: 1,
+            amount: amount,
+            date: today,
+          ),
+        );
       }
     }
 
     // Siêu thị / mua sắm / shopping (Category 3: Shopping)
-    final shoppingMatch = RegExp(r'(?:siêu thị|mua sắm|shopping)[^\d]*(\d[\d.,]*)').firstMatch(normalized);
+    final shoppingMatch = RegExp(
+      r'(?:siêu thị|mua sắm|shopping)[^\d]*(\d[\d.,]*)',
+    ).firstMatch(normalized);
     if (shoppingMatch != null) {
       final amount = _parseAmount(shoppingMatch.group(1) ?? '0');
       if (amount > 0) {
-        results.add(ParsedExpenseCandidate(
-          title: 'Mua sắm',
-          categoryId: 3,
-          amount: amount,
-          date: today,
-        ));
+        results.add(
+          ParsedExpenseCandidate(
+            title: 'Mua sắm',
+            categoryId: 3,
+            amount: amount,
+            date: today,
+          ),
+        );
       }
     }
 
     // Điện / nước / internet / utilities (Category 5: Bills & Utilities)
-    final utilityMatch = RegExp(r'(?:tiền điện|tiền nước|internet|điện thoại)[^\d]*(\d[\d.,]*)').firstMatch(normalized);
+    final utilityMatch = RegExp(
+      r'(?:tiền điện|tiền nước|internet|điện thoại)[^\d]*(\d[\d.,]*)',
+    ).firstMatch(normalized);
     if (utilityMatch != null) {
       final amount = _parseAmount(utilityMatch.group(1) ?? '0');
       final matchStr = utilityMatch.group(0) ?? '';
@@ -191,30 +206,35 @@ class MockAiParserService implements AiParserService {
       }
 
       if (amount > 0) {
-        results.add(ParsedExpenseCandidate(
-          title: title,
-          categoryId: 5,
-          amount: amount,
-          date: today,
-        ));
+        results.add(
+          ParsedExpenseCandidate(
+            title: title,
+            categoryId: 5,
+            amount: amount,
+            date: today,
+          ),
+        );
       }
     }
 
     // Generic fallback: find any amount with context (Category 8: Other)
     if (results.isEmpty) {
       // Try to find a single amount and create uncertain candidate
-      final amountMatch = RegExp(r'(\d[\d.,]*)\s*(?:đồng|nghìn|k|triệu)').firstMatch(normalized);
+      final amountMatch = RegExp(r'(\d[\d.,]*)\s*(?:đồng|nghìn|k|triệu)')
+          .firstMatch(normalized);
       if (amountMatch != null) {
         final amount = _parseAmount(amountMatch.group(1) ?? '0');
         if (amount > 0) {
-          results.add(ParsedExpenseCandidate(
-            title: 'Chi tiêu',
-            categoryId: null,
-            amount: amount,
-            date: today,
-            isUncertain: true,
-            uncertaintyReason: 'Không thể xác định danh mục và tên giao dịch',
-          ));
+          results.add(
+            ParsedExpenseCandidate(
+              title: 'Chi tiêu',
+              categoryId: null,
+              amount: amount,
+              date: today,
+              isUncertain: true,
+              uncertaintyReason: 'Không thể xác định danh mục và tên giao dịch',
+            ),
+          );
         }
       }
     }
@@ -224,7 +244,12 @@ class MockAiParserService implements AiParserService {
 
   int _parseAmount(String raw) {
     // Remove dots used as thousands separators
-    final cleaned = raw.replaceAll('.', '').replaceAll(',', '').trim();
+    var cleaned = raw.trim();
+    if (RegExp(r'^[0-9]{1,3}([.,][0-9]{3})+$').hasMatch(cleaned)) {
+      cleaned = cleaned.replaceAll('.', '').replaceAll(',', '');
+    } else if (!RegExp(r'^[0-9]+$').hasMatch(cleaned)) {
+      return 0;
+    }
     final value = int.tryParse(cleaned) ?? 0;
     // If the value looks like "45" (for 45k), handle context multipliers elsewhere
     // Basic: if <= 999, assume "nghìn" (thousands)

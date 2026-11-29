@@ -1,9 +1,6 @@
-enum NotificationType {
-  budgetAlert,
-  monthlySummary,
-  tripUpdate,
-  system,
-}
+import '../../core/utils/vnd_amount.dart';
+
+enum NotificationType { budgetAlert, monthlySummary, tripUpdate, system }
 
 class NotificationItem {
   final int? id;
@@ -55,7 +52,9 @@ class NotificationItem {
     DateTime created;
     try {
       final rawCreated = json['createdAt']?.toString();
-      created = rawCreated != null ? DateTime.parse(rawCreated).toLocal() : DateTime.now();
+      created = rawCreated != null
+          ? DateTime.parse(rawCreated).toLocal()
+          : DateTime.now();
     } catch (_) {
       created = DateTime.now();
     }
@@ -74,8 +73,12 @@ class NotificationItem {
       groupBudgetId: (json['groupBudgetId'] as num?)?.toInt(),
       tripId: (json['tripId'] as num?)?.toInt(),
       categoryId: (json['categoryId'] as num?)?.toInt(),
-      observedAmount: (json['observedAmount'] as num?)?.toInt(),
-      thresholdAmount: (json['thresholdAmount'] as num?)?.toInt(),
+      observedAmount: (json['observedAmount'] == null
+          ? null
+          : readVnd(json['observedAmount'])),
+      thresholdAmount: (json['thresholdAmount'] == null
+          ? null
+          : readVnd(json['thresholdAmount'])),
       rawType: json['notificationType']?.toString() ?? typeStr,
     );
   }

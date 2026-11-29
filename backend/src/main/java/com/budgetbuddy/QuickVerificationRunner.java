@@ -1,8 +1,16 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.dto.*;
-import com.budgetbuddy.entity.*;
-import com.budgetbuddy.service.*;
+import com.budgetbuddy.auth.dto.AuthResponse;
+import com.budgetbuddy.auth.dto.LoginRequest;
+import com.budgetbuddy.transaction.dto.ParsedExpenseDto;
+import com.budgetbuddy.auth.dto.RegisterRequest;
+import com.budgetbuddy.transaction.dto.SpendingSummaryDto;
+import com.budgetbuddy.budget.BudgetEntity;
+import com.budgetbuddy.transaction.TransactionEntity;
+import com.budgetbuddy.auth.AuthService;
+import com.budgetbuddy.budget.BudgetService;
+import com.budgetbuddy.transaction.ExpenseParserService;
+import com.budgetbuddy.transaction.TransactionService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -13,7 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @SpringBootApplication
-@Profile("test")
+@Profile("demo-verification")
 @Order(2)
 public class QuickVerificationRunner implements CommandLineRunner {
 
@@ -48,7 +56,7 @@ public class QuickVerificationRunner implements CommandLineRunner {
         AuthResponse loginRes = authService.login(new LoginRequest("demo@budgetbuddy.vn", "demo123"));
         Integer demoUserId = loginRes.getUser().getId();
         assert demoUserId != null && demoUserId > 0 : "Expected generated integer user id";
-        System.out.println("PASS (User ID: " + demoUserId + ", Name: " + loginRes.getUser().getName() + ", Token: " + loginRes.getToken() + ")");
+        System.out.println("PASS (User ID: " + demoUserId + ", Name: " + loginRes.getUser().getName() + ")");
 
         // 2. Auth Register Test
         System.out.print("[TEST 2/5] Testing User Registration ... ");

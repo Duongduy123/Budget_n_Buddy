@@ -1,17 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
 import '../../../../domain/entities/trip.dart';
+import '../../../../core/services/api_client.dart';
+import '../../../../core/constants/api_constants.dart';
+import '../../../../domain/entities/transaction.dart' as ledger;
+import '../widgets/event_finance_panel.dart';
+import '../../../transactions/presentation/widgets/add_transaction_sheet.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_member_dialog.dart';
 
-class TripDetailPage extends StatelessWidget {
+class TripDetailPage extends StatefulWidget {
   final int tripId;
 
   const TripDetailPage({super.key, required this.tripId});
+
+  @override
+  State<TripDetailPage> createState() => _TripDetailPageState();
+}
+
+class _TripDetailPageState extends State<TripDetailPage> {
+  List<ledger.Transaction> _eventTransactions = [];
+  String? _loadError;
+  int get tripId => widget.tripId;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+  }
+
+  Future<void> _reload() async {
+    try {
+      final data = await context.read<ApiClient>().get(
+        ApiConstants.eventTransactions(tripId),
+      ) as List;
+      final transactions = data.map((raw) {
+        final m = raw as Map<String, dynamic>;
+        return ledger.Transaction(
+          id: m['id'] as int,
+          userId: m['userId'] as int,
+          categoryId: m['categoryId'] as int,
+          amount: m['amount'] as int,
+          date: DateTime.parse(m['date'] as String),
+          title: m['title'] as String? ?? '',
+          paidByUserId: m['paidByUserId'] as int?,
+          tripId: tripId,
+          createdAt: DateTime.parse(m['createdAt'] as String),
+        );
+      }).toList();
+      if (mounted) {
+        setState(() {
+          _eventTransactions = transactions;
+          _loadError = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loadError = 'Không thể tải chi tiêu của nhóm');
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,9 +72,9 @@ class TripDetailPage extends StatelessWidget {
 
     if (trip == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Chi tiết chuyến đi')),
+        appBar: AppBar(title: const Text('Chi tiết Event Budget')),
         body: const Center(
-          child: Text('Không tìm thấy chuyến đi này hoặc đã bị xóa.'),
+          child: Text('Không tìm thấy Event Budget này hoặc đã bị xóa.'),
         ),
       );
     }
@@ -33,17 +85,16 @@ class TripDetailPage extends StatelessWidget {
 
     final budgetLimit = trip.budgetLimit ?? 0;
     final memberCount = trip.members.isEmpty ? 1 : trip.members.length;
-    final perPersonBudget = budgetLimit > 0 ? (budgetLimit / memberCount).round() : 0;
+    final perPersonBudget = budgetLimit > 0
+        ? (budgetLimit / memberCount).round()
+        : 0;
 
-    // Mock spent items for realistic prototype visualization
-    final mockSpentItems = [
-      {'title': 'Chỗ ở / Khách sạn', 'amount': (budgetLimit * 0.45).round(), 'icon': Icons.hotel_outlined},
-      {'title': 'Di chuyển / Vé máy bay / Xe', 'amount': (budgetLimit * 0.20).round(), 'icon': Icons.directions_car_outlined},
-      {'title': 'Ăn uống chung', 'amount': (budgetLimit * 0.15).round(), 'icon': Icons.restaurant_outlined},
-    ];
-    final totalMockSpent = mockSpentItems.fold<int>(0, (sum, i) => sum + (i['amount'] as int));
-    final perPersonSpent = memberCount > 0 ? (totalMockSpent / memberCount).round() : 0;
-    final spentPercent = budgetLimit > 0 ? ((totalMockSpent / budgetLimit) * 100).round() : 0;
+    final eventTxs = _eventTransactions;
+
+    final totalSpent = eventTxs.fold<int>(0, (sum, tx) => sum + tx.amount);
+    final spentPercent = budgetLimit > 0
+        ? ((totalSpent / budgetLimit) * 100).round()
+        : 0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -51,8 +102,16 @@ class TripDetailPage extends StatelessWidget {
         title: Text(trip.name),
         actions: [
           IconButton(
+            icon: const Icon(Icons.add_card_rounded, color: AppColors.primary),
+            tooltip: 'Thêm chi tiêu sự kiện',
+            onPressed: () async {
+              await AddTransactionSheet.show(context, tripId: trip.id);
+              await _reload();
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.delete_outline, color: AppColors.error),
-            tooltip: 'Xóa chuyến đi',
+            tooltip: 'Xóa Event Budget',
             onPressed: () => _confirmDelete(context, trip, tripCtrl),
           ),
         ],
@@ -62,30 +121,14 @@ class TripDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Future Scope Disclaimer Banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, size: 20, color: Color(0xFF2563EB)),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Bản thử nghiệm (Mock Prototype): Dữ liệu thành viên và chi tiêu nhóm được lưu trữ tạm thời trong bộ nhớ phiên làm việc.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF1E40AF), height: 1.3),
-                    ),
-                  ),
-                ],
-              ),
+            if (_loadError != null)
+              TextButton(onPressed: _reload, child: Text(_loadError!)),
+            EventFinancePanel(
+              key: ValueKey(_eventTransactions),
+              tripId: tripId,
+              ownerId: trip.ownerId,
             ),
             const SizedBox(height: 16),
-
             // Header Overview Card
             AppCard(
               child: Column(
@@ -99,7 +142,11 @@ class TripDetailPage extends StatelessWidget {
                           color: AppColors.primaryLight,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.flight_takeoff_rounded, color: AppColors.primary, size: 24),
+                        child: const Icon(
+                          Icons.flight_takeoff_rounded,
+                          color: AppColors.primary,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -119,13 +166,19 @@ class TripDetailPage extends StatelessWidget {
                               trip.endDate != null
                                   ? '${Formatters.formatDate(trip.startDate)} - ${Formatters.formatDate(trip.endDate!)} ($durationDays ngày)'
                                   : Formatters.formatDate(trip.startDate),
-                              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primaryLight,
                           borderRadius: BorderRadius.circular(12),
@@ -141,13 +194,18 @@ class TripDetailPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (trip.description != null && trip.description!.isNotEmpty) ...[
+                  if (trip.description != null &&
+                      trip.description!.isNotEmpty) ...[
                     const SizedBox(height: 14),
                     const Divider(height: 1),
                     const SizedBox(height: 12),
                     Text(
                       trip.description!,
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ],
@@ -162,7 +220,11 @@ class TripDetailPage extends StatelessWidget {
                 children: [
                   const Text(
                     'Ngân sách & Định mức chi tiêu nhóm',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Row(
@@ -171,22 +233,46 @@ class TripDetailPage extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Tổng ngân sách', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          const Text(
+                            'Tổng ngân sách',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
-                            budgetLimit > 0 ? Formatters.formatVND(budgetLimit) : 'Chưa đặt',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary),
+                            budgetLimit > 0
+                                ? Formatters.formatVND(budgetLimit)
+                                : 'Chưa đặt',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                            ),
                           ),
                         ],
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text('Dự kiến / người', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          const Text(
+                            'Dự kiến / người',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
-                            perPersonBudget > 0 ? Formatters.formatVND(perPersonBudget) : '—',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                            perPersonBudget > 0
+                                ? Formatters.formatVND(perPersonBudget)
+                                : '—',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ],
                       ),
@@ -203,15 +289,20 @@ class TripDetailPage extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Ước tính đã chi: ${Formatters.formatVND(totalMockSpent)}',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          'Đã chi: ${Formatters.formatVND(totalSpent)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         Text(
                           '$spentPercent% ngân sách',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: spentPercent > 100 ? AppColors.error : AppColors.primaryDark,
+                            color: spentPercent > 100
+                                ? AppColors.error
+                                : AppColors.primaryDark,
                           ),
                         ),
                       ],
@@ -237,26 +328,41 @@ class TripDetailPage extends StatelessWidget {
                           children: [
                             const Text(
                               'Thành viên',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.primaryLight,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 '${trip.members.length}',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primaryDark,
+                                ),
                               ),
                             ),
                           ],
                         ),
                         TextButton.icon(
-                          onPressed: () => _showAddMember(context, trip, tripCtrl),
+                          onPressed: () =>
+                              _showAddMember(context, trip, tripCtrl),
                           icon: const Icon(Icons.person_add_outlined, size: 16),
-                          label: const Text('Thêm bạn', style: TextStyle(fontSize: 12)),
+                          label: const Text(
+                            'Thêm bạn',
+                            style: TextStyle(fontSize: 12),
+                          ),
                         ),
                       ],
                     ),
@@ -267,7 +373,10 @@ class TripDetailPage extends StatelessWidget {
                       child: Center(
                         child: Text(
                           'Chưa có thành viên nào trong nhóm.',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     )
@@ -302,12 +411,18 @@ class TripDetailPage extends StatelessWidget {
                             children: [
                               Text(
                                 member.name,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               if (member.isOwner) ...[
                                 const SizedBox(width: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppColors.primaryLight,
                                     borderRadius: BorderRadius.circular(6),
@@ -324,15 +439,26 @@ class TripDetailPage extends StatelessWidget {
                               ],
                             ],
                           ),
-                          subtitle: member.email != null
-                              ? Text(member.email!, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary))
-                              : null,
+                          subtitle: Builder(
+                            builder: (_) {
+                              return Text(member.email ?? '');
+                            },
+                          ),
                           trailing: member.isOwner
                               ? null
                               : IconButton(
-                                  icon: const Icon(Icons.remove_circle_outline, size: 20, color: AppColors.textHint),
+                                  icon: const Icon(
+                                    Icons.remove_circle_outline,
+                                    size: 20,
+                                    color: AppColors.textHint,
+                                  ),
                                   tooltip: 'Xóa khỏi nhóm',
-                                  onPressed: () => _confirmRemoveMember(context, trip, member, tripCtrl),
+                                  onPressed: () => _confirmRemoveMember(
+                                    context,
+                                    trip,
+                                    member,
+                                    tripCtrl,
+                                  ),
                                 ),
                         );
                       },
@@ -343,7 +469,7 @@ class TripDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
 
-            // Mock Expense Allocation / Breakdown Card
+            // Event Expenses & Per-Member Split Card
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,63 +478,93 @@ class TripDetailPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'Phân bổ chi tiêu mẫu',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
+                        'Chi tiêu theo sự kiện',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
                         ),
-                        child: const Text(
-                          'Mô phỏng',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFC2410C)),
+                      ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          await AddTransactionSheet.show(
+                            context,
+                            tripId: trip.id,
+                          );
+                          await _reload();
+                        },
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text(
+                          'Thêm chi tiêu',
+                          style: TextStyle(fontSize: 12),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Các khoản chi tiêu ước tính cho chuyến đi và cách chia đều cho từng thành viên:',
-                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 14),
-                  ...mockSpentItems.map((item) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        children: [
-                          Icon(item['icon'] as IconData, size: 18, color: AppColors.primary),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              item['title'] as String,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  if (eventTxs.isEmpty)
+                    const Text(
+                      'Chưa có giao dịch gắn với Event Budget này. Bấm "Thêm chi tiêu" để ghi nhận khoản chi và theo dõi đóng góp từng thành viên.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
+                    )
+                  else
+                    ...eventTxs.map((tx) {
+                      final payerId = tx.paidByUserId ?? tx.userId;
+                      final payerName =
+                          trip.members
+                              .where((m) => m.userId == payerId)
+                              .map((m) => m.name)
+                              .firstOrNull ??
+                          'Thành viên #$payerId';
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.receipt_long_outlined,
+                              size: 18,
+                              color: AppColors.primary,
                             ),
-                          ),
-                          Text(
-                            Formatters.formatVND(item['amount'] as int),
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                  const Divider(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Mỗi thành viên đóng góp:',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                      ),
-                      Text(
-                        Formatters.formatVND(perPersonSpent),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primary),
-                      ),
-                    ],
-                  ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tx.title.isNotEmpty
+                                        ? tx.title
+                                        : (tx.note ?? 'Chi tiêu sự kiện'),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Người trả: $payerName',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              Formatters.formatVND(tx.amount),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
                 ],
               ),
             ),
@@ -419,15 +575,21 @@ class TripDetailPage extends StatelessWidget {
     );
   }
 
-  Future<void> _showAddMember(BuildContext context, Trip trip, TripController tripCtrl) async {
+  Future<void> _showAddMember(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+  ) async {
     final effectiveId = trip.id ?? tripId;
     final newMember = await AddTripMemberDialog.show(context, effectiveId);
     if (newMember != null) {
-      final ok = await tripCtrl.addMember(effectiveId, newMember);
+      final ok = await tripCtrl.addMemberByEmail(effectiveId, newMember);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ok ? 'Đã thêm ${newMember.name} vào nhóm' : 'Không thể thêm thành viên'),
+            content: Text(
+              ok ? 'Đã thêm $newMember vào nhóm' : 'Không thể thêm thành viên',
+            ),
             backgroundColor: ok ? AppColors.primary : AppColors.error,
           ),
         );
@@ -471,7 +633,11 @@ class TripDetailPage extends StatelessWidget {
     }
   }
 
-  Future<void> _confirmDelete(BuildContext context, Trip trip, TripController tripCtrl) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+  ) async {
     final effectiveId = trip.id ?? tripId;
     final confirmed = await showDialog<bool>(
       context: context,

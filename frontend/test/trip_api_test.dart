@@ -19,8 +19,15 @@ class MockHttpClient extends http.BaseClient {
 
   MockHttpClient(this.handler);
 
+
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path == '/api/auth/csrf') {
+      return http.StreamedResponse(Stream.value(
+        '{"token":"test-csrf","headerName":"X-XSRF-TOKEN"}'.codeUnits), 200,
+        headers: {'content-type': 'application/json'});
+    }
     final bodyBytes = await request.finalize().toBytes();
     final httpRequest = http.Request(request.method, request.url)
       ..headers.addAll(request.headers);
@@ -42,6 +49,9 @@ class FakeTripRepo implements TripRepo {
   List<Trip> currentResult = [];
   bool shouldThrow = false;
   int getTripsCallCount = 0;
+
+  @override
+  Future<TripMember> addMemberByEmail(int tripId, String email) async => throw UnsupportedError('Requires registered account API');
 
   @override
   Future<List<Trip>> getTrips(int userId) async {

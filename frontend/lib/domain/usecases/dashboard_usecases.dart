@@ -45,7 +45,11 @@ class GetDashboardSummary {
   GetDashboardSummary(this._transactionRepo, this._budgetRepo);
 
   Future<DashboardSummary> call(int userId, int year, int month) async {
-    final transactions = await _transactionRepo.getTransactionsByMonth(userId, year, month);
+    final transactions = await _transactionRepo.getTransactionsByMonth(
+      userId,
+      year,
+      month,
+    );
     final budget = await _budgetRepo.getBudgetForMonth(userId, year, month);
 
     final totalSpending = transactions.fold<int>(0, (sum, t) => sum + t.amount);
@@ -78,31 +82,38 @@ class GetDashboardSummary {
   }
 
   List<WeeklySpending> _buildWeeklyData(
-      List<Transaction> transactions, int year, int month) {
+    List<Transaction> transactions,
+    int year,
+    int month,
+  ) {
     final firstDay = DateTime(year, month, 1);
-    final lastDay = DateTime(year, month + 1, 0);
+    final nextMonth = DateTime(year, month + 1, 1);
 
     final weeks = <WeeklySpending>[];
     DateTime weekStart = firstDay;
 
-    while (!weekStart.isAfter(lastDay)) {
-      final weekEnd = weekStart.add(const Duration(days: 6));
-      final effectiveEnd = weekEnd.isAfter(lastDay) ? lastDay : weekEnd;
+    while (weekStart.isBefore(nextMonth)) {
+      final weekEnd = weekStart.add(const Duration(days: 7));
+      final effectiveEnd = weekEnd.isAfter(nextMonth) ? nextMonth : weekEnd;
 
-      final weekTxs = transactions.where((t) =>
-          !t.date.isBefore(weekStart) && !t.date.isAfter(effectiveEnd));
+      final weekTxs = transactions.where(
+        (t) => !t.date.isBefore(weekStart) && t.date.isBefore(effectiveEnd),
+      );
 
       final total = weekTxs.fold<int>(0, (sum, t) => sum + t.amount);
       final byCategory = <int, int>{};
       for (final tx in weekTxs) {
-        byCategory[tx.categoryId] = (byCategory[tx.categoryId] ?? 0) + tx.amount;
+        byCategory[tx.categoryId] =
+            (byCategory[tx.categoryId] ?? 0) + tx.amount;
       }
 
-      weeks.add(WeeklySpending(
-        weekStart: weekStart,
-        total: total,
-        byCategory: byCategory,
-      ));
+      weeks.add(
+        WeeklySpending(
+          weekStart: weekStart,
+          total: total,
+          byCategory: byCategory,
+        ),
+      );
 
       weekStart = weekStart.add(const Duration(days: 7));
     }
@@ -124,12 +135,11 @@ class GetMonthlyTrend {
     for (int i = months - 1; i >= 0; i--) {
       final date = DateTime(now.year, now.month - i, 1);
       final total = await _transactionRepo.getTotalSpendingForMonth(
-          userId, date.year, date.month);
-      result.add({
-        'year': date.year,
-        'month': date.month,
-        'total': total,
-      });
+        userId,
+        date.year,
+        date.month,
+      );
+      result.add({'year': date.year, 'month': date.month, 'total': total});
     }
 
     return result;

@@ -72,6 +72,7 @@ GoogleService-Info.plist
 *.db
 *.db-journal
 *.bak
+*.zip
 
 # Python virtual environments (if the project has a backend)
 .venv/
@@ -101,3 +102,6 @@ backend/data/
 .agentsroom/fork-context-*.txt
 .agentsroom/transfer-context-*.txt
 .agentsroom/handoff-context-*.txt
+
+frontend-v2/
+frontend/build/**

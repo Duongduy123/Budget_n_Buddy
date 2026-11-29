@@ -165,7 +165,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 12),
               Consumer<AuthController>(
-                builder: (context, ctrl, _) => AppButton(
+                builder: (context, ctrl, _) => !ctrl.allowDemo ? const SizedBox.shrink() : AppButton(
                   label: 'Dùng thử (Demo)',
                   isOutlined: true,
                   isLoading: false,
@@ -192,7 +192,7 @@ class _LoginPageState extends State<LoginPage> {
 
               const SizedBox(height: 24),
               // Demo credentials hint
-              Container(
+              if (context.watch<AuthController>().allowDemo) Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppColors.primaryLight,

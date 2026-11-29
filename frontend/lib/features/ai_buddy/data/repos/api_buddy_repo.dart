@@ -21,11 +21,13 @@ class ApiBuddyRepo implements BuddyRepo {
     String? replyToText,
   }) async {
     final historyDto = history
-        .map((m) => {
-              'role': m.isBuddy ? 'buddy' : 'user',
-              'content': m.text,
-              'timestamp': m.timestamp.toIso8601String(),
-            })
+        .map(
+          (m) => {
+            'role': m.isBuddy ? 'buddy' : 'user',
+            'content': m.text,
+            'timestamp': m.timestamp.toIso8601String(),
+          },
+        )
         .toList();
 
     final body = <String, dynamic>{
@@ -40,31 +42,65 @@ class ApiBuddyRepo implements BuddyRepo {
     if (imageBase64 != null) body['imageBase64'] = imageBase64;
     if (replyToText != null) body['replyToText'] = replyToText;
 
-    // AI endpoints may take up to ~25s for Gemini to respond — use extended timeout.
     final res = await _client.post(
       ApiConstants.aiBuddyChat,
       body: body,
       timeout: const Duration(seconds: 60),
     );
+    return _parseBuddyResponse(res);
+  }
 
+  @override
+  Future<BuddyChatMessage> recommendActivities({
+    required int userId,
+    required int budget,
+    required int groupSize,
+    required String setting,
+    String? preferences,
+  }) async {
+    final res = await _client.post(
+      ApiConstants.aiBuddyRecommendActivities,
+      body: {
+        'userId': userId,
+        'budget': budget,
+        'groupSize': groupSize,
+        'setting': setting,
+        if (preferences != null && preferences.trim().isNotEmpty)
+          'preferences': preferences.trim(),
+      },
+      timeout: const Duration(seconds: 60),
+    );
+    return _parseBuddyResponse(res);
+  }
+
+  BuddyChatMessage _parseBuddyResponse(dynamic res) {
     if (res is Map<String, dynamic>) {
-      final replyText = res['replyText']?.toString() ?? 'Buddy đã nhận thông tin!';
-      final quickOptions = (res['quickOptions'] as List<dynamic>?)
+      final replyText =
+          res['replyText']?.toString() ?? 'Buddy đã nhận thông tin!';
+      final quickOptions =
+          (res['quickOptions'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           [];
 
-      final places = (res['suggestedPlaces'] as List<dynamic>?)
-              ?.map((p) => BuddyPlaceCardData.fromJson(p as Map<String, dynamic>))
+      final places =
+          (res['suggestedPlaces'] as List<dynamic>?)
+              ?.map(
+                (p) => BuddyPlaceCardData.fromJson(p as Map<String, dynamic>),
+              )
               .toList() ??
           [];
 
       final itinerary = res['itinerary'] != null
-          ? BuddyItineraryData.fromJson(res['itinerary'] as Map<String, dynamic>)
+          ? BuddyItineraryData.fromJson(
+              res['itinerary'] as Map<String, dynamic>,
+            )
           : null;
 
       final action = res['proposedAction'] != null
-          ? BuddyActionData.fromJson(res['proposedAction'] as Map<String, dynamic>)
+          ? BuddyActionData.fromJson(
+              res['proposedAction'] as Map<String, dynamic>,
+            )
           : null;
 
       return BuddyChatMessage(
@@ -97,11 +133,13 @@ class ApiBuddyRepo implements BuddyRepo {
       'payload': payload,
     };
 
-    final res = await _client.post(ApiConstants.aiBuddyExecuteAction, body: body);
+    final res = await _client.post(
+      ApiConstants.aiBuddyExecuteAction,
+      body: body,
+    );
     if (res is Map<String, dynamic>) {
       return res;
     }
     return {'success': false, 'message': 'Lỗi thực thi action'};
   }
 }
-

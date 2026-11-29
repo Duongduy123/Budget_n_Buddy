@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:budget_buddy/core/services/ai_parser_service.dart';
@@ -22,6 +23,41 @@ void main() {
   });
 
   group('ApiAiParserService Image Parsing HTTP Contract Tests', () {
+    for (final code in [
+      'NO_EXPENSE',
+      'AI_UNAVAILABLE',
+      'INVALID_MODEL_OUTPUT',
+      'IMAGE_TOO_LARGE',
+    ]) {
+      test('image failure $code stays explicit to the caller', () async {
+        final service = ApiAiParserService(
+          client: ApiClient(
+            client: MockHttpClient(
+              (req) async => http.Response(
+                jsonEncode({
+                  'code': code,
+                  'message': 'safe message',
+                  'retryable': code == 'AI_UNAVAILABLE',
+                }),
+                code == 'NO_EXPENSE'
+                    ? 422
+                    : code == 'IMAGE_TOO_LARGE'
+                    ? 413
+                    : 503,
+              ),
+            ),
+          ),
+        );
+        await expectLater(
+          service.parseExpenseImage(imageBase64: 'sample'),
+          throwsA(
+            isA<ExpenseImageParseException>()
+                .having((e) => e.code, 'code', code)
+                .having((e) => e.message.isNotEmpty, 'explicit message', true),
+          ),
+        );
+      });
+    }
     test('parseExpenseImage sends correct payload to /api/expenses/parse-image and parses candidates', () async {
       bool called = false;
       final mockClient = MockHttpClient((req) async {
@@ -48,7 +84,7 @@ void main() {
                 'categoryId': 1,
                 'date': '2026-11-23T19:30:00',
                 'rawSnippet': 'Trà đào 45k',
-              }
+              },
             ]),
             200,
             headers: {'content-type': 'application/json'},
@@ -76,34 +112,42 @@ void main() {
       expect(candidates[1].categoryId, 1);
     });
 
-    test('parseExpenseImage handles uncategorized items with isUncertain true', () async {
-      final mockClient = MockHttpClient((req) async {
-        return http.Response(
-          jsonEncode([
-            {
-              'title': 'Mặt hàng đặc biệt',
-              'amount': 80000,
-              'categoryId': null,
-              'date': '2026-11-23T12:00:00',
-              'rawSnippet': 'Mặt hàng đặc biệt 80k',
-            }
-          ]),
-          200,
-          headers: {'content-type': 'application/json'},
+    test(
+      'parseExpenseImage handles uncategorized items with isUncertain true',
+      () async {
+        final mockClient = MockHttpClient((req) async {
+          return http.Response(
+            jsonEncode([
+              {
+                'title': 'Mặt hàng đặc biệt',
+                'amount': 80000,
+                'categoryId': null,
+                'date': '2026-11-23T12:00:00',
+                'rawSnippet': 'Mặt hàng đặc biệt 80k',
+              },
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final service = ApiAiParserService(
+          client: ApiClient(client: mockClient),
         );
-      });
+        final candidates = await service.parseExpenseImage(
+          imageBase64: 'someBase64',
+        );
 
-      final service = ApiAiParserService(client: ApiClient(client: mockClient));
-      final candidates = await service.parseExpenseImage(
-        imageBase64: 'someBase64',
-      );
-
-      expect(candidates.length, 1);
-      expect(candidates[0].title, 'Mặt hàng đặc biệt');
-      expect(candidates[0].categoryId, isNull);
-      expect(candidates[0].isUncertain, isTrue);
-      expect(candidates[0].uncertaintyReason, contains('Chưa xác định danh mục'));
-    });
+        expect(candidates.length, 1);
+        expect(candidates[0].title, 'Mặt hàng đặc biệt');
+        expect(candidates[0].categoryId, isNull);
+        expect(candidates[0].isUncertain, isTrue);
+        expect(
+          candidates[0].uncertaintyReason,
+          contains('Chưa xác định danh mục'),
+        );
+      },
+    );
   });
 }
 
@@ -113,6 +157,15 @@ class MockHttpClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path == '/api/auth/csrf') {
+      return http.StreamedResponse(
+        Stream.value(
+          '{"token":"test-csrf","headerName":"X-XSRF-TOKEN"}'.codeUnits,
+        ),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
     final httpRequest = request as http.Request;
     final response = await _handler(httpRequest);
     return http.StreamedResponse(

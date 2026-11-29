@@ -1,7 +1,21 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.entity.*;
-import com.budgetbuddy.repository.*;
+import com.budgetbuddy.category.CategoryEntity;
+import com.budgetbuddy.event.GroupBudgetCategoryLimitEntity;
+import com.budgetbuddy.event.GroupBudgetCategoryLimitId;
+import com.budgetbuddy.event.GroupBudgetEntity;
+import com.budgetbuddy.event.GroupBudgetMemberEntity;
+import com.budgetbuddy.event.GroupBudgetMemberId;
+import com.budgetbuddy.transaction.TransactionEntity;
+import com.budgetbuddy.event.TripEntity;
+import com.budgetbuddy.auth.UserEntity;
+import com.budgetbuddy.category.CategoryRepository;
+import com.budgetbuddy.event.GroupBudgetCategoryLimitRepository;
+import com.budgetbuddy.event.GroupBudgetMemberRepository;
+import com.budgetbuddy.event.GroupBudgetRepository;
+import com.budgetbuddy.transaction.TransactionRepository;
+import com.budgetbuddy.event.TripRepository;
+import com.budgetbuddy.auth.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceException;

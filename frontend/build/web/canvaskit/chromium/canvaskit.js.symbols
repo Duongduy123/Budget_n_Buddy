@@ -8078,7 +8078,7 @@
 8077:\28anonymous\20namespace\29::make_drop_shadow_graph\28SkPoint\2c\20SkSize\2c\20SkRGBA4f<\28SkAlphaType\293>\2c\20sk_sp<SkColorSpace>\2c\20bool\2c\20sk_sp<SkImageFilter>\2c\20std::__2::optional<SkRect>\20const&\29
 8078:\28anonymous\20namespace\29::extension_compare\28SkString\20const&\2c\20SkString\20const&\29
 8079:\28anonymous\20namespace\29::YUVPlanesRec::~YUVPlanesRec\28\29_4727
-8081:\28anonymous\20namespace\29::YUVPlanesRec::getCategory\28\29\20const
+8080:\28anonymous\20namespace\29::YUVPlanesRec::getCategory\28\29\20const
 8081:\28anonymous\20namespace\29::YUVPlanesRec::diagnostic_only_getDiscardable\28\29\20const
 8082:\28anonymous\20namespace\29::YUVPlanesRec::bytesUsed\28\29\20const
 8083:\28anonymous\20namespace\29::YUVPlanesRec::Visitor\28SkResourceCache::Rec\20const&\2c\20void*\29

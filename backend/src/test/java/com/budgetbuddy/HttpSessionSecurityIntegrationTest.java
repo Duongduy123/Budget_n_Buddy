@@ -1,13 +1,13 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.controller.AuthController;
-import com.budgetbuddy.dto.LoginRequest;
-import com.budgetbuddy.dto.RegisterRequest;
-import com.budgetbuddy.entity.UserEntity;
-import com.budgetbuddy.exception.GlobalExceptionHandler;
-import com.budgetbuddy.repository.UserRepository;
-import com.budgetbuddy.service.AuthService;
-import com.budgetbuddy.service.PushSubscriptionService;
+import com.budgetbuddy.auth.AuthController;
+import com.budgetbuddy.auth.dto.LoginRequest;
+import com.budgetbuddy.auth.dto.RegisterRequest;
+import com.budgetbuddy.auth.UserEntity;
+import com.budgetbuddy.common.exception.GlobalExceptionHandler;
+import com.budgetbuddy.auth.UserRepository;
+import com.budgetbuddy.auth.AuthService;
+import com.budgetbuddy.push.PushSubscriptionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,6 +111,9 @@ public class HttpSessionSecurityIntegrationTest {
     @Test
     @DisplayName("Logout invalidates active session")
     void testLogoutInvalidatesSession() throws Exception {
+        UserEntity user = new UserEntity("Session User", "session@budgetbuddy.vn", passwordEncoder.encode("secret"));
+        user.setId(99);
+        when(userRepository.findById(99)).thenReturn(Optional.of(user));
         MockHttpSession session = new MockHttpSession();
         session.setAttribute(AuthController.SESSION_USER_ID_KEY, 99);
 

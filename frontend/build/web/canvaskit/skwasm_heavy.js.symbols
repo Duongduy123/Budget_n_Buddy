@@ -8078,7 +8078,7 @@
 8077:SkPath::Oval\28SkRect\20const&\2c\20SkPathDirection\2c\20unsigned\20int\29
 8078:SkPath::Oval\28SkRect\20const&\2c\20SkPathDirection\29
 8079:SkPath::Iter::next\28SkPoint*\29
-8081:SkPath::IsCubicDegenerate\28SkPoint\20const&\2c\20SkPoint\20const&\2c\20SkPoint\20const&\2c\20SkPoint\20const&\2c\20bool\29
+8080:SkPath::IsCubicDegenerate\28SkPoint\20const&\2c\20SkPoint\20const&\2c\20SkPoint\20const&\2c\20SkPoint\20const&\2c\20bool\29
 8081:SkPaintToGrPaintWithBlend\28skgpu::ganesh::SurfaceDrawContext*\2c\20SkPaint\20const&\2c\20SkMatrix\20const&\2c\20SkBlender*\2c\20GrPaint*\29
 8082:SkPaintPriv::ShouldDither\28SkPaint\20const&\2c\20SkColorType\29
 8083:SkPaint::nothingToDraw\28\29\20const

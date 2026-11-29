@@ -1,3 +1,4 @@
+import '../../core/utils/vnd_amount.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/activity_template.dart';
@@ -38,7 +39,10 @@ class ApiTemplateRepo implements TemplateRepo {
       throw ArgumentError('Template ID must be positive to update');
     }
     final body = _toJson(template);
-    final data = await _client.put('${ApiConstants.templates}/${template.id}', body: body);
+    final data = await _client.put(
+      '${ApiConstants.templates}/${template.id}',
+      body: body,
+    );
     if (data is Map<String, dynamic>) {
       return _fromJson(data);
     }
@@ -58,7 +62,9 @@ class ApiTemplateRepo implements TemplateRepo {
       id: (json['id'] as num?)?.toInt(),
       name: json['name']?.toString() ?? '',
       categoryId: (json['categoryId'] as num?)?.toInt() ?? 1,
-      suggestedAmount: (json['suggestedAmount'] as num?)?.toInt(),
+      suggestedAmount: (json['suggestedAmount'] == null
+          ? null
+          : readVnd(json['suggestedAmount'])),
       description: json['description']?.toString(),
       emoji: json['emoji']?.toString() ?? '📝',
       isCustom: json['isCustom'] == true,

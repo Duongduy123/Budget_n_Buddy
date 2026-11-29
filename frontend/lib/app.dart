@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'core/theme/app_theme.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_routes.dart';
@@ -15,9 +16,14 @@ import 'data/repos/mock_auth_repo.dart';
 import 'data/repos/mock_notification_repo.dart';
 import 'data/repos/mock_trip_repo.dart';
 import 'data/repos/api_template_repo.dart';
+import 'data/repos/api_wallet_repo.dart';
 import 'data/repos/mock_template_repo.dart';
+import 'data/repos/mock_wallet_repo.dart';
 import 'domain/repos/template_repo.dart';
+import 'domain/repos/wallet_repo.dart';
 import 'features/templates/presentation/controllers/template_controller.dart';
+import 'features/wallets/presentation/controllers/wallet_controller.dart';
+import 'features/wallets/presentation/pages/wallets_page.dart';
 import 'core/services/api_client.dart';
 import 'core/services/push_notification_service.dart';
 import 'domain/repos/auth_repo.dart';
@@ -89,6 +95,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   bool _isNavigatedToHome = false;
 
+  late final ApiClient _apiClient;
   late final AuthRepo _authRepo;
   late final CategoryRepo _categoryRepo;
   late final TransactionRepo _transactionRepo;
@@ -96,13 +103,18 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final NotificationRepo _notificationRepo;
   late final TripRepo _tripRepo;
   late final TemplateRepo _templateRepo;
+  late final WalletRepo _walletRepo;
   late final AiParserService _aiParser;
   late final BuddyRepo _buddyRepo;
 
+  late final DashboardController _dashboardController;
+  late final TransactionController _transactionController;
+  late final BudgetController _budgetController;
   late final AuthController _authController;
   late final CategoryController _categoryController;
   late final TripController _tripController;
   late final TemplateController _templateController;
+  late final WalletController _walletController;
   late final NotificationController _notificationController;
   late final PushNotificationService _pushService;
   late final BuddyController _buddyController;
@@ -121,28 +133,41 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   void initState() {
     super.initState();
     final client = widget.apiClient ?? ApiClient();
+    _apiClient = client;
     final isDemoMode = widget.isDemo ?? (widget.authRepo is MockAuthRepo);
 
     client.onUnauthorized = _onSessionExpired;
 
     _authRepo = widget.authRepo ?? ApiAuthRepo(client: client);
     _categoryRepo = widget.categoryRepo ?? ApiCategoryRepo(client: client);
-    _transactionRepo = widget.transactionRepo ?? ApiTransactionRepo(client: client);
+    _transactionRepo =
+        widget.transactionRepo ?? ApiTransactionRepo(client: client);
     _budgetRepo = widget.budgetRepo ?? ApiBudgetRepo(client: client);
     _aiParser = widget.aiParser ?? ApiAiParserService(client: client);
-    _notificationRepo = widget.notificationRepo ??
-        (isDemoMode ? MockNotificationRepo() : ApiNotificationRepo(client: client));
-    _tripRepo = widget.tripRepo ?? (isDemoMode ? MockTripRepo() : ApiTripRepo(client: client));
-    _templateRepo = widget.templateRepo ?? (isDemoMode ? MockTemplateRepo() : ApiTemplateRepo(client: client));
+    _notificationRepo =
+        widget.notificationRepo ??
+        (isDemoMode
+            ? MockNotificationRepo()
+            : ApiNotificationRepo(client: client));
+    _tripRepo =
+        widget.tripRepo ??
+        (isDemoMode ? MockTripRepo() : ApiTripRepo(client: client));
+    _templateRepo =
+        widget.templateRepo ??
+        (isDemoMode ? MockTemplateRepo() : ApiTemplateRepo(client: client));
     _templateController = TemplateController(_templateRepo);
+    _walletRepo = isDemoMode ? MockWalletRepo() : ApiWalletRepo(client: client);
+    _walletController = WalletController(_walletRepo);
     _buddyRepo = ApiBuddyRepo(client: client);
     _buddyController = BuddyController(
       repo: _buddyRepo,
       getUserId: () => _authController.user?.id,
     );
 
-    _pushService = widget.pushService ?? PushNotificationService(apiClient: client);
-    _notificationController = widget.notificationController ??
+    _pushService =
+        widget.pushService ?? PushNotificationService(apiClient: client);
+    _notificationController =
+        widget.notificationController ??
         NotificationController(_notificationRepo, _pushService);
 
     _pushService.onNavigate = (route, args) {
@@ -151,19 +176,27 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       } else if (route == AppRoutes.trips) {
         _navigatorKey.currentState?.pushNamed(AppRoutes.trips, arguments: args);
       } else if (route == AppRoutes.notifications) {
-        _navigatorKey.currentState?.pushNamed(AppRoutes.notifications, arguments: args);
+        _navigatorKey.currentState?.pushNamed(
+          AppRoutes.notifications,
+          arguments: args,
+        );
       }
     };
 
-    _authController = widget.authController ??
+    _authController =
+        widget.authController ??
         AuthController(
           _authRepo,
-          deviceTokenProvider: () => _pushService.currentToken ?? _pushService.lastResolvedToken,
+          allowDemo: isDemoMode,
+          deviceTokenProvider: () =>
+              _pushService.currentToken ?? _pushService.lastResolvedToken,
           onPreLogout: () async {
             return await _pushService.unregisterCurrentDevice().timeout(
               const Duration(seconds: 3),
               onTimeout: () {
-                debugPrint('[Auth] Device unregister timed out. Proceeding with logout.');
+                debugPrint(
+                  '[Auth] Device unregister timed out. Proceeding with logout.',
+                );
                 return UnregisterDeviceResult(
                   token: _pushService.lastResolvedToken,
                   status: UnregisterTokenStatus.deleteUnknown,
@@ -172,7 +205,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
             );
           },
         );
-    _categoryController = widget.categoryController ?? CategoryController(_categoryRepo);
+    _categoryController =
+        widget.categoryController ?? CategoryController(_categoryRepo);
     _tripController = widget.tripController ?? TripController(_tripRepo);
 
     _authController.addListener(_onAuthChanged);
@@ -187,6 +221,19 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _deleteTransaction = DeleteTransaction(_deleteTransactionRepo());
     _searchFilter = SearchAndFilterTransactions();
 
+    _dashboardController = DashboardController(
+      _getDashboardSummary,
+      _getMonthlyTrend,
+    );
+    _transactionController = TransactionController(
+      _getTransactions,
+      _addTransaction,
+      _updateTransaction,
+      _deleteTransaction,
+      _searchFilter,
+    );
+    _budgetController = BudgetController(_budgetRepo, _getBudgetProgress);
+
     // Trigger initial category and trip load if already authenticated (e.g. session restored)
     _onAuthChanged();
 
@@ -200,7 +247,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
 
   void _onSessionExpired() {
     if (!_authController.isAuthenticated) return;
-    debugPrint('[Auth] Session expired (HTTP 401). Logging out and redirecting to login.');
+    debugPrint(
+      '[Auth] Session expired (HTTP 401). Logging out and redirecting to login.',
+    );
     _authController.logout();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final context = _navigatorKey.currentContext;
@@ -220,8 +269,19 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     });
   }
 
+  int? _dataUserId;
+
   void _onAuthChanged() {
     final user = _authController.user;
+    if (_dataUserId != user?.id) {
+      _dataUserId = user?.id;
+      _transactionController.clear();
+      _dashboardController.clear();
+      _budgetController.clear();
+      _walletController.clear();
+      _buddyController.clear();
+      _templateController.clear();
+    }
     if (_authController.isAuthenticated && user != null) {
       if (_categoryController.currentUserId != user.id) {
         _categoryController.loadCategories(user.id);
@@ -232,6 +292,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       if (_notificationController.currentUserId != user.id) {
         _notificationController.load(user.id);
       }
+      _walletController.loadWallets(user.id);
       _templateController.loadTemplates();
       if (!_isNavigatedToHome) {
         _isNavigatedToHome = true;
@@ -244,7 +305,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       }
     } else {
       _isNavigatedToHome = false;
-      if (_categoryController.currentUserId != null || _categoryController.isLoaded) {
+      if (_categoryController.currentUserId != null ||
+          _categoryController.isLoaded) {
         _categoryController.clearCategories();
       }
       if (_tripController.currentUserId != null || _tripController.isLoaded) {
@@ -260,6 +322,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   @override
   void dispose() {
     _authController.removeListener(_onAuthChanged);
+    _dashboardController.dispose();
+    _transactionController.dispose();
+    _budgetController.dispose();
     if (widget.authController == null) {
       _authController.dispose();
     }
@@ -276,6 +341,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       _pushService.dispose();
     }
     _templateController.dispose();
+    _walletController.dispose();
     _buddyController.dispose();
     super.dispose();
   }
@@ -285,6 +351,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     return MultiProvider(
       providers: [
         // Expose repos for direct use where needed
+        Provider<ApiClient>.value(value: _apiClient),
         Provider<TransactionRepo>.value(value: _transactionRepo),
         Provider<BudgetRepo>.value(value: _budgetRepo),
         Provider<CategoryRepo>.value(value: _categoryRepo),
@@ -294,39 +361,31 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         Provider<AiParserService>.value(value: _aiParser),
         Provider<BuddyRepo>.value(value: _buddyRepo),
         Provider<TemplateRepo>.value(value: _templateRepo),
+        Provider<WalletRepo>.value(value: _walletRepo),
 
-        ChangeNotifierProvider<AuthController>.value(
-          value: _authController,
-        ),
+        ChangeNotifierProvider<AuthController>.value(value: _authController),
         ChangeNotifierProvider<TemplateController>.value(
           value: _templateController,
         ),
-        ChangeNotifierProvider<BuddyController>.value(
-          value: _buddyController,
+        ChangeNotifierProvider<WalletController>.value(
+          value: _walletController,
         ),
+        ChangeNotifierProvider<BuddyController>.value(value: _buddyController),
         ChangeNotifierProvider<CategoryController>.value(
           value: _categoryController,
         ),
-        ChangeNotifierProvider<TripController>.value(
-          value: _tripController,
-        ),
+        ChangeNotifierProvider<TripController>.value(value: _tripController),
         ChangeNotifierProvider<NotificationController>.value(
           value: _notificationController,
         ),
-        ChangeNotifierProvider(
-          create: (_) => DashboardController(_getDashboardSummary, _getMonthlyTrend),
+        ChangeNotifierProvider<DashboardController>.value(
+          value: _dashboardController,
         ),
-        ChangeNotifierProvider(
-          create: (_) => TransactionController(
-            _getTransactions,
-            _addTransaction,
-            _updateTransaction,
-            _deleteTransaction,
-            _searchFilter,
-          ),
+        ChangeNotifierProvider<TransactionController>.value(
+          value: _transactionController,
         ),
-        ChangeNotifierProvider(
-          create: (_) => BudgetController(_budgetRepo, _getBudgetProgress),
+        ChangeNotifierProvider<BudgetController>.value(
+          value: _budgetController,
         ),
       ],
       child: MaterialApp(
@@ -346,22 +405,27 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         return MaterialPageRoute(builder: (_) => const LoginPage());
       case AppRoutes.register:
         return MaterialPageRoute(builder: (_) => const RegisterPage());
-      case AppRoutes.home: {
-        int initialTab = 0;
-        if (settings.arguments is Map) {
-          final args = settings.arguments as Map;
-          if (args['tab'] == 'budgets') {
-            initialTab = 2;
-          } else if (args['tab'] == 'transactions') {
-            initialTab = 1;
-          } else if (args['tab'] == 'profile') {
-            initialTab = 3;
+      case AppRoutes.home:
+        {
+          int initialTab = 0;
+          if (settings.arguments is Map) {
+            final args = settings.arguments as Map;
+            if (args['tab'] == 'budgets') {
+              initialTab = 2;
+            } else if (args['tab'] == 'transactions') {
+              initialTab = 1;
+            } else if (args['tab'] == 'profile') {
+              initialTab = 3;
+            }
           }
+          return MaterialPageRoute(
+            builder: (_) => HomeShell(initialTab: initialTab),
+          );
         }
-        return MaterialPageRoute(builder: (_) => HomeShell(initialTab: initialTab));
-      }
       case AppRoutes.trips:
         return MaterialPageRoute(builder: (_) => const TripsPage());
+      case AppRoutes.wallets:
+        return MaterialPageRoute(builder: (_) => const WalletsPage());
       case AppRoutes.notifications:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
@@ -378,4 +442,3 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     }
   }
 }
-

@@ -15,4 +15,5 @@ class AppRoutes {
   static const String editProfile = '/edit-profile';
   static const String trips = '/trips';
   static const String addTrip = '/add-trip';
+  static const String wallets = '/wallets';
 }

@@ -1,11 +1,11 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.controller.CategoryController;
-import com.budgetbuddy.dto.CategoryDto;
-import com.budgetbuddy.entity.CategoryEntity;
-import com.budgetbuddy.repository.CategoryRepository;
-import com.budgetbuddy.service.AuthService;
-import com.budgetbuddy.service.CategoryService;
+import com.budgetbuddy.category.CategoryController;
+import com.budgetbuddy.category.dto.CategoryDto;
+import com.budgetbuddy.category.CategoryEntity;
+import com.budgetbuddy.category.CategoryRepository;
+import com.budgetbuddy.auth.AuthService;
+import com.budgetbuddy.category.CategoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Example;
@@ -89,7 +89,7 @@ class CategoryControllerTest {
     }
 
     @Test
-    void testUserIdParamFallbackWhenNoAuthHeader() {
+    void testUserIdParamCannotAuthenticateWithoutCredentials() {
         CategoryEntity systemCat = new CategoryEntity("Di chuyển", true);
         systemCat.setId(2);
 
@@ -97,10 +97,8 @@ class CategoryControllerTest {
 
         ResponseEntity<List<CategoryDto>> response = categoryController.getCategories(null, 10);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(1, response.getBody().size());
-        assertEquals(2, response.getBody().get(0).getId());
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertNull(response.getBody());
     }
 
     static class FakeCategoryRepository implements CategoryRepository {

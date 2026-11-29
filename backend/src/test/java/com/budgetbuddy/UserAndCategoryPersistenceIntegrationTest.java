@@ -1,9 +1,9 @@
 package com.budgetbuddy;
 
-import com.budgetbuddy.entity.CategoryEntity;
-import com.budgetbuddy.entity.UserEntity;
-import com.budgetbuddy.repository.CategoryRepository;
-import com.budgetbuddy.repository.UserRepository;
+import com.budgetbuddy.category.CategoryEntity;
+import com.budgetbuddy.auth.UserEntity;
+import com.budgetbuddy.category.CategoryRepository;
+import com.budgetbuddy.auth.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.cfg.AvailableSettings;
@@ -233,16 +233,16 @@ public class UserAndCategoryPersistenceIntegrationTest {
     @Test
     @DisplayName("Auth flow: Register with identity ID generation and login with case-insensitive trimmed email")
     void testAuthServiceRegisterAndLogin() {
-        com.budgetbuddy.service.AuthService authService = new com.budgetbuddy.service.AuthService(userRepository, passwordEncoder);
+        com.budgetbuddy.auth.AuthService authService = new com.budgetbuddy.auth.AuthService(userRepository, passwordEncoder);
 
         // Register
-        com.budgetbuddy.dto.RegisterRequest registerReq = new com.budgetbuddy.dto.RegisterRequest();
+        com.budgetbuddy.auth.dto.RegisterRequest registerReq = new com.budgetbuddy.auth.dto.RegisterRequest();
         registerReq.setName("Charlie Brown");
         registerReq.setEmail("Charlie.Brown@Example.com");
         registerReq.setPassword("snoopy123");
 
         em.getTransaction().begin();
-        com.budgetbuddy.dto.AuthResponse registerResp = authService.register(registerReq);
+        com.budgetbuddy.auth.dto.AuthResponse registerResp = authService.register(registerReq);
         em.getTransaction().commit();
 
         assertNotNull(registerResp.getToken());
@@ -251,19 +251,19 @@ public class UserAndCategoryPersistenceIntegrationTest {
         assertEquals("charlie.brown@example.com", registerResp.getUser().getEmail());
 
         // Login with whitespace and different casing
-        com.budgetbuddy.dto.LoginRequest loginReq = new com.budgetbuddy.dto.LoginRequest();
+        com.budgetbuddy.auth.dto.LoginRequest loginReq = new com.budgetbuddy.auth.dto.LoginRequest();
         loginReq.setEmail("   CHARLIE.BROWN@EXAMPLE.COM   ");
         loginReq.setPassword("snoopy123");
 
         em.getTransaction().begin();
-        com.budgetbuddy.dto.AuthResponse loginResp = authService.login(loginReq);
+        com.budgetbuddy.auth.dto.AuthResponse loginResp = authService.login(loginReq);
         em.getTransaction().commit();
 
         assertNotNull(loginResp.getToken());
         assertEquals(registerResp.getUser().getId(), loginResp.getUser().getId());
 
         // Duplicate registration check
-        com.budgetbuddy.dto.RegisterRequest duplicateReq = new com.budgetbuddy.dto.RegisterRequest();
+        com.budgetbuddy.auth.dto.RegisterRequest duplicateReq = new com.budgetbuddy.auth.dto.RegisterRequest();
         duplicateReq.setName("Impostor");
         duplicateReq.setEmail("charlie.brown@example.com");
         duplicateReq.setPassword("otherpass");

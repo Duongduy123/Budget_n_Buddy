@@ -1,6 +1,6 @@
 package com.budgetbuddy.config;
 
-import com.budgetbuddy.service.push.WebPushProperties;
+import com.budgetbuddy.push.WebPushProperties;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;

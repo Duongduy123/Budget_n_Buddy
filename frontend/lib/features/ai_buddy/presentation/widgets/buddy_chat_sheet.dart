@@ -1,8 +1,12 @@
+import '../../../../core/utils/vnd_amount.dart';
+
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../data/models/buddy_chat_message.dart';
 import '../controllers/buddy_controller.dart';
@@ -85,9 +89,8 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể chọn ảnh: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Không thể chọn ảnh: $e')));
       }
     }
   }
@@ -136,7 +139,11 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
               top: 10,
               right: 10,
               child: IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
                 style: IconButton.styleFrom(backgroundColor: Colors.black54),
                 onPressed: () => Navigator.of(ctx).pop(),
               ),
@@ -147,12 +154,120 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
     );
   }
 
+  Future<void> _showGroupActivityPlanner(
+    BuildContext context,
+    BuddyController ctrl,
+  ) async {
+    final budgetCtrl = TextEditingController(text: '800000');
+    final groupCtrl = TextEditingController(text: '4');
+    final prefCtrl = TextEditingController(text: 'board game, ăn uống');
+    String setting = 'INDOOR';
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: const Text('🎯 Gợi ý hoạt động nhóm'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: budgetCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Tổng ngân sách nhóm (VND)',
+                    prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: groupCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Số lượng thành viên',
+                    prefixIcon: Icon(Icons.group_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: setting,
+                  decoration: const InputDecoration(
+                    labelText: 'Không gian hoạt động',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'INDOOR',
+                      child: Text('Trong nhà (Indoor)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'OUTDOOR',
+                      child: Text('Ngoài trời (Outdoor)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'ANY',
+                      child: Text('Linh hoạt (Cả hai)'),
+                    ),
+                  ],
+                  onChanged: (v) => setDlg(() => setting = v ?? 'INDOOR'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: prefCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Sở thích / Trò chơi mong muốn',
+                    hintText: 'board game, cầu lông, lẩu, cafe...',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Gợi ý ngay'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (ok == true) {
+      final budget = tryParseVnd(budgetCtrl.text);
+      final groupSize = int.tryParse(groupCtrl.text.trim());
+      if (budget == null ||
+          budget <= 0 ||
+          groupSize == null ||
+          groupSize <= 0) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Invalid budget or group size')),
+          );
+        }
+        return;
+      }
+      await ctrl.recommendGroupActivities(
+        budget: budget,
+        groupSize: groupSize,
+        setting: setting,
+        preferences: prefCtrl.text.trim(),
+      );
+      _scrollToBottom();
+    }
+  }
+
   void _confirmReset(BuildContext context, BuddyController ctrl) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Làm mới kế hoạch?'),
-        content: const Text('Bạn có chắc muốn bắt đầu lại cuộc trò chuyện và lên kế hoạch mới từ đầu không?'),
+        content: const Text(
+          'Bạn có chắc muốn bắt đầu lại cuộc trò chuyện và lên kế hoạch mới từ đầu không?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -233,23 +348,43 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                     children: [
                       Text(
                         'Buddy Trợ Lý AI',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                       Text(
                         'Lên kế hoạch & tối ưu chi tiêu',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Gợi ý hoạt động nhóm theo ngân sách',
+                  icon: const Icon(
+                    Icons.groups_rounded,
+                    color: Color(0xFF8B5CF6),
+                  ),
+                  onPressed: () => _showGroupActivityPlanner(context, ctrl),
+                ),
+                IconButton(
                   tooltip: 'Làm mới kế hoạch',
-                  icon: const Icon(Icons.refresh_rounded, color: Color(0xFF8B5CF6)),
+                  icon: const Icon(
+                    Icons.refresh_rounded,
+                    color: Color(0xFF8B5CF6),
+                  ),
                   onPressed: () => _confirmReset(context, ctrl),
                 ),
                 IconButton(
                   tooltip: 'Đóng',
-                  icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.textSecondary,
+                  ),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -288,15 +423,24 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                 if (ctrl.replyingToMessage != null)
                   Container(
                     margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF3E8FF),
                       borderRadius: BorderRadius.circular(12),
-                      border: const Border(left: BorderSide(color: Color(0xFF8B5CF6), width: 4)),
+                      border: const Border(
+                        left: BorderSide(color: Color(0xFF8B5CF6), width: 4),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.reply_rounded, size: 18, color: Color(0xFF8B5CF6)),
+                        const Icon(
+                          Icons.reply_rounded,
+                          size: 18,
+                          color: Color(0xFF8B5CF6),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -313,16 +457,26 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                ctrl.replyingToMessage!.text.replaceAll('\n', ' '),
+                                ctrl.replyingToMessage!.text.replaceAll(
+                                  '\n',
+                                  ' ',
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF4B5563)),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF4B5563),
+                                ),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF6B7280)),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 16,
+                            color: Color(0xFF6B7280),
+                          ),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: () => ctrl.cancelReplying(),
@@ -351,14 +505,19 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                           top: -6,
                           right: -6,
                           child: GestureDetector(
-                            onTap: () => setState(() => _selectedImageBase64 = null),
+                            onTap: () =>
+                                setState(() => _selectedImageBase64 = null),
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: const BoxDecoration(
                                 color: Colors.redAccent,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 12,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -372,7 +531,10 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                     // Image picker button
                     IconButton(
                       tooltip: 'Đính kèm ảnh',
-                      icon: const Icon(Icons.image_outlined, color: Color(0xFF8B5CF6)),
+                      icon: const Icon(
+                        Icons.image_outlined,
+                        color: Color(0xFF8B5CF6),
+                      ),
                       onPressed: _pickImage,
                     ),
                     const SizedBox(width: 4),
@@ -390,7 +552,10 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                           focusNode: _inputFocusNode,
                           decoration: const InputDecoration(
                             hintText: 'Nhắn cho Buddy hoặc gửi ảnh hóa đơn...',
-                            hintStyle: TextStyle(fontSize: 13, color: AppColors.textHint),
+                            hintStyle: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textHint,
+                            ),
                             border: InputBorder.none,
                           ),
                           onSubmitted: (_) => _handleSend(ctrl),
@@ -435,12 +600,19 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                 SizedBox(
                   width: 14,
                   height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF8B5CF6)),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Color(0xFF8B5CF6),
+                  ),
                 ),
                 SizedBox(width: 8),
                 Text(
                   'Buddy đang suy nghĩ và tính toán...',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF7E22CE), fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF7E22CE),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -450,9 +622,17 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
     );
   }
 
-  Widget _buildMessageActionMenu(BuildContext context, BuddyChatMessage msg, BuddyController ctrl) {
+  Widget _buildMessageActionMenu(
+    BuildContext context,
+    BuddyChatMessage msg,
+    BuddyController ctrl,
+  ) {
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.more_horiz_rounded, size: 18, color: Color(0xFF94A3B8)),
+      icon: const Icon(
+        Icons.more_horiz_rounded,
+        size: 18,
+        color: Color(0xFF94A3B8),
+      ),
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 120),
       tooltip: 'Tùy chọn tin nhắn',
@@ -490,12 +670,18 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
     );
   }
 
-  Widget _buildQuotedPreviewInsideBubble(String text, String? sender, bool isUserBubble) {
+  Widget _buildQuotedPreviewInsideBubble(
+    String text,
+    String? sender,
+    bool isUserBubble,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isUserBubble ? Colors.white.withValues(alpha: 0.2) : const Color(0xFFE2E8F0),
+        color: isUserBubble
+            ? Colors.white.withValues(alpha: 0.2)
+            : const Color(0xFFE2E8F0),
         borderRadius: BorderRadius.circular(10),
         border: Border(
           left: BorderSide(
@@ -512,7 +698,9 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: isUserBubble ? Colors.white.withValues(alpha: 0.9) : const Color(0xFF7E22CE),
+              color: isUserBubble
+                  ? Colors.white.withValues(alpha: 0.9)
+                  : const Color(0xFF7E22CE),
             ),
           ),
           const SizedBox(height: 2),
@@ -522,7 +710,9 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12,
-              color: isUserBubble ? Colors.white.withValues(alpha: 0.85) : const Color(0xFF475569),
+              color: isUserBubble
+                  ? Colors.white.withValues(alpha: 0.85)
+                  : const Color(0xFF475569),
             ),
           ),
         ],
@@ -530,7 +720,11 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
     );
   }
 
-  Widget _buildMessageItem(BuildContext context, BuddyChatMessage msg, BuddyController ctrl) {
+  Widget _buildMessageItem(
+    BuildContext context,
+    BuddyChatMessage msg,
+    BuddyController ctrl,
+  ) {
     if (msg.isBuddy) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -561,7 +755,10 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                   child: GestureDetector(
                     onLongPress: () => _startReply(ctrl, msg),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(16),
@@ -570,12 +767,17 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (msg.replyToText != null)
-                            _buildQuotedPreviewInsideBubble(msg.replyToText!, msg.replyToSender, false),
+                            _buildQuotedPreviewInsideBubble(
+                              msg.replyToText!,
+                              msg.replyToSender,
+                              false,
+                            ),
                           if (msg.imageBase64 != null)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
                               child: GestureDetector(
-                                onTap: () => _viewFullImage(context, msg.imageBase64!),
+                                onTap: () =>
+                                    _viewFullImage(context, msg.imageBase64!),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(12),
                                   child: Image.memory(
@@ -588,7 +790,11 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                             ),
                           Text(
                             msg.text,
-                            style: const TextStyle(fontSize: 14, color: AppColors.textPrimary, height: 1.4),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textPrimary,
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),
@@ -606,7 +812,9 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
               Padding(
                 padding: const EdgeInsets.only(left: 36, top: 4),
                 child: Column(
-                  children: msg.places.map((p) => BuddyPlaceCard(place: p)).toList(),
+                  children: msg.places
+                      .map((p) => BuddyPlaceCard(place: p))
+                      .toList(),
                 ),
               ),
 
@@ -654,7 +862,10 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
               child: GestureDetector(
                 onLongPress: () => _startReply(ctrl, msg),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF8B5CF6),
                     borderRadius: BorderRadius.circular(16),
@@ -663,12 +874,17 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       if (msg.replyToText != null)
-                        _buildQuotedPreviewInsideBubble(msg.replyToText!, msg.replyToSender, true),
+                        _buildQuotedPreviewInsideBubble(
+                          msg.replyToText!,
+                          msg.replyToSender,
+                          true,
+                        ),
                       if (msg.imageBase64 != null)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
                           child: GestureDetector(
-                            onTap: () => _viewFullImage(context, msg.imageBase64!),
+                            onTap: () =>
+                                _viewFullImage(context, msg.imageBase64!),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12),
                               child: Image.memory(
@@ -682,7 +898,11 @@ class _BuddyChatSheetState extends State<BuddyChatSheet> {
                       if (msg.text.isNotEmpty)
                         Text(
                           msg.text,
-                          style: const TextStyle(fontSize: 14, color: Colors.white, height: 1.3),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.white,
+                            height: 1.3,
+                          ),
                         ),
                     ],
                   ),

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/constants/app_colors.dart';
-import '../../../../domain/entities/trip.dart';
 
 class AddTripMemberDialog extends StatefulWidget {
   final int tripId;
 
   const AddTripMemberDialog({super.key, required this.tripId});
 
-  static Future<TripMember?> show(BuildContext context, int tripId) {
-    return showDialog<TripMember>(
+  static Future<String?> show(BuildContext context, int tripId) {
+    return showDialog<String>(
       context: context,
       builder: (_) => AddTripMemberDialog(tripId: tripId),
     );
@@ -20,12 +20,10 @@ class AddTripMemberDialog extends StatefulWidget {
 
 class _AddTripMemberDialogState extends State<AddTripMemberDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
     _emailCtrl.dispose();
     super.dispose();
   }
@@ -33,14 +31,7 @@ class _AddTripMemberDialogState extends State<AddTripMemberDialog> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
 
-    final member = TripMember(
-      userId: DateTime.now().millisecondsSinceEpoch % 1000000 + 100,
-      name: _nameCtrl.text.trim(),
-      email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-      isOwner: false,
-    );
-
-    Navigator.of(context).pop(member);
+    Navigator.of(context).pop(_emailCtrl.text.trim());
   }
 
   @override
@@ -51,7 +42,10 @@ class _AddTripMemberDialogState extends State<AddTripMemberDialog> {
         children: [
           Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
           SizedBox(width: 10),
-          Text('Thêm thành viên', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text(
+            'Thêm thành viên',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
         ],
       ),
       content: Form(
@@ -60,31 +54,12 @@ class _AddTripMemberDialogState extends State<AddTripMemberDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Thêm người bạn đồng hành vào chuyến đi (dữ liệu mô phỏng):',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _nameCtrl,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Họ và tên *',
-                hintText: 'Ví dụ: Hoàng Nam',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
-              validator: (val) {
-                if (val == null || val.trim().isEmpty) {
-                  return 'Vui lòng nhập tên thành viên';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 14),
             TextFormField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
+              validator: (value) => value != null && value.contains('@')
+                  ? null
+                  : 'Nhập email tài khoản đã đăng ký',
               decoration: const InputDecoration(
                 labelText: 'Email (không bắt buộc)',
                 hintText: 'nam@example.com',

@@ -1,3 +1,4 @@
+import '../../core/utils/vnd_amount.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
 import '../../domain/entities/transaction.dart';
@@ -17,7 +18,9 @@ class ApiTransactionRepo implements TransactionRepo {
       queryParams: {'userId': userId.toString()},
     );
     if (data is List) {
-      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+      return data
+          .map((item) => _fromJson(item as Map<String, dynamic>))
+          .toList()
         ..sort((a, b) => b.date.compareTo(a.date));
     }
     return [];
@@ -45,7 +48,10 @@ class ApiTransactionRepo implements TransactionRepo {
   @override
   Future<Transaction> updateTransaction(Transaction transaction) async {
     final body = _toJson(transaction);
-    final data = await _client.put('${ApiConstants.transactions}/${transaction.id}', body: body);
+    final data = await _client.put(
+      '${ApiConstants.transactions}/${transaction.id}',
+      body: body,
+    );
     if (data != null && data is Map<String, dynamic>) {
       return _fromJson(data);
     }
@@ -59,7 +65,10 @@ class ApiTransactionRepo implements TransactionRepo {
 
   @override
   Future<List<Transaction>> getTransactionsByMonth(
-      int userId, int year, int month) async {
+    int userId,
+    int year,
+    int month,
+  ) async {
     final data = await _client.get(
       ApiConstants.transactions,
       queryParams: {
@@ -69,7 +78,9 @@ class ApiTransactionRepo implements TransactionRepo {
       },
     );
     if (data is List) {
-      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+      return data
+          .map((item) => _fromJson(item as Map<String, dynamic>))
+          .toList()
         ..sort((a, b) => b.date.compareTo(a.date));
     }
     return [];
@@ -77,7 +88,10 @@ class ApiTransactionRepo implements TransactionRepo {
 
   @override
   Future<List<Transaction>> getTransactionsByDateRange(
-      int userId, DateTime start, DateTime end) async {
+    int userId,
+    DateTime start,
+    DateTime end,
+  ) async {
     final data = await _client.get(
       ApiConstants.transactions,
       queryParams: {
@@ -87,15 +101,16 @@ class ApiTransactionRepo implements TransactionRepo {
       },
     );
     if (data is List) {
-      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
+      return data
+          .map((item) => _fromJson(item as Map<String, dynamic>))
+          .toList()
         ..sort((a, b) => b.date.compareTo(a.date));
     }
     return [];
   }
 
   @override
-  Future<int> getTotalSpendingForMonth(
-      int userId, int year, int month) async {
+  Future<int> getTotalSpendingForMonth(int userId, int year, int month) async {
     final data = await _client.get(
       '${ApiConstants.transactions}/summary',
       queryParams: {
@@ -105,14 +120,17 @@ class ApiTransactionRepo implements TransactionRepo {
       },
     );
     if (data != null && data['totalSpending'] != null) {
-      return (data['totalSpending'] as num).toInt();
+      return readVnd(data['totalSpending']);
     }
     return 0;
   }
 
   @override
   Future<Map<int, int>> getSpendingByCategory(
-      int userId, int year, int month) async {
+    int userId,
+    int year,
+    int month,
+  ) async {
     final data = await _client.get(
       '${ApiConstants.transactions}/summary',
       queryParams: {
@@ -127,7 +145,7 @@ class ApiTransactionRepo implements TransactionRepo {
       rawMap.forEach((k, v) {
         final catId = int.tryParse(k.toString());
         if (catId != null && v is num) {
-          result[catId] = v.toInt();
+          result[catId] = readVnd(v);
         }
       });
       return result;
@@ -140,11 +158,16 @@ class ApiTransactionRepo implements TransactionRepo {
       id: (json['id'] as num?)?.toInt(),
       userId: (json['userId'] as num).toInt(),
       categoryId: (json['categoryId'] as num).toInt(),
-      amount: (json['amount'] as num?)?.toInt() ?? 0,
-      date: json['date'] != null ? DateTime.parse(json['date'].toString()) : DateTime.now(),
+      amount: (json['amount'] == null ? null : readVnd(json['amount'])) ?? 0,
+      date: json['date'] != null
+          ? DateTime.parse(json['date'].toString())
+          : DateTime.now(),
       title: json['title']?.toString() ?? '',
       note: json['note']?.toString(),
       paymentMethod: json['paymentMethod']?.toString(),
+      walletId: (json['walletId'] as num?)?.toInt(),
+      tripId: (json['tripId'] as num?)?.toInt(),
+      paidByUserId: (json['paidByUserId'] as num?)?.toInt(),
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'].toString())
           : DateTime.now(),
@@ -157,12 +180,23 @@ class ApiTransactionRepo implements TransactionRepo {
   Map<String, dynamic> _toJson(Transaction tx) {
     final map = <String, dynamic>{
       'userId': tx.userId,
+      if (tx.participantUserIds != null)
+        'participantUserIds': tx.participantUserIds,
+      if (tx.participantUserIds != null)
+        'splitMode': tx.splitAmounts == null ? 'EQUAL' : 'MANUAL',
+      if (tx.splitAmounts != null)
+        'splitAmounts': tx.splitAmounts!.map(
+          (id, value) => MapEntry(id.toString(), value),
+        ),
       'categoryId': tx.categoryId,
       'amount': tx.amount,
       'date': tx.date.toIso8601String(),
       'title': tx.title,
       'note': tx.note,
       'paymentMethod': tx.paymentMethod,
+      'walletId': tx.walletId,
+      'tripId': tx.tripId,
+      if (tx.paidByUserId != null) 'paidByUserId': tx.paidByUserId,
       'createdAt': tx.createdAt.toIso8601String(),
       'updatedAt': tx.updatedAt?.toIso8601String(),
     };

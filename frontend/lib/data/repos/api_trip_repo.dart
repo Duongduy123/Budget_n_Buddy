@@ -18,14 +18,18 @@ class ApiTripRepo implements TripRepo {
     if (val is int && val > 0) {
       return val;
     }
-    throw FormatException('$fieldName must be a positive integer, got ${val.runtimeType} ($val)');
+    throw FormatException(
+      '$fieldName must be a positive integer, got ${val.runtimeType} ($val)',
+    );
   }
 
   static int _parseStrictNonNegativeInt(dynamic val, String fieldName) {
     if (val is int && val >= 0) {
       return val;
     }
-    throw FormatException('$fieldName must be a non-negative integer, got ${val.runtimeType} ($val)');
+    throw FormatException(
+      '$fieldName must be a non-negative integer, got ${val.runtimeType} ($val)',
+    );
   }
 
   static int? _parseStrictNullablePositiveInt(dynamic val, String fieldName) {
@@ -43,10 +47,16 @@ class ApiTripRepo implements TripRepo {
 
         int? budgetLimit;
         // Use embedded totalLimit if provided by backend (eliminates N+1 waterfall)
-        if (tripJson.containsKey('totalLimit') && tripJson['totalLimit'] != null) {
-          budgetLimit = _parseStrictPositiveInt(tripJson['totalLimit'], 'totalLimit');
+        if (tripJson.containsKey('totalLimit') &&
+            tripJson['totalLimit'] != null) {
+          budgetLimit = _parseStrictPositiveInt(
+            tripJson['totalLimit'],
+            'totalLimit',
+          );
         } else {
-          final budgetData = await _client.get('${ApiConstants.trips}/$tripId/budget');
+          final budgetData = await _client.get(
+            '${ApiConstants.trips}/$tripId/budget',
+          );
           if (budgetData != null && budgetData is Map<String, dynamic>) {
             final lim = budgetData['totalLimit'];
             if (lim != null) {
@@ -63,7 +73,9 @@ class ApiTripRepo implements TripRepo {
               .map((m) => TripMember.fromJson(m))
               .toList();
         } else {
-          final membersData = await _client.get('${ApiConstants.trips}/$tripId/members');
+          final membersData = await _client.get(
+            '${ApiConstants.trips}/$tripId/members',
+          );
           if (membersData is List) {
             members = membersData
                 .whereType<Map<String, dynamic>>()
@@ -106,7 +118,9 @@ class ApiTripRepo implements TripRepo {
       }
 
       List<TripMember> members = const [];
-      final membersData = await _client.get('${ApiConstants.trips}/$id/members');
+      final membersData = await _client.get(
+        '${ApiConstants.trips}/$id/members',
+      );
       if (membersData is List) {
         members = membersData
             .whereType<Map<String, dynamic>>()
@@ -114,11 +128,7 @@ class ApiTripRepo implements TripRepo {
             .toList();
       }
 
-      return Trip.fromJson(
-        data,
-        budgetLimit: budgetLimit,
-        members: members,
-      );
+      return Trip.fromJson(data, budgetLimit: budgetLimit, members: members);
     } catch (e) {
       if (e.toString().contains('404')) {
         return null;
@@ -149,7 +159,9 @@ class ApiTripRepo implements TripRepo {
 
       List<TripMember> members = const [];
       try {
-        final membersData = await _client.get('${ApiConstants.trips}/$tripId/members');
+        final membersData = await _client.get(
+          '${ApiConstants.trips}/$tripId/members',
+        );
         if (membersData is List) {
           members = membersData
               .whereType<Map<String, dynamic>>()
@@ -187,7 +199,10 @@ class ApiTripRepo implements TripRepo {
       'endDate': _formatDate(trip.endDate!),
     };
 
-    final data = await _client.put('${ApiConstants.trips}/${trip.id}', body: body);
+    final data = await _client.put(
+      '${ApiConstants.trips}/${trip.id}',
+      body: body,
+    );
     if (data != null && data is Map<String, dynamic>) {
       // Explicitly support updating budget limit, including switching to tracking-only (totalLimit: null)
       try {
@@ -196,7 +211,9 @@ class ApiTripRepo implements TripRepo {
         // Fetch actual persisted budget from backend to avoid presenting stale/falsified authoritative data
         int? persistedLimit;
         try {
-          final budgetData = await _client.get('${ApiConstants.trips}/${trip.id}/budget');
+          final budgetData = await _client.get(
+            '${ApiConstants.trips}/${trip.id}/budget',
+          );
           if (budgetData is Map<String, dynamic>) {
             final lim = budgetData['totalLimit'];
             if (lim != null) {
@@ -227,9 +244,20 @@ class ApiTripRepo implements TripRepo {
   }
 
   @override
+  Future<TripMember> addMemberByEmail(int tripId, String email) async {
+    final data = await _client.post(
+      '${ApiConstants.trips}/$tripId/members',
+      body: {'email': email.trim()},
+    );
+    return TripMember.fromJson(data as Map<String, dynamic>);
+  }
+
+  @override
   Future<void> addMember(int tripId, TripMember member) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    if (member.userId <= 0) throw ArgumentError('member.userId must be a positive integer');
+    if (member.userId <= 0) {
+      throw ArgumentError('member.userId must be a positive integer');
+    }
     await _client.post(
       '${ApiConstants.trips}/$tripId/members',
       body: {'userId': member.userId},
@@ -258,12 +286,20 @@ class ApiTripRepo implements TripRepo {
   @override
   Future<List<CategoryBudgetLimit>> getGroupCategoryLimits(int tripId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    final data = await _client.get('${ApiConstants.trips}/$tripId/budget/categories');
+    final data = await _client.get(
+      '${ApiConstants.trips}/$tripId/budget/categories',
+    );
     if (data is List) {
       return data.map((item) {
         final m = item as Map<String, dynamic>;
-        final budgetId = _parseStrictNullablePositiveInt(m['groupBudgetId'], 'groupBudgetId');
-        final categoryId = _parseStrictPositiveInt(m['categoryId'], 'categoryId');
+        final budgetId = _parseStrictNullablePositiveInt(
+          m['groupBudgetId'],
+          'groupBudgetId',
+        );
+        final categoryId = _parseStrictPositiveInt(
+          m['categoryId'],
+          'categoryId',
+        );
         final limit = _parseStrictNonNegativeInt(m['limit'], 'limit');
 
         return CategoryBudgetLimit(
@@ -277,9 +313,15 @@ class ApiTripRepo implements TripRepo {
   }
 
   @override
-  Future<void> setGroupCategoryLimit(int tripId, int categoryId, int limit) async {
+  Future<void> setGroupCategoryLimit(
+    int tripId,
+    int categoryId,
+    int limit,
+  ) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    if (categoryId <= 0) throw ArgumentError('categoryId must be a positive integer');
+    if (categoryId <= 0) {
+      throw ArgumentError('categoryId must be a positive integer');
+    }
     if (limit < 0) throw ArgumentError('limit must be non-negative');
     await _client.put(
       '${ApiConstants.trips}/$tripId/budget/categories/$categoryId',
@@ -290,8 +332,12 @@ class ApiTripRepo implements TripRepo {
   @override
   Future<void> deleteGroupCategoryLimit(int tripId, int categoryId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    if (categoryId <= 0) throw ArgumentError('categoryId must be a positive integer');
-    await _client.delete('${ApiConstants.trips}/$tripId/budget/categories/$categoryId');
+    if (categoryId <= 0) {
+      throw ArgumentError('categoryId must be a positive integer');
+    }
+    await _client.delete(
+      '${ApiConstants.trips}/$tripId/budget/categories/$categoryId',
+    );
   }
 
   @override
@@ -310,15 +356,23 @@ class ApiTripRepo implements TripRepo {
   @override
   Future<void> attachTransaction(int tripId, int transactionId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    if (transactionId <= 0) throw ArgumentError('transactionId must be a positive integer');
-    await _client.post('${ApiConstants.trips}/$tripId/transactions/$transactionId');
+    if (transactionId <= 0) {
+      throw ArgumentError('transactionId must be a positive integer');
+    }
+    await _client.post(
+      '${ApiConstants.trips}/$tripId/transactions/$transactionId',
+    );
   }
 
   @override
   Future<void> detachTransaction(int tripId, int transactionId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    if (transactionId <= 0) throw ArgumentError('transactionId must be a positive integer');
-    await _client.delete('${ApiConstants.trips}/$tripId/transactions/$transactionId');
+    if (transactionId <= 0) {
+      throw ArgumentError('transactionId must be a positive integer');
+    }
+    await _client.delete(
+      '${ApiConstants.trips}/$tripId/transactions/$transactionId',
+    );
   }
 
   @override
@@ -327,4 +381,3 @@ class ApiTripRepo implements TripRepo {
     await _client.post('${ApiConstants.trips}/$tripId/leave');
   }
 }
-

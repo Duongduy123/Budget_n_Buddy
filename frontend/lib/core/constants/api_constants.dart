@@ -25,7 +25,10 @@ class ApiConstants {
   }
 
   /// Base URL of the Budget&Buddy Java Backend API
-  static String get baseUrl => 'http://$defaultHost:$port/api';
+  static String get baseUrl =>
+      const String.fromEnvironment('API_BASE_URL').isNotEmpty
+      ? const String.fromEnvironment('API_BASE_URL')
+      : 'http://$defaultHost:$port/api';
 
   /// Endpoints
   static String get health => '$baseUrl/health';
@@ -34,9 +37,19 @@ class ApiConstants {
   static String get authLogout => '$baseUrl/auth/logout';
   static String get authMe => '$baseUrl/auth/me';
   static String get transactions => '$baseUrl/transactions';
+  static String get transactionsAnalytics => '$baseUrl/transactions/analytics';
   static String get budgets => '$baseUrl/budgets';
   static String get categories => '$baseUrl/categories';
   static String get trips => '$baseUrl/trips';
+  static String get events => '$baseUrl/events';
+  static String eventMemberSummary(int id) =>
+      '$baseUrl/events/$id/members/summary';
+  static String eventTransactions(int id) => '$baseUrl/events/$id/transactions';
+  static String eventSettle(int id) => '$baseUrl/events/$id/settle';
+  static String get wallets => '$baseUrl/wallets';
+  static String wallet(int id) => '$baseUrl/wallets/$id';
+  static String walletSync(int id) => '$baseUrl/wallets/$id/sync';
+  static String get walletTransfer => '$baseUrl/wallets/transfer';
   static String get templates => '$baseUrl/templates';
   static String get parseExpenses => '$baseUrl/expenses/parse';
   static String get parseExpenseImage => '$baseUrl/expenses/parse-image';
@@ -54,6 +67,8 @@ class ApiConstants {
 
   /// AI Mascot Buddy Endpoints
   static String get aiBuddyChat => '$baseUrl/ai/buddy/chat';
+  static String get aiBuddyRecommendActivities =>
+      '$baseUrl/ai/buddy/recommend-activities';
   static String get aiBuddyExecuteAction => '$baseUrl/ai/buddy/execute-action';
   static String get aiBuddyPlans => '$baseUrl/ai/buddy/plans';
 

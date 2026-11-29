@@ -8078,7 +8078,7 @@
 8077:GrGLFunction<unsigned\20int\20\28__GLsync*\2c\20unsigned\20int\2c\20int\2c\20int\29>::GrGLFunction<unsigned\20int\20\28*\29\28__GLsync*\2c\20unsigned\20int\2c\20unsigned\20int\2c\20unsigned\20int\29>\28unsigned\20int\20\28*\29\28__GLsync*\2c\20unsigned\20int\2c\20unsigned\20int\2c\20unsigned\20int\29\29::'lambda'\28void\20const*\2c\20__GLsync*\2c\20unsigned\20int\2c\20int\2c\20int\29::__invoke\28void\20const*\2c\20__GLsync*\2c\20unsigned\20int\2c\20int\2c\20int\29
 8078:GrGLFunction<unsigned\20int\20\28\29>::GrGLFunction\28unsigned\20int\20\28*\29\28\29\29::'lambda'\28void\20const*\29::__invoke\28void\20const*\29
 8079:GrGLCaps::~GrGLCaps\28\29_10574
-8081:GrGLCaps::surfaceSupportsReadPixels\28GrSurface\20const*\29\20const
+8080:GrGLCaps::surfaceSupportsReadPixels\28GrSurface\20const*\29\20const
 8081:GrGLCaps::supportedWritePixelsColorType\28GrColorType\2c\20GrBackendFormat\20const&\2c\20GrColorType\29\20const
 8082:GrGLCaps::onSurfaceSupportsWritePixels\28GrSurface\20const*\29\20const
 8083:GrGLCaps::onSupportsDynamicMSAA\28GrRenderTargetProxy\20const*\29\20const

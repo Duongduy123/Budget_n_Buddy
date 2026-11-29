@@ -141,6 +141,11 @@ class MockHttpClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (request.url.path == '/api/auth/csrf') {
+      return http.StreamedResponse(Stream.value(
+        '{"token":"test-csrf","headerName":"X-XSRF-TOKEN"}'.codeUnits), 200,
+        headers: {'content-type': 'application/json'});
+    }
     final httpRequest = request as http.Request;
     final response = await _handler(httpRequest);
     return http.StreamedResponse(

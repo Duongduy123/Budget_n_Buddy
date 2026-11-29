@@ -13,6 +13,14 @@ abstract class BuddyRepo {
     String? replyToText,
   });
 
+  Future<BuddyChatMessage> recommendActivities({
+    required int userId,
+    required int budget,
+    required int groupSize,
+    required String setting,
+    String? preferences,
+  });
+
   Future<Map<String, dynamic>> executeAction({
     required int userId,
     required String actionType,

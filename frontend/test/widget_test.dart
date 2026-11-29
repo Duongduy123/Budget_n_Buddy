@@ -61,29 +61,30 @@ void main() {
     await tester.tap(find.text('Cá nhân'));
     await tester.pumpAndSettle();
 
-    // Verify Profile page loaded with user info and Trips tile
+    // Verify Profile page loaded with user info and Event Budget & Wallets tiles
     expect(find.text('Thông tin cá nhân'), findsOneWidget);
-    expect(find.text('Chuyến đi & Nhóm'), findsOneWidget);
+    expect(find.text('Ví & Tích hợp ví'), findsOneWidget);
+    expect(find.text('Event Budget'), findsOneWidget);
 
-    // Scroll and tap Trips tile
-    await tester.ensureVisible(find.text('Chuyến đi & Nhóm'));
+    // Scroll and tap Event Budget tile
+    await tester.ensureVisible(find.text('Event Budget'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Chuyến đi & Nhóm'));
+    await tester.tap(find.text('Event Budget'));
     await tester.pumpAndSettle();
 
-    // Verify TripsPage loaded
-    expect(find.text('Chuyến đi & Ngân sách nhóm'), findsOneWidget);
+    // Verify Event Budget page loaded
+    expect(find.text('Event Budget'), findsWidgets);
     expect(find.textContaining('Đà Lạt'), findsOneWidget);
 
-    // Tap first trip to open TripDetailPage
+    // Tap first event to open detail page
     await tester.ensureVisible(find.textContaining('Đà Lạt'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Đà Lạt'));
     await tester.pumpAndSettle();
 
-    // Verify TripDetailPage loaded
+    // Verify TripDetailPage (Event Budget detail) loaded
     expect(find.text('Ngân sách & Định mức chi tiêu nhóm'), findsOneWidget);
     expect(find.text('Thành viên'), findsOneWidget);
-    expect(find.text('Phân bổ chi tiêu mẫu'), findsOneWidget);
+    expect(find.text('Chi tiêu theo sự kiện'), findsOneWidget);
   });
 }

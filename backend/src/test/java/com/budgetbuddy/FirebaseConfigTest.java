@@ -1,7 +1,7 @@
 package com.budgetbuddy;
 
 import com.budgetbuddy.config.FirebaseConfig;
-import com.budgetbuddy.service.push.WebPushProperties;
+import com.budgetbuddy.push.WebPushProperties;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import org.junit.jupiter.api.BeforeAll;

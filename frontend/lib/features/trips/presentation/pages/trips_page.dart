@@ -38,10 +38,10 @@ class _TripsPageState extends State<TripsPage> {
     if (user == null) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Chuyến đi & Ngân sách nhóm')),
+        appBar: AppBar(title: const Text('Event Budget')),
         body: const Center(
           child: Text(
-            'Vui lòng đăng nhập để xem danh sách chuyến đi',
+            'Vui lòng đăng nhập để xem danh sách Event Budget',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
         ),
@@ -52,11 +52,11 @@ class _TripsPageState extends State<TripsPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Chuyến đi & Ngân sách nhóm'),
+        title: const Text('Event Budget'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: 'Tạo chuyến đi',
+            tooltip: 'Tạo Event Budget',
             onPressed: () => AddTripSheet.show(context),
           ),
         ],
@@ -65,7 +65,7 @@ class _TripsPageState extends State<TripsPage> {
         onPressed: () => AddTripSheet.show(context),
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Tạo chuyến đi', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        label: const Text('Tạo Event Budget', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
@@ -101,7 +101,7 @@ class _TripsPageState extends State<TripsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tính năng thử nghiệm (Future Scope Prototype)',
+                            'Event Budget — Theo dõi chi tiêu nhóm',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -110,7 +110,7 @@ class _TripsPageState extends State<TripsPage> {
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Quản lý ngân sách du lịch, theo dõi hạn mức nhóm và chia tiền bạn bè. Dữ liệu hiện được mô phỏng trong bộ nhớ.',
+                            'Quản lý ngân sách sự kiện, theo dõi từng thành viên đã chi bao nhiêu và tất toán minh bạch.',
                             style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
                           ),
                         ],
@@ -129,10 +129,10 @@ class _TripsPageState extends State<TripsPage> {
                 )
               else if (tripCtrl.trips.isEmpty)
                 EmptyState(
-                  icon: Icons.flight_takeoff_outlined,
-                  title: 'Chưa có chuyến đi nào',
-                  subtitle: 'Lập kế hoạch du lịch và quản lý chi tiêu nhóm cùng bạn bè.',
-                  actionLabel: 'Tạo chuyến đi ngay',
+                  icon: Icons.celebration_outlined,
+                  title: 'Chưa có Event Budget nào',
+                  subtitle: 'Lập kế hoạch sự kiện và theo dõi chi tiêu từng thành viên cùng bạn bè.',
+                  actionLabel: 'Tạo Event Budget ngay',
                   onAction: () => AddTripSheet.show(context),
                 )
               else ...[
@@ -140,7 +140,7 @@ class _TripsPageState extends State<TripsPage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Danh sách chuyến đi (${tripCtrl.trips.length})',
+                      'Danh sách sự kiện (${tripCtrl.trips.length})',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
