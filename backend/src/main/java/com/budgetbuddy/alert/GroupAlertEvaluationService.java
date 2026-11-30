@@ -59,6 +59,14 @@ public class GroupAlertEvaluationService {
     private final BudgetAlertStateRepository budgetAlertStateRepository;
     private final NotificationRepository notificationRepository;
 
+    /** GB-04: optional so legacy hand-built test harnesses keep compiling; always injected by Spring. */
+    private com.budgetbuddy.payment.FinancialMutationGuard mutationGuard;
+
+    @Autowired(required = false)
+    public void setMutationGuard(com.budgetbuddy.payment.FinancialMutationGuard mutationGuard) {
+        this.mutationGuard = mutationGuard;
+    }
+
     @Autowired
     public GroupAlertEvaluationService(
             GroupBudgetRepository groupBudgetRepository,
@@ -92,7 +100,13 @@ public class GroupAlertEvaluationService {
             evaluationTime = LocalDateTime.now(BUSINESS_ZONE);
         }
 
-        // 1. Load group budget
+        // 0. GB-04: serialize with archive and financial writers (users -> group -> Event, no actor).
+        // After the lock, an archived group is invisible below and the job is an acknowledged no-op.
+        if (mutationGuard != null) {
+            mutationGuard.forAlertEvaluation(groupBudgetId);
+        }
+
+        // 1. Load group budget (archived groups are excluded by the entity restriction => no-op)
         Optional<GroupBudgetEntity> budgetOpt = groupBudgetRepository.findById(groupBudgetId);
         if (budgetOpt.isEmpty()) {
             return GroupAlertEvaluationResult.notFound(groupBudgetId);
@@ -101,8 +115,8 @@ public class GroupAlertEvaluationService {
 
         // 2. Load associated trip
         Optional<TripEntity> tripOpt = tripRepository.findByGroupBudgetId(groupBudgetId);
-        Integer tripId = tripOpt.map(TripEntity::getId).orElse(null);
-        String tripName = tripOpt.map(TripEntity::getName).orElse("nhóm");
+        // Event notifications keep Trip.name; standalone groups use the canonical group name.
+        String tripName = tripOpt.map(TripEntity::getName).orElseGet(groupBudget::getName);
 
         // 3. Load active members (BR-G02, BR-G06)
         List<GroupBudgetMemberEntity> activeMembers = groupBudgetMemberRepository.findByGroupBudgetIdAndLeftAtIsNull(groupBudgetId);
@@ -110,21 +124,19 @@ public class GroupAlertEvaluationService {
         // 4. Load all existing alert states for this group budget
         List<BudgetAlertStateEntity> existingGroupStates = budgetAlertStateRepository.findByGroupBudgetId(groupBudgetId);
 
-        // 5. Aggregate spending attached to this trip
-        Long totalSpent = (tripId != null) ? transactionRepository.sumAmountByTripId(tripId) : 0L;
+        // 5. GB-04: aggregate lifetime live spending by canonical group identity (Event and standalone alike).
+        // Event totals are identical to the former Trip-resolved query because Trip<->group is one-to-one.
+        Long totalSpent = transactionRepository.sumAmountByGroupBudgetId(groupBudgetId);
         if (totalSpent == null) {
             totalSpent = 0L;
         }
 
         Map<Integer, Long> categorySpendingMap = new HashMap<>();
-        if (tripId != null) {
-            List<Object[]> catSums = transactionRepository.sumAmountByTripIdGroupedByCategory(tripId);
-            for (Object[] row : catSums) {
-                Integer catId = (Integer) row[0];
-                Long sum = (Long) row[1];
-                if (catId != null) {
-                    categorySpendingMap.put(catId, sum != null ? sum : 0L);
-                }
+        for (Object[] row : transactionRepository.sumAmountByGroupBudgetIdGroupedByCategory(groupBudgetId)) {
+            Integer catId = (Integer) row[0];
+            Long sum = (Long) row[1];
+            if (catId != null) {
+                categorySpendingMap.put(catId, sum != null ? sum : 0L);
             }
         }
 

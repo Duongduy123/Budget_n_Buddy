@@ -136,6 +136,7 @@ public class GroupBudgetAlertIntegrationTest {
         configuration.addAnnotatedClass(AlertEvaluationJobEntity.class);
         configuration.addAnnotatedClass(PushSubscriptionEntity.class);
         configuration.addAnnotatedClass(GroupAlertEvaluationJobEntity.class);
+        configuration.addAnnotatedClass(com.budgetbuddy.event.EventExpenseSplitEntity.class);
 
         configuration.setProperty(AvailableSettings.JAKARTA_JDBC_URL, SAFE_TEST_DB_URL);
         configuration.setProperty(AvailableSettings.JAKARTA_JDBC_USER, USER);
@@ -237,6 +238,15 @@ public class GroupBudgetAlertIntegrationTest {
                 personalEnqueueService,
                 groupEnqueueService
         );
+        // GB-03+: group mutations require the common allocation writer (legacy hand-wired harness).
+        org.springframework.test.util.ReflectionTestUtils.setField(transactionService, "allocations",
+                new com.budgetbuddy.event.EventExpenseAllocationService(tripRepository, groupBudgetMemberRepository,
+                        repoFactory.getRepository(com.budgetbuddy.event.EventExpenseSplitRepository.class)));
+
+        org.springframework.test.util.ReflectionTestUtils.setField(tripService, "canonicalTransactions", transactionService);
+        org.springframework.test.util.ReflectionTestUtils.setField(transactionService, "scopeNormalizer",
+                new com.budgetbuddy.transaction.TransactionScopeNormalizer(new org.springframework.jdbc.core.JdbcTemplate(
+                        new org.springframework.jdbc.datasource.DriverManagerDataSource(SAFE_TEST_DB_URL, USER, PASS))));
 
         // Clean tables in safe FK dependency order
         em.getTransaction().begin();
@@ -333,9 +343,12 @@ public class GroupBudgetAlertIntegrationTest {
     }
 
     private TransactionEntity createTestTx(Integer userId, Integer categoryId, Long amount, Integer tripId) {
-        return inTx(() -> transactionRepository.save(
-                new TransactionEntity(userId, categoryId, amount, LocalDateTime.of(2026, 11, 5, 10, 0), "Trip TX", "MANUAL", tripId)
-        ));
+        // V17+: Event transactions carry the canonical group scope next to the Trip mirror.
+        return inTx(() -> {
+            TransactionEntity entity = new TransactionEntity(userId, categoryId, amount, LocalDateTime.of(2026, 11, 5, 10, 0), "Trip TX", "MANUAL", tripId);
+            if (tripId != null) entity.setGroupBudgetId(tripRepository.findById(tripId).orElseThrow().getGroupBudgetId());
+            return transactionRepository.save(entity);
+        });
     }
 
     // ── 1. Group total limit breach ──────────────────────────────────────────────
@@ -888,6 +901,7 @@ public class GroupBudgetAlertIntegrationTest {
 
         // Transaction attached to Trip A with 12M (breaches Trip A)
         TransactionEntity tx = new TransactionEntity(owner.getId(), cat.getId(), 12_000_000L, LocalDateTime.now(), "Initial Move Tx", "MANUAL", tripA.getId());
+        tx.setGroupBudgetId(tripA.getGroupBudgetId());
         TransactionEntity savedTx = inTx(() -> transactionService.createTransaction(tx));
 
         // Evaluate Trip A: breach notification created
@@ -941,6 +955,7 @@ public class GroupBudgetAlertIntegrationTest {
 
         assertThrows(SecurityException.class, () -> inTx(() -> {
             TransactionEntity invalidTx = new TransactionEntity(owner.getId(), privateCat.getId(), 5_000_000L, LocalDateTime.now(), "Fail Tx", "MANUAL", trip.getId());
+            invalidTx.setGroupBudgetId(trip.getGroupBudgetId());
             transactionService.createTransaction(invalidTx);
         }));
 
@@ -965,6 +980,7 @@ public class GroupBudgetAlertIntegrationTest {
 
         // Create transaction of 6,000,000 in Transport category (Dining is not breached)
         TransactionEntity tx = new TransactionEntity(owner.getId(), catTransport.getId(), 6_000_000L, LocalDateTime.now(), "Transport Tx", "MANUAL", trip.getId());
+        tx.setGroupBudgetId(trip.getGroupBudgetId());
         TransactionEntity savedTx = inTx(() -> transactionService.createTransaction(tx));
 
         // Process batch: no breach for dining
@@ -1011,6 +1027,7 @@ public class GroupBudgetAlertIntegrationTest {
 
         // 12M transaction breaches 10M limit
         TransactionEntity tx = new TransactionEntity(owner.getId(), cat.getId(), 12_000_000L, LocalDateTime.now(), "Overrun Tx", "MANUAL", trip.getId());
+        tx.setGroupBudgetId(trip.getGroupBudgetId());
         inTx(() -> transactionService.createTransaction(tx));
 
         // Process batch: owner receives 1 notification

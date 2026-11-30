@@ -241,3 +241,25 @@ R1/R2 shared-writer corrections, bounded R3 migration/HTTP evidence, R4 ordered 
 ## GB-03 execution record - 2026-11-30
 
 Complete saved task contract authorized execution. Candidate M3/V18, canonical allocation/debt/payment/offset/lifecycle APIs and test-only capability implemented. Final affected suite run: 72/72 pass, zero failures/errors/skips; source-matched evidence and limits in [GB-03 implementation report](GB-03-IMPLEMENTATION-REPORT.md). Public standalone finance OFF. Stop for independent GB-03 review; GB-03R/GB-04 not executed. No commit/push/deployment.
+
+
+## GB-03R decision and GB-04 execution record - 2026-11-30
+
+GB-03R ([review](GB-03R-ARCHITECTURE-REVIEW.md)) recommended retaining `transactions.trip_id`; the Product Owner approved this on executing GB-04: retain the Transaction Trip mirror, GroupBudget remains canonical, new financial logic uses `group_budget_id` where Event identity is unnecessary, no linking of an existing standalone group to a new Event, no mirror-removal migration, release consistency checks and scale measurements deferred to GB-05.
+
+GB-04 implementation candidate: canonical group lifetime aggregation for alerts, evaluation serialized with archive/writers through the existing users -> groups -> Events lock order, standalone limit/category/member enqueue hooks, TripService comment correction; no migration. Evidence and limits: [GB-04 implementation report](GB-04-IMPLEMENTATION-REPORT.md). Awaiting independent GB-04 review.
+
+**Added GB-05 requirements (from GB-03R):** (1) run a read-only mirror consistency query on a restored production-sized copy: every transaction whose group has a Trip must have `trip_id` equal to it, and no transaction may have `trip_id` without a group; (2) inspect database dependencies on `transactions.trip_id` with `pg_depend`/`pg_constraint`/`pg_trigger`/index catalogs, not only migration text; (3) scale measurements (EXPLAIN on Event expense list, guard discovery, alert evaluation aggregate, group summary) on production-sized data; (4) lock-cost measurement of the group-wide row locks used by financial writers.
+
+## GB-04 acceptance record - 2026-11-30
+
+GB-04 accepted after independent review PASS ([review](GB-04-REVIEW-REPORT.md)); affected regression 86/86, legacy `GroupBudgetAlertIntegrationTest` 17/17, four legacy failing methods confirmed pre-existing, no migration (latest V18). Local checkpoint `feat(groups): generalize budget evaluation and alert lifecycle`. The tested snapshot included the unrelated `SecurityConfig.java` modification; the commit excludes it (release security stays a GB-05 item, R-01).
+
+**GB-05 follow-ups recorded from GB-04:**
+1. Required dependencies: verify in the real application context that `FinancialMutationGuard` and `GroupAlertEvaluationJobEnqueueService` are injected everywhere they are required (the guard on the evaluator is optional-injected; the enqueue service is optional in `GroupBudgetService`/`TripService`/`TransactionService`); consider failing closed instead of silently skipping.
+2. Legacy test fixture and constructor-contract maintenance: stale `FlywayMigrationIntegrationTest` (expects 4 migrations), `AlertAndNotificationPersistenceIntegrationTest` (groups without V16 name), `AlertEvaluationJobEnqueueIntegrationTest` constructor null-contract test, plus `DebtReadModelPostgresTest`/`EventMemberSummaryTest`.
+3. Mirror consistency verification query (transactions.trip_id vs trips.group_budget_id) on a restored copy.
+4. Actual PostgreSQL dependency inspection (`pg_depend`, constraints, triggers, indexes) for `transactions.trip_id`.
+5. Migration and restore readiness: empty and V15-to-V18 restored-data rehearsal, rollback/restore procedure.
+6. Measured query and lock costs: alert evaluation user/group locks, group-wide row locks, aggregates, EXPLAIN on production-sized data.
+7. Release-security assessment, including the pre-existing `SecurityConfig` CSRF change.

@@ -49,6 +49,14 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
 
     List<TransactionEntity> findByGroupBudgetId(Integer groupBudgetId);
 
+    // GB-04: canonical lifetime group spending (live expenses only via entity soft-delete restriction;
+    // payments/offsets are not transactions and never counted).
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.groupBudgetId = :groupBudgetId")
+    Long sumAmountByGroupBudgetId(@Param("groupBudgetId") Integer groupBudgetId);
+
+    @Query("SELECT t.categoryId, COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.groupBudgetId = :groupBudgetId GROUP BY t.categoryId")
+    List<Object[]> sumAmountByGroupBudgetIdGroupedByCategory(@Param("groupBudgetId") Integer groupBudgetId);
+
     // Membership and selected rows share one PostgreSQL statement snapshot.
     @Query(value = "SELECT x.* FROM transactions x WHERE x.group_budget_id=:groupId AND x.deleted_at IS NULL "
             + "AND EXISTS (SELECT 1 FROM group_budget_members m JOIN users u ON u.id=m.user_id "

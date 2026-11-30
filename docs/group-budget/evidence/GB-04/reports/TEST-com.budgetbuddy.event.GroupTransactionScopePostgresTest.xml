@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.event.GroupTransactionScopePostgresTest" time="1.032" tests="3" errors="0" skipped="0" failures="0">
+  <testcase name="settledExpenseCannotMoveOrDetach" classname="com.budgetbuddy.event.GroupTransactionScopePostgresTest" time="0.124">
+    </testcase>
+  <testcase name="legacyDualConflictsStandaloneAndAuthorization" classname="com.budgetbuddy.event.GroupTransactionScopePostgresTest" time="0.059" />
+  <testcase name="normalizedEventScopesAndMovesPreserveHistoryAndWallet" classname="com.budgetbuddy.event.GroupTransactionScopePostgresTest" time="0.171" />
+</testsuite>

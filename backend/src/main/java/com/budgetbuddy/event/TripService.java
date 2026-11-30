@@ -233,11 +233,11 @@ public class TripService {
     }
 
     /**
-     * Deletes a Trip and its underlying GroupBudget.
-     * Deletion order:
-     * 1. Delete Trip entity -> PostgreSQL triggers ON DELETE SET NULL on transactions.trip_id.
-     * 2. Delete GroupBudget entity -> PostgreSQL triggers ON DELETE CASCADE on members & category limits.
-     * No orphaned group budgets are left behind.
+     * Archives a Trip and its underlying GroupBudget (soft archive; no rows are deleted).
+     * Order: validate no outstanding obligations, stale pending proposals, archive Trip, archive GroupBudget.
+     * Transactions keep their trip_id/group_budget_id mirror and all financial history is retained; the
+     * V1 FK ON DELETE SET NULL on transactions.trip_id only applies to raw SQL hard deletes, which are unsupported.
+     * Queued alert jobs for the group become acknowledged no-ops (GB-04).
      */
     @Transactional
     public void deleteTrip(Integer tripId, Integer currentUserId) {

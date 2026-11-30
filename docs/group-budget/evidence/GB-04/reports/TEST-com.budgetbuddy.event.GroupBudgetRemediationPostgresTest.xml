@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.event.GroupBudgetRemediationPostgresTest" time="1.195" tests="6" errors="0" skipped="0" failures="0">
+  <testcase name="missingMemberHasSafeContract" classname="com.budgetbuddy.event.GroupBudgetRemediationPostgresTest" time="0.028">
+    </testcase>
+  <testcase name="fullFilterCookieAndErrorBoundaries" classname="com.budgetbuddy.event.GroupBudgetRemediationPostgresTest" time="0.132" />
+  <testcase name="realFilterAndRoleBoundary" classname="com.budgetbuddy.event.GroupBudgetRemediationPostgresTest" time="0.062" />
+  <testcase name="sequentialClosureAndArchive" classname="com.budgetbuddy.event.GroupBudgetRemediationPostgresTest" time="0.047" />
+  <testcase name="closureWinsAgainstPendingMutationTransferAddAndRejoin" classname="com.budgetbuddy.event.GroupBudgetRemediationPostgresTest" time="0.136" />
+  <testcase name="managementRoleAndValidationMatrix" classname="com.budgetbuddy.event.GroupBudgetRemediationPostgresTest" time="0.14" />
+</testsuite>

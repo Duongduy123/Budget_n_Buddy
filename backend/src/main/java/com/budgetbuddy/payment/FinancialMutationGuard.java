@@ -73,8 +73,23 @@ public class FinancialMutationGuard {
         lockCanonicalScope(suppliedEvents,suppliedUsers,expenseIds,List.of());
     }
 
+    /**
+     * GB-04: system-operation lock for alert evaluation. Same users -> groups -> Events order as financial
+     * writers and archive, so evaluation serializes with them without a new lock class. No actor and no
+     * row-level expense/proposal/split locks: once the group row is held, every writer (which also locks
+     * the group first) has committed or is waiting, and an archived group is then visible as such.
+     */
+    public void forAlertEvaluation(Integer group) {
+        lockCanonicalScope(List.of(), List.of(), List.of(), Collections.singletonList(group), false);
+    }
+
     private void lockCanonicalScope(Collection<Integer> suppliedEvents, Collection<Integer> suppliedUsers,
                                     Collection<Integer> expenseIds, Collection<Integer> suppliedGroups) {
+        lockCanonicalScope(suppliedEvents, suppliedUsers, expenseIds, suppliedGroups, true);
+    }
+
+    private void lockCanonicalScope(Collection<Integer> suppliedEvents, Collection<Integer> suppliedUsers,
+                                    Collection<Integer> expenseIds, Collection<Integer> suppliedGroups, boolean lockRows) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Financial mutations require a database transaction");
         }
@@ -90,7 +105,7 @@ public class FinancialMutationGuard {
                 Map.of("ids", before.events), Integer.class);
         Scope after = discover(suppliedEvents, suppliedUsers, expenseIds, suppliedGroups);
         if (!before.equals(after)) throw new IllegalStateException("Financial participants changed; retry the operation");
-        if(!before.groups.isEmpty()) {
+        if(lockRows && !before.groups.isEmpty()) {
             jdbc.queryForList("SELECT id FROM transactions WHERE group_budget_id IN (:ids) ORDER BY id FOR UPDATE",Map.of("ids",before.groups),Integer.class);
             jdbc.queryForList("SELECT id FROM debt_offset_proposals WHERE group_budget_id IN (:ids) ORDER BY id FOR UPDATE",Map.of("ids",before.groups),Integer.class);
             jdbc.queryForList("SELECT id FROM event_expense_splits WHERE group_budget_id IN (:ids) ORDER BY id FOR UPDATE",Map.of("ids",before.groups),Integer.class);
