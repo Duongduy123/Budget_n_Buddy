@@ -1,0 +1,69 @@
+name: bbit-final1
+services:
+  backend:
+    restart: unless-stopped
+    container_name: bbit-final1-backend
+    environment:
+      BUDGETBUDDY_AI_MODE: simulated
+      BUDGETBUDDY_ALERT_WORKER_POLL_INTERVAL_MS: "500"
+      BUDGETBUDDY_ALLOWED_ORIGINS: https://app.integration.example
+      BUDGETBUDDY_PUSH_TRANSPORT_MODE: simulated
+      SPRING_DATASOURCE_PASSWORD: [redacted]
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bbit
+      SPRING_DATASOURCE_USERNAME: bbit
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_HIBERNATE_DDL_AUTO: none
+      SPRING_PROFILES_ACTIVE: postgres
+    image: bbit-final1-backend:latest
+    networks:
+      default: null
+    build:
+      context: D:\HCMUT\K261\dath-cnpm\ass\Budget_n_Buddy\backend
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -qO- http://localhost:8081/api/health >/dev/null 2>&1
+      timeout: 3s
+      interval: 3s
+      retries: 40
+      start_period: 20s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8081
+        published: "59140"
+        protocol: tcp
+  postgres:
+    restart: unless-stopped
+    container_name: bbit-final1-postgres
+    environment:
+      POSTGRES_DB: bbit
+      POSTGRES_PASSWORD: [redacted]
+      POSTGRES_USER: bbit
+    image: postgres:16-alpine
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: bbit_pgdata
+        target: /var/lib/postgresql/data
+        volume: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U bbit -d bbit
+      timeout: 3s
+      interval: 3s
+      retries: 20
+networks:
+  default:
+    name: bbit-final1_default
+volumes:
+  bbit_pgdata:
+    name: bbit-final1_bbit_pgdata

@@ -1,0 +1,4 @@
+start: id=39002bbfec40 startedAt=2026-11-30T18:21:31.821091443Z profile=postgres image=sha256:5cbb54d0a9481b48f3b46070f59959e9a328f532ebf7912204c95ba85b1cd646
+restart: same container id, startedAt 2026-11-30T18:21:31.821091443Z -> 2026-11-30T18:21:44.349496176Z, profile postgres
+recreate: container id changed 39002bbfec40 -> 8ef02820154c, profile postgres,release
+fail-closed: new container 5679c2652931 refused startup (log line observed)

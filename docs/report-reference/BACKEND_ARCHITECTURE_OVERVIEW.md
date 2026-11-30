@@ -9,7 +9,7 @@ Accepted state through GB-05A. Source of truth is the code under [backend/src/ma
 | Language / framework | Java 17, Spring Boot 3.3.5, Spring Security, Spring Data JPA + `JdbcTemplate`, Maven | [pom.xml](../../backend/pom.xml) |
 | Database | PostgreSQL 16, schema owned by Flyway (V1–V18); active profile `postgres` sets `ddl-auto=none` | [application-postgres.properties](../../backend/src/main/resources/application-postgres.properties), [migrations](../../backend/src/main/resources/db/migration) |
 | Sessions | JDBC sessions (V4) for browsers, bearer tokens for mobile/CLI | `config/SecurityConfig` (committed behavior; see §7) |
-| Packaging | Multi-stage [Dockerfile](../../backend/Dockerfile) (Maven build, JRE 17 runtime, non-root); [docker-compose.yml](../../docker-compose.yml) with `postgres:16-alpine` and backend on port 8081 | files |
+| Packaging | Multi-stage [Dockerfile](../../backend/Dockerfile) (Maven build, JRE 17 runtime, non-root); [docker-compose.yml](../../docker-compose.yml) with `postgres:16-alpine` and backend on port 8081; isolated per-run integration override [docker-compose.integration.yml](../../docker-compose.integration.yml) used by `scripts/compose-smoke/run.sh` (accepted, GB-05S.1); `backend/.dockerignore` keeps `.env` and `target/` out of the build context | files |
 | Config | `.env` loaded by `DotenvEnvironmentPostProcessor`; push/AI modes `simulated` by default | [AGENTS.md §3–4](../../AGENTS.md) |
 
 ## 2. Package map
@@ -58,8 +58,8 @@ Debt and summary reads use canonical SQL (`DebtQueryService`, `GroupFinancialRea
 
 ## 7. Security posture (accepted vs open)
 
-Accepted: authenticated filter chain for all non-public routes; closed-account rejection; group authorization rules (BR-05..BR-08, BR-31, BR-32). **Not accepted:** the uncommitted `SecurityConfig.java` working-tree edit that disables CSRF; release configuration (cookie flags, CORS origins, swagger/H2 exposure, schema authority) is an open GB-05S task ([GB-05A review §5](../group-budget/GB-05A-REVIEW-REPORT.md)).
+Accepted: authenticated filter chain for all non-public routes; CSRF protection for cookie-authenticated unsafe requests with an exemption only for validated bearer tokens; closed-account rejection; group authorization rules (BR-05..BR-08, BR-31, BR-32). **Accepted (GB-05S/05S.1):** `X-Frame-Options: DENY` and an optional `release` profile (`ReleaseConfigurationGuard`) that fails startup unless cookies are Secure, origins are explicit HTTPS non-local origins, docs/OpenAPI/Swagger/H2 are disabled and Flyway is the sole schema authority ([SD-18](SYSTEM_DESIGN_DECISIONS.md#sd-18-csrf-and-release-profile-security-gb-05s-candidate), [GB-05S report](../group-budget/GB-05S-IMPLEMENTATION-REPORT.md)). The earlier uncommitted CSRF-disabling edit was never accepted. Browser, TLS and proxy verification remain open.
 
 ## 8. Pending (not implemented)
 
-GB-05S release security; GB-05B migration/restore rehearsal and mirror/dependency checks; GB-05C measured query and lock costs; GB-06 standalone frontend workspace and public activation; Compose-based and end-to-end test layers ([TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md)).
+GB-05B migration/restore rehearsal and mirror/dependency checks; GB-05C measured query and lock costs; GB-06 standalone frontend workspace and public activation; the frontend end-to-end test layer ([TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md); the Compose layer exists as a GB-05S candidate).

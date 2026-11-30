@@ -1,0 +1,43 @@
+{
+  "baseline": "3d7915e4fcad1bc326eab5101c5a629732af2570",
+  "original_container": "bb-gb05s-final",
+  "manifest_sha256": "ef045461b77a79d4ad9b81da003c665f71b85d1252199d6a5b805f6f7a45fd72",
+  "files": 276,
+  "source_mismatches": 0,
+  "totals": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "compiled_image_classes_matching": 213,
+  "image_id": "sha256:5e50a91aadf78972ebe158dd8039a596e73b336c373074c1cf3b23921525cba0",
+  "app_jar_sha256": "c092e01218bd5cda71a34f56d8ae5ca8bc7451e6ddba44d89897f5435ed90c05",
+  "current_layer2_input_hashes": {
+    "backend/Dockerfile": "f842c4cfdea48296958d951aed9875ea0be2d9b622bec11e01cad1abed8271fa",
+    "backend/.dockerignore": "1f6b596b9f1eb64c73ecab880c2bf39d6aa3e99b3ff5946d6e6d6ca2b8d7b248",
+    "backend/pom.xml": "a75b107a6821276bfee32f47f6d6e04094d487f58047b4e1a3fb32f3ab04704b",
+    "docker-compose.yml": "e095280541396965fb880da3119b70b22577495d9a31bc1dc762832043a87e53",
+    "docker-compose.integration.yml": "29b29f3950eb59f2dce8419ec91877b12460fbbe23e8ffe4e645114483cec8b7",
+    "scripts/compose-smoke/run.sh": "581fb144d35c22dafae7576040cbd015800ae26c956e63aa3063fb1be24c667c",
+    "scripts/compose-smoke/smoke.py": "e2c6f46809bc3b0b36f9c654d893afce20993192bd3add64a7c3561269dd949a"
+  },
+  "layer2_hash_limitation": "Captured at review time only, not a retrospective attestation of original Compose execution inputs",
+  "original_xml_hashes": {
+    "TEST-com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest.xml": "ff76cab5c27a66c3e45160fbe053ac98249e8514aff4f7f6978e7c0648e5787e",
+    "TEST-com.budgetbuddy.alert.RequiredSafetyDependenciesTest.xml": "4a3e935188a973f681234f06ef986788674906408d31cb17282ef2354c987248",
+    "TEST-com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest.xml": "5ca98eafd474586f92bfb4a22f1f758565039f430164dde57ccc28bff8313aba",
+    "TEST-com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest.xml": "9a7feb209f937628d0dbafeee879f611fcd8573055893efbf9d937f184c79bca",
+    "TEST-com.budgetbuddy.event.GroupBudgetManagementPostgresTest.xml": "53d291a86a7e07897a064b3c579d9a4878363b0d6c26f254716d3f474969a778",
+    "TEST-com.budgetbuddy.event.GroupBudgetRemediationPostgresTest.xml": "ece0d4b6f518fb3e7d2b2bd8d51ccd83fdc93548f54dad66f3dca6e67eb8bac5",
+    "TEST-com.budgetbuddy.event.GroupSummaryRemediationPostgresTest.xml": "020a3f0e29ada1c71eaf7aca696951b11fde4449d83292bb1d33e3779350dd47",
+    "TEST-com.budgetbuddy.FlywayMigrationIntegrationTest.xml": "058f7367bc585395d607dcfde1277e9ca30302ebed9cb0dcd16899416d181b4a",
+    "TEST-com.budgetbuddy.GroupBudgetAlertIntegrationTest.xml": "386459e23b9c987171f3a929d9de6b3eb29553e3d7bae733d432718742da1ebb",
+    "TEST-com.budgetbuddy.HttpSessionSecurityIntegrationTest.xml": "0594cbf085783ae4e251b3ea433844444c17e65070ae405b0f5e7d37e9fa8637",
+    "TEST-com.budgetbuddy.M1AuthenticationAcceptanceTest.xml": "4b0d7173ea32bbc3a3e1cb705209899ab7f0909677411c41b5d16000ef55d406",
+    "TEST-com.budgetbuddy.MilestoneHttpAcceptanceTest.xml": "3ff4d6d5e061b2283ca71413468fd0d1ddf2e0f71ba3d650aa021aee1fa33216",
+    "TEST-com.budgetbuddy.ReleaseProfileSecurityPostgresTest.xml": "1fc3f5018c9b6dc5d455b09bd1f531753abfb25388b77469d5515e4d6c933608",
+    "TEST-com.budgetbuddy.ReleaseSecurityPostgresTest.xml": "bf01dd62e259e93a48c9487c5f409d1c6f4c38fa3efef67b26bb445ad13700d2"
+  },
+  "additional_probe": "1 database-free JUnit test; fake Docker shell teardown reproduction; no application/Compose stack run"
+}

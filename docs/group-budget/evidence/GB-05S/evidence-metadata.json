@@ -1,0 +1,145 @@
+{
+  "checkpoint": "GB-05S candidate (release security + Compose layer 2)",
+  "baseline_head": "3d7915e (accepted GB-05A)",
+  "migration": "V18 (no migration change)",
+  "source_manifest": "gb05s-source-hashes.json",
+  "source_manifest_sha256": "ef045461b77a79d4ad9b81da003c665f71b85d1252199d6a5b805f6f7a45fd72",
+  "source_files": 276,
+  "final_build_finished_utc": "2026-11-30T17:45:11Z (footer of backend/target/gb05s-final.log; corrected in GB-05S.1, previously referenced gb04-final.log in error)",
+  "environment": "Docker, Java 17.0.11 / Maven 3.9.6, PostgreSQL 16.15 (isolated gb05s_test), AI/push simulated",
+  "totals": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "file": "TEST-com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest.xml",
+      "original_sha256": "5ca98eafd474586f92bfb4a22f1f758565039f430164dde57ccc28bff8313aba",
+      "compact_sha256": "a0c6eb4d87641e089516e3cfd81dd67576995ea3570ef006d1df8b1000121176",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest.xml",
+      "original_sha256": "9a7feb209f937628d0dbafeee879f611fcd8573055893efbf9d937f184c79bca",
+      "compact_sha256": "5d711693e83b439980a78734fdb9c16cf9254f90c853484fae57e9ffcb3dec6c",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.FlywayMigrationIntegrationTest.xml",
+      "original_sha256": "058f7367bc585395d607dcfde1277e9ca30302ebed9cb0dcd16899416d181b4a",
+      "compact_sha256": "9afe701dce909ac617d92e58317a428f4a70da3509dc864b70f3288149cdc7f4",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.GroupBudgetAlertIntegrationTest.xml",
+      "original_sha256": "386459e23b9c987171f3a929d9de6b3eb29553e3d7bae733d432718742da1ebb",
+      "compact_sha256": "df40610b0ac7e4abcfef30eeb95b51696a9739ef96c7f7e4fae64c5256638507",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.HttpSessionSecurityIntegrationTest.xml",
+      "original_sha256": "0594cbf085783ae4e251b3ea433844444c17e65070ae405b0f5e7d37e9fa8637",
+      "compact_sha256": "b380e81fe9782e38f7e98726e4808e11bf160074cf78b85468c18d6d4292a028",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.M1AuthenticationAcceptanceTest.xml",
+      "original_sha256": "4b0d7173ea32bbc3a3e1cb705209899ab7f0909677411c41b5d16000ef55d406",
+      "compact_sha256": "78309cffb5d1e28afd671fd83f44fdb320e83e95256fe04a12a6a4e7661439a3",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.MilestoneHttpAcceptanceTest.xml",
+      "original_sha256": "3ff4d6d5e061b2283ca71413468fd0d1ddf2e0f71ba3d650aa021aee1fa33216",
+      "compact_sha256": "518216b6998d0352bde9ce931413609dfda75e21c30add58645009899175c9dc",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.ReleaseProfileSecurityPostgresTest.xml",
+      "original_sha256": "1fc3f5018c9b6dc5d455b09bd1f531753abfb25388b77469d5515e4d6c933608",
+      "compact_sha256": "8236f6994b5e9276e2e08593dc971e4a72d7b4eeac1fd3ee4d9ad440c6b1edd9",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.ReleaseSecurityPostgresTest.xml",
+      "original_sha256": "bf01dd62e259e93a48c9487c5f409d1c6f4c38fa3efef67b26bb445ad13700d2",
+      "compact_sha256": "f4472b923958f45ab6a2b558cd879fde553e69512fae4c1add0ae40140fabd59",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest.xml",
+      "original_sha256": "ff76cab5c27a66c3e45160fbe053ac98249e8514aff4f7f6978e7c0648e5787e",
+      "compact_sha256": "0b7aa58f0890d5a16185cb59156c3c605a6ca090c05a7d322081cc2a005d3779",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.alert.RequiredSafetyDependenciesTest.xml",
+      "original_sha256": "4a3e935188a973f681234f06ef986788674906408d31cb17282ef2354c987248",
+      "compact_sha256": "c1e5ab1cf006f41ac708c37a175960a88262768db3b6184215d2a6d3331c5e34",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.event.GroupBudgetManagementPostgresTest.xml",
+      "original_sha256": "53d291a86a7e07897a064b3c579d9a4878363b0d6c26f254716d3f474969a778",
+      "compact_sha256": "579c7eeb0654f539cad4c977a0f33a849c63295fb53f077d6f42048300ff4c64",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.event.GroupBudgetRemediationPostgresTest.xml",
+      "original_sha256": "ece0d4b6f518fb3e7d2b2bd8d51ccd83fdc93548f54dad66f3dca6e67eb8bac5",
+      "compact_sha256": "6cc477407f473d9add3ff2d0f9c62718ffe94987eb5f2683be622c7aefe334a9",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.event.GroupSummaryRemediationPostgresTest.xml",
+      "original_sha256": "020a3f0e29ada1c71eaf7aca696951b11fde4449d83292bb1d33e3779350dd47",
+      "compact_sha256": "0792e11d5c2aa1aa6a7ea944b0a41a9d34ecfefda55366bcbba2ea6babefc758",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "note": "Reports are compacted: JVM properties and captured stdout/stderr removed. original_sha256 identifies the full untouched XML retained under backend/target/gb05s-final-reports (local, git-ignored)."
+}

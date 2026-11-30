@@ -1,0 +1,5 @@
+# Keep developer secrets and build output out of the Docker build context (the Dockerfile only copies pom.xml and src).
+.env
+.env.*
+target/
+*.log

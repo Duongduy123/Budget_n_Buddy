@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.M1AuthenticationAcceptanceTest" time="2.136" tests="5" errors="0" skipped="0" failures="0">
+  <testcase name="accountDeletionPreservesOwnedEventsAndSettledGroupHistory" classname="com.budgetbuddy.M1AuthenticationAcceptanceTest" time="0.406">
+    </testcase>
+  <testcase name="bearerExpiryAndLogoutRevokeDatabaseCredentials" classname="com.budgetbuddy.M1AuthenticationAcceptanceTest" time="0.214" />
+  <testcase name="protectedEndpointsRejectAnonymousIdentityClaims" classname="com.budgetbuddy.M1AuthenticationAcceptanceTest" time="0.008" />
+  <testcase name="cookieWritesRequireCsrfAndBearerOverridesCookieOnlyWhenValid" classname="com.budgetbuddy.M1AuthenticationAcceptanceTest" time="0.086" />
+  <testcase name="realAccountsCannotOverrideWalletProfileOrCategoryOwnership" classname="com.budgetbuddy.M1AuthenticationAcceptanceTest" time="0.223" />
+</testsuite>

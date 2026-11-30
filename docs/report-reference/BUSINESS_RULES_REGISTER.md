@@ -73,6 +73,6 @@ Accepted through GB-05A. This register **indexes** rules; wording stays in the a
 |---|---|---|---|---|
 | BR-31 | Group mutations need an active account; closed accounts cannot act; account closure is blocked by outstanding debts | TD §6.1, §6.3 | A | closure tests (GB-02/03) |
 | BR-32 | Group-level management (limits, categories, archive, ownership) requires OWNER; any active member may read | TD §6.1 | A | management tests |
-| BR-33 | Release readiness (CSRF, cookie, CORS, docs exposure, schema authority) is **not** established | [GB-05A review §5](../group-budget/GB-05A-REVIEW-REPORT.md) | P (GB-05S) | open |
+| BR-33 | Release readiness requires CSRF on cookie-authenticated unsafe requests (validated bearer exempt), Secure/HttpOnly/SameSite=Lax cookies, explicit trusted origins, private docs, frame denial and Flyway as sole schema authority. Implemented as the `release` profile with startup fail-closed checks on the effective configuration (structural HTTPS-origin policy, H2/docs/OpenAPI/Swagger off; GB-05S.1); **accepted (GB-05S.1) for the stated scope; no browser/TLS/proxy verification; not a production-release approval** | [GB-05S report](../group-budget/GB-05S-IMPLEMENTATION-REPORT.md) | A | `ReleaseSecurityPostgresTest`, `ReleaseProfileSecurityPostgresTest`, Compose smoke |
 
 Planned, not implemented: public standalone activation and frontend workspace (GB-06), migration/restore rehearsal and measured performance (GB-05B/05C), mirror consistency check and PostgreSQL dependency inspection.

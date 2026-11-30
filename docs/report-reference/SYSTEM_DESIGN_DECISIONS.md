@@ -20,7 +20,10 @@ Accepted through GB-05A. Each record states problem, solution, purpose, benefits
 | SD-14 | Lease-fenced workers | Accepted (existing ADR) |
 | SD-15 | Evaluation serialized with archive and writers | Accepted (GB-04) |
 | SD-16 | Mandatory financial safety dependencies | Accepted (GB-05A) |
-| SD-17 | Backend testing architecture | Accepted; layers 2–3 planned |
+| SD-17 | Backend testing architecture | Accepted; layer 2 accepted (SD-19), layer 3 planned |
+| SD-18 | CSRF and release-profile security | Accepted (GB-05S/05S.1) |
+| SD-19 | Application-level Compose integration | Accepted (GB-05S.1) |
+| SD-20 | Session-ID rotation without guaranteed CSRF-token rotation | Accepted (documented behavior) |
 
 ---
 
@@ -118,3 +121,25 @@ Accepted through GB-05A. Each record states problem, solution, purpose, benefits
 
 ## SD-17 Backend testing architecture
 See [TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md): isolated real-PostgreSQL integration tests are the acceptance basis; unit-only mocks are insufficient for financial behavior.
+
+---
+
+## SD-18 CSRF and release-profile security (accepted, GB-05S.1)
+- **Problem:** Browser sessions use cookies, so unsafe requests need CSRF protection; a temporary local edit had disabled it, and release defaults (insecure cookie, localhost CORS, public docs, frame options off) were unsafe.
+- **Solution:** Keep the accepted CSRF configuration (token from `/api/auth/csrf`, header `X-XSRF-TOKEN`; requests authenticated by a *validated* bearer token are exempt because the flag is set only after token validation). Add a `release` profile and a startup guard (`ReleaseConfigurationGuard`, called from `SecurityConfig`) that validates the **effective** environment (including overrides) and refuses unsafe settings: structurally parsed explicit HTTPS origins only (no wildcard, local/loopback, credentials, path, query, fragment), Secure cookies, H2 console off, docs-public off, OpenAPI and Swagger disabled, `ddl-auto=none`, Flyway on (GB-05S.1); `X-Frame-Options: DENY`.
+- **Benefits:** CSRF cannot be silently disabled by configuration in release; no new framework. **Trade-offs:** clients should refetch the CSRF token after register/login (token rotation is not guaranteed either way, [contract](../FRONTEND-BACKEND-CONTRACT.md)); DENY framing; OpenAPI/Swagger disabled in release.
+- **References:** `config/SecurityConfig`, `common/security/RequestAuthenticationFilter`, `application-release.properties`.
+- **Evidence:** security tests with negative control and the container release run ([GB-05S report §2](../group-budget/GB-05S-IMPLEMENTATION-REPORT.md)). **Limitations:** no browser, TLS or proxy verification.
+
+## SD-19 Application-level Compose integration (accepted, GB-05S.1)
+- **Problem:** Layer-1 tests never run the packaged application image, Flyway at startup, workers and HTTP together.
+- **Solution:** Reuse the real Dockerfile and base Compose file with an override that isolates project, containers, image tag, volume, network, credentials and port per run (unique run id), publishes no database port and resets the developer `env_file`; a bounded HTTP smoke driver plus `run.sh`: atomic host-side lock, refusal of pre-existing resources (nothing deleted to acquire ownership), cleanup limited to this run's project and image, attested restart/recreate lifecycle, failures propagated (GB-05S.1; the first GB-05S runner used one fixed project and unsafe cleanup).
+- **Trade-offs:** slower than layer 1; Compose v2.24+ needed; a run id left behind after a cleanup failure keeps its lock for manual inspection. **Evidence:** [GB-05S report §4–5](../group-budget/GB-05S-IMPLEMENTATION-REPORT.md).
+
+## SD-20 Session-ID rotation without guaranteed CSRF-token rotation (accepted)
+- **Problem:** Documentation had claimed that login/register invalidate the CSRF token; the implementation does not (the independent review observed a pre-registration token still valid with the renewed cookie).
+- **Solution:** Keep behavior (`AuthController.bindHttpSession` changes the session ID and retains attributes). Document that rotation of the session ID is guaranteed, invalidation of the CSRF token is not, and clients must refetch and associate the current token with the current `SESSION` cookie after any authentication change. Public login/register require CSRF even with an `Authorization` header; the validated-bearer exemption applies to protected routes.
+- **Benefits:** Contract matches code; no behavior change or new authentication rule. **Trade-offs:** If token invalidation is wanted later it is a separate, tested change that clients must tolerate. **Evidence:** `ReleaseSecurityPostgresTest`, [GB-05S review §3 F1](../group-budget/GB-05S-REVIEW-REPORT.md), [contract](../FRONTEND-BACKEND-CONTRACT.md).
+
+### Accepted GB-05S/05S.1 operational facts (reference)
+`ReleaseConfigurationGuard` validates the effective release configuration (SD-18). The Compose runner uses a per-run identity, an atomic host lock, refusal of pre-existing resources, cleanup limited to its own project, attested restart/recreate and failure-propagating lifecycle/database steps (SD-19). Limitations carried forward: no browser/TLS/proxy verification; cross-site `SameSite=Lax` untested; ownership assumes cooperating invocations on one host; early build failure may leave the lock for manual inspection; the original smoke exit status and the deleted image binary were not independently re-checkable.

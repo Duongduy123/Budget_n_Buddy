@@ -1,6 +1,10 @@
 # GB-03 cross-account execution handoff
 
-> **STATUS UPDATE (GB-05AG): GB-05A ACCEPTED (independent PASS, `GB-05A-REVIEW-REPORT.md`; 151/151, 273-file manifest) and checkpointed locally as `refactor(groups): harden financial dependencies and regression coverage`. Consolidated report documentation: `docs/report-reference/README.md`. Pending, not implemented: GB-05S (release security, incl. the uncommitted SecurityConfig CSRF disablement, which is NOT accepted architecture), GB-05B (migration/restore, mirror consistency, pg_depend), GB-05C (measured query/lock costs), GB-06. Public standalone finance stays OFF.**
+> **STATUS UPDATE (GB-05SG): GB-05S/GB-05S.1 ACCEPTED (independent PASS, `GB-05S-REVIEW-REPORT.md` §7) and checkpointed locally as `feat(security): enforce release configuration and safe compose integration`. Layer 2 accepted; Layer 3, GB-05B, GB-05C, GB-06 pending. Frontend live integration (FE-SEC-01) remains pending.**
+>
+> **Earlier (superseded): CSRF restored, release profile, Compose layer 2 implemented and smoke-tested; awaiting independent review (`GB-05S-IMPLEMENTATION-REPORT.md`). Not accepted yet; GB-05B/C and GB-06 pending.**
+>
+> **Earlier: (GB-05AG): GB-05A ACCEPTED (independent PASS, `GB-05A-REVIEW-REPORT.md`; 151/151, 273-file manifest) and checkpointed locally as `refactor(groups): harden financial dependencies and regression coverage`. Consolidated report documentation: `docs/report-reference/README.md`. Pending, not implemented: GB-05S (release security, incl. the uncommitted SecurityConfig CSRF disablement, which is NOT accepted architecture), GB-05B (migration/restore, mirror consistency, pg_depend), GB-05C (measured query/lock costs), GB-06. Public standalone finance stays OFF.**
 >
 > **Earlier: (GB-04G): GB-04 ACCEPTED after independent review PASS (`GB-04-REVIEW-REPORT.md`) and checkpointed locally as `feat(groups): generalize budget evaluation and alert lifecycle` (parent `95ff82f`). Next: GB-05, separately authorized. Public standalone finance stays OFF. The tested snapshot (manifest SHA256 `27ee1b38d5fb7954ddaeb2beff2ef7ad196122f1a2823d4f63271ad1dc4a8352`, 272 files) contained the unrelated uncommitted `SecurityConfig.java` modification (SHA256 `9d8d49ed…b177`); the accepted commit excludes it.**
 >

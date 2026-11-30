@@ -275,3 +275,15 @@ Documentation consolidation for reports: [docs/report-reference/](../report-refe
 - **GB-05B** migration and restore rehearsal (V15-to-V18 restored data), mirror consistency query, `pg_depend`/catalog dependency inspection for `transactions.trip_id`.
 - **GB-05C** measured query and lock costs (EXPLAIN, evaluation user locks, group-wide row locks).
 - Follow-ups: P2 constructor-test naming/coverage (see GB-05A review section 4), optional fail-closed group enqueue in `TripService`/`TransactionService`, future Compose and end-to-end test layers ([policy](../report-reference/TESTING_AND_VALIDATION.md#5-approved-future-testing-policy-not-implemented)).
+
+## GB-05S implementation record - 2026-12-01 (candidate, awaiting independent review)
+
+CSRF restored (the earlier uncommitted CSRF-disabling edit is preserved as a patch in evidence), `release` profile with fail-closed startup checks, Layer-2 Compose integration and smoke, constructor-test rename. See [GB-05S-IMPLEMENTATION-REPORT.md](GB-05S-IMPLEMENTATION-REPORT.md). Evidence: 111/111 Layer 1, Compose smoke 31+6+7. Not committed. Remaining: GB-05B, GB-05C, GB-06; browser/TLS verification and Layer 3 pending.
+
+## GB-05S.1 remediation record - 2026-12-01 (candidate, awaiting independent review)
+
+Independent GB-05S verdict PARTIAL; remediation of R1 (per-run ownership, lock, refusal, scoped cleanup), R2 (structural release guard on the effective configuration), R3 (lifecycle/query failure propagation and attestation) and F1 (CSRF contract). See [GB-05S-REMEDIATION-REPORT.md](GB-05S-REMEDIATION-REPORT.md). Not committed. Remaining: GB-05B, GB-05C, GB-06; browser/TLS and Layer 3.
+
+## GB-05S / GB-05S.1 acceptance record - 2026-12-01
+
+Independent closure PASS ([GB-05S-REVIEW-REPORT §7](GB-05S-REVIEW-REPORT.md)): R1/R2/R3/F1 closed; 28/28 focused tests, 88/88 failure-injection assertions, fresh Compose smoke (main 31, restart 6, release 7, fail-closed, cleanup). Layer 2 implemented and accepted; Layer 3 pending. Disclosed limitations: original smoke exit status and image binary not independently re-checkable; no browser/TLS/proxy verification. Checkpoint: `feat(security): enforce release configuration and safe compose integration`. Remaining: GB-05B, GB-05C, GB-06, FE-SEC-01 live integration.

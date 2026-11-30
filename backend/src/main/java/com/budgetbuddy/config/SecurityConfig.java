@@ -33,9 +33,25 @@ public class SecurityConfig {
     private String allowedOrigins;
     @org.springframework.beans.factory.annotation.Value("${budgetbuddy.security.secure-cookie:false}")
     private boolean secureCookie;
+    /** Release profile sets this false: API docs/Swagger then require authentication (and are disabled by springdoc). */
+    @org.springframework.beans.factory.annotation.Value("${budgetbuddy.security.docs-public:true}")
+    private boolean docsPublic;
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.core.env.Environment environment;
+
+    /**
+     * GB-05S.1: fail closed at startup when the "release" profile is active but the effective configuration
+     * violates the approved release policy ({@link ReleaseConfigurationGuard}). No secret values are read or printed.
+     */
+    private void requireReleaseSafeConfiguration() {
+        if (!ReleaseConfigurationGuard.isRelease(environment)) return;
+        List<String> problems = ReleaseConfigurationGuard.problems(environment);
+        if (!problems.isEmpty()) throw new IllegalStateException("Release profile is not release-safe: " + String.join("; ", problems));
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource, com.budgetbuddy.auth.AuthService authService) throws Exception {
+        requireReleaseSafeConfiguration();
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
@@ -56,22 +72,18 @@ public class SecurityConfig {
                             && !Boolean.TRUE.equals(request.getAttribute(
                                     com.budgetbuddy.common.security.RequestAuthenticationFilter.BEARER_AUTHENTICATED)));
                 })
-                .headers(headers -> headers.frameOptions(frame -> frame.disable()))
+                .headers(headers -> headers.frameOptions(frame -> frame.deny()))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                 )
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(
-                                "/api/auth/login", "/api/auth/register", "/api/auth/csrf",
-                                "/api/health", "/error",
-                                "/h2-console/**",
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html"
-                        ).permitAll()
-                        .anyRequest().authenticated()
-                );
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                            .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/csrf",
+                                    "/api/health", "/error").permitAll();
+                    // The H2 console is never exposed (spring.h2.console.enabled=false); its permit entry was removed.
+                    if (docsPublic) auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                    auth.anyRequest().authenticated();
+                });
 
         return http.build();
     }

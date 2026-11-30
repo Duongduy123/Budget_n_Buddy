@@ -697,13 +697,17 @@ public class AlertEvaluationJobEnqueueIntegrationTest {
         assertDoesNotThrow(() -> legacyBudgetService.getBudgetForMonth(user.getId(), 2026, 11));
     }
 
-    // 18. Production @Autowired constructors enforce non-null enqueue service
+    // 18. Explicit null-rejecting constructors (NOT a production wiring test)
     @Test
-    @DisplayName("18. Production constructors require non-null AlertEvaluationJobEnqueueService")
-    void testProductionConstructorEnforcesNonNullEnqueueService() {
-        // The six-argument overload is the enforcing constructor. The five-argument overload is a documented
-        // compatibility constructor that delegates with a nullable enqueue service and fails fast at write time
-        // with IllegalStateException (asserted in the legacy-service write tests above), so it is not asserted here.
+    @DisplayName("18. TransactionService six-argument overload and BudgetService constructor reject a null enqueue service")
+    void testSixArgumentTransactionServiceOverloadAndBudgetServiceRejectNullEnqueueService() {
+        // Scope (GB-05S review follow-up): this asserts only the two explicit constructors named here.
+        // - The six-argument TransactionService overload applies Objects.requireNonNull to the enqueue service.
+        // - Spring's @Autowired production constructor has eight arguments and does NOT apply that explicit check;
+        //   the four-/five-argument overloads are compatibility constructors that delegate with a nullable enqueue
+        //   service and fail fast at write time with IllegalStateException (asserted by the legacy-service write tests).
+        // Compatibility constructor semantics are intentionally unchanged. Production fail-fast for a missing bean is
+        // not claimed here; Spring injection requires the bean at startup.
         assertThrows(NullPointerException.class, () -> {
             new TransactionService(transactionRepository, categoryRepository, null, null, null, null);
         });

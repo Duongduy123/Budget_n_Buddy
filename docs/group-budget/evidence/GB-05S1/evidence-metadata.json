@@ -1,0 +1,87 @@
+{
+  "checkpoint": "GB-05S.1 remediation candidate",
+  "baseline_head": "3d7915e (accepted GB-05A); GB-05S candidate uncommitted",
+  "migration": "V18 (no migration change)",
+  "source_manifest": "gb05s1-source-hashes.json",
+  "source_manifest_sha256": "38b55b27b97b879eae89c62a11651975bbbcb630732d68625246100b23581bd5",
+  "source_files": 279,
+  "final_build_finished_utc": "2026-11-30T18:20:51Z (footer of backend/target/gb05s1-final.log)",
+  "environment": "Docker, Java 17.0.11 / Maven 3.9.6, PostgreSQL 16.15 (isolated gb05s1_final), AI/push simulated",
+  "totals": {
+    "tests": 28,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "file": "TEST-com.budgetbuddy.HttpSessionSecurityIntegrationTest.xml",
+      "original_sha256": "8be7add6cf969f38684ca0abb673535f40217d9e8773b3e6c75497ef139fdfb5",
+      "compact_sha256": "b216f3e9de27ae1229ad4aea2cb3c4caf37dd99183bb15ecd367e64e1d070bd7",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.M1AuthenticationAcceptanceTest.xml",
+      "original_sha256": "cfe51327f5179c60682522f1e97cd14e789cd85bba3622e9389a9c5af3fd2980",
+      "compact_sha256": "b7a061ed37883cdb3d3683216faea7481dfdaa26dd93ca0bd8319baef8451b71",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.MilestoneHttpAcceptanceTest.xml",
+      "original_sha256": "d5e79580044ec46b0920b2b9e1ab23726c08cd590e4255e8d2556cd3ce1637b5",
+      "compact_sha256": "79afdce862fc180645f393c17c44103600a88e33ed1de5ac700d58143a15fd06",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.ReleaseProfileSecurityPostgresTest.xml",
+      "original_sha256": "91a08f8173ced705a54709a15b853b8056943cf17fc248dee5ee99394df5b91e",
+      "compact_sha256": "bb8082546e8fe517839d674358afa4b9fd1f96505c80f7b07f0630b521e9a2b2",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.ReleaseProfileStartupTest.xml",
+      "original_sha256": "81784d138bbe3da1a86d1aa6e53e15b36aa0e74c05e6336f3a072493a8e35976",
+      "compact_sha256": "066707daab35a650bb6c7c8638862915395780fa067041f4138fe5f3a5b96325",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.ReleaseSecurityPostgresTest.xml",
+      "original_sha256": "77f310f9198368cfe22273ebf2f03b093f83385c81d8992749b228dcfbb57646",
+      "compact_sha256": "95e40a785bafed537c73c9f3b06a7e27ee31171b6b6e0fb90fb3d403e0aaa092",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.budgetbuddy.config.ReleaseConfigurationGuardTest.xml",
+      "original_sha256": "4e1b6d5c9feb4a2ad6e21044b5e1a1b0974ec637320a08fd5b9448de73899466",
+      "compact_sha256": "6920591b20e32ada32935b42c1300dbff227031ec7e8e33c5c9c99dc54ba140b",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "note": "Reports are compacted: JVM properties and captured stdout/stderr removed. original_sha256 identifies the full untouched XML retained under backend/target/gb05s1-final-reports (local, git-ignored).",
+  "logs": {
+    "layer1": "backend/target/gb05s1-final.log",
+    "compose": "backend/target/gb05s1-compose-final.log"
+  },
+  "note2": "inputs.sha256 was computed by run.sh immediately before the image build of this same invocation (7 runner/build inputs + 279 backend/src files) and re-verified against the working tree afterwards with 0 mismatches. Hashes are execution-time hashes of this snapshot, not historical provenance for earlier GB-05S runs."
+}

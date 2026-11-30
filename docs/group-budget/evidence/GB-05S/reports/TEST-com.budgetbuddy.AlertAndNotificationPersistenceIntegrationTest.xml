@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.706" tests="20" errors="0" skipped="0" failures="0">
+  <testcase name="testValidAlertScopeCombinations" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.041">
+    </testcase>
+  <testcase name="testNonnegativeBreachEpisode" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.032">
+    </testcase>
+  <testcase name="testNullableMonetarySnapshotsAndOptionalReferences" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.03" />
+  <testcase name="testEnforceUniquePushEndpoint" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.023">
+    </testcase>
+  <testcase name="testEnforceUniqueUserAndBudgetMonthForJob" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.019">
+    </testcase>
+  <testcase name="testDatabaseAuthoritativeAuditTimestamps" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.079" />
+  <testcase name="testRejectInvalidNotificationStatus" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.022">
+    </testcase>
+  <testcase name="testRejectInvalidAlertScopeCombinations" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.019">
+    </testcase>
+  <testcase name="testRejectNonFirstDayBudgetMonth" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.016">
+    </testcase>
+  <testcase name="testPersistNotificationWithValidAlertState" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.019" />
+  <testcase name="testNotificationUniquenessPerAlertStateEpisode" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.023">
+    </testcase>
+  <testcase name="testHibernateSchemaValidation" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.02" />
+  <testcase name="testAttemptCountAndMaxAttemptsConstraints" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.028">
+    </testcase>
+  <testcase name="testReferentialDeletionBehavior" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.039" />
+  <testcase name="testPersistAndReloadNullableTimestamps" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.029" />
+  <testcase name="testPersistPushSubscriptionWithSyntheticValues" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.028" />
+  <testcase name="testRejectInvalidRequestedAndProcessedVersions" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.038">
+    </testcase>
+  <testcase name="testPersistAlertEvaluationJob" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.023" />
+  <testcase name="testPersistAndReloadBudgetAlertState" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.027" />
+  <testcase name="testAlertScopeUniqueness" classname="com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest" time="0.023">
+    </testcase>
+</testsuite>

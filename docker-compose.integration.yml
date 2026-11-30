@@ -1,0 +1,51 @@
+# GB-05S/GB-05S.1 Layer-2 integration override. Use ONLY through scripts/compose-smoke/run.sh, which supplies a
+# unique per-run identity (BBIT_PROJECT=bbit-<run id>) and a free loopback port (BBIT_BACKEND_PORT). Both are REQUIRED:
+# a manual invocation without them fails instead of falling back to a shared fixed name.
+# It isolates project, containers, image tag, database, credentials, volume and network from the development stack:
+#  - unique project, container names, image tag, volume and network per run (nothing fixed or shared between runs)
+#  - disposable test-only database credentials
+#  - NO published database port; backend published on a loopback port
+#  - env_file from the base file (./backend/.env, real developer settings) is explicitly reset
+#  - AI and push forced to simulated; standalone finance left at its default (OFF)
+name: ${BBIT_PROJECT:?BBIT_PROJECT is required (use scripts/compose-smoke/run.sh)}
+
+services:
+  postgres:
+    container_name: ${BBIT_PROJECT:?}-postgres
+    ports: !reset []
+    environment:
+      POSTGRES_DB: bbit
+      POSTGRES_USER: bbit
+      POSTGRES_PASSWORD: ${BBIT_DB_PASSWORD:-bbit_disposable_test_only}
+    volumes:
+      - bbit_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bbit -d bbit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    container_name: ${BBIT_PROJECT:?}-backend
+    image: ${BBIT_PROJECT:?}-backend:latest
+    ports: !override
+      - "127.0.0.1:${BBIT_BACKEND_PORT:?}:8081"
+    env_file: !reset []
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bbit
+      SPRING_DATASOURCE_USERNAME: bbit
+      SPRING_DATASOURCE_PASSWORD: ${BBIT_DB_PASSWORD:-bbit_disposable_test_only}
+      SPRING_PROFILES_ACTIVE: ${BBIT_SPRING_PROFILES:-postgres}
+      BUDGETBUDDY_AI_MODE: simulated
+      BUDGETBUDDY_PUSH_TRANSPORT_MODE: simulated
+      BUDGETBUDDY_ALERT_WORKER_POLL_INTERVAL_MS: "500"
+      BUDGETBUDDY_ALLOWED_ORIGINS: ${BBIT_ALLOWED_ORIGINS:-https://app.integration.example}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/api/health >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 20s
+
+volumes:
+  bbit_pgdata: {}

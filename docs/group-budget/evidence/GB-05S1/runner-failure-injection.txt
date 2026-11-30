@@ -1,0 +1,107 @@
+== success
+  ok   [success] exit code 0
+  ok   [success] own project down -v
+  ok   [success] only project bbit-t1 was addressed
+  ok   [success] no remove-orphans
+  ok   [success] own image removed
+  ok   [success] transcript has smoke main
+  ok   [success] transcript has smoke restart
+  ok   [success] transcript has smoke release
+  ok   [success] lock removed after success
+== preexisting-active
+  ok   [preexisting-active] exit code 5
+  ok   [preexisting-active] no down issued
+  ok   [preexisting-active] no image rm issued
+  ok   [preexisting-active] no volume rm
+  ok   [preexisting-active] no container rm
+  ok   [preexisting-active] no remove-orphans
+  ok   [preexisting-active] no up
+  ok   [preexisting-active] no config
+  ok   [preexisting-active] sentinel stack untouched
+  ok   [preexisting-active] refused run released its own lock
+== preexisting-stopped-volume
+  ok   [preexisting-stopped-volume] exit code 5
+  ok   [preexisting-stopped-volume] no down issued
+  ok   [preexisting-stopped-volume] no image rm issued
+  ok   [preexisting-stopped-volume] no volume rm
+  ok   [preexisting-stopped-volume] no container rm
+  ok   [preexisting-stopped-volume] no remove-orphans
+  ok   [preexisting-stopped-volume] transcript lacks  up 
+  ok   [preexisting-stopped-volume] sentinel volume untouched
+== preexisting-network-image
+  ok   [preexisting-network-image] exit code 5
+  ok   [preexisting-network-image] no down issued
+  ok   [preexisting-network-image] no image rm issued
+  ok   [preexisting-network-image] no volume rm
+  ok   [preexisting-network-image] no container rm
+  ok   [preexisting-network-image] no remove-orphans
+  ok   [preexisting-network-image] exit code 5
+  ok   [preexisting-network-image] no down issued
+  ok   [preexisting-network-image] no image rm issued
+  ok   [preexisting-network-image] no volume rm
+  ok   [preexisting-network-image] no container rm
+  ok   [preexisting-network-image] no remove-orphans
+== competing-lock
+  ok   [competing-lock] exit code 4
+  ok   [competing-lock] no docker command at all
+  ok   [competing-lock] other owner's lock left intact
+== config-validation-failure
+  ok   [config-validation-failure] exit code 2
+  ok   [config-validation-failure] no down issued
+  ok   [config-validation-failure] no image rm issued
+  ok   [config-validation-failure] no volume rm
+  ok   [config-validation-failure] no container rm
+  ok   [config-validation-failure] no remove-orphans
+  ok   [config-validation-failure] never started
+== build-startup-failure
+  ok   [build-startup-failure] exit code 3
+  ok   [build-startup-failure] partial stack cleaned (own project)
+  ok   [build-startup-failure] only project bbit-t6 was addressed
+  ok   [build-startup-failure] no smoke phase
+  ok   [build-startup-failure] transcript lacks --remove-orphans
+== port-conflict
+  ok   [port-conflict] exit code 3
+  ok   [port-conflict] transcript has -p bbit-t7 down -v
+  ok   [port-conflict] only project bbit-t7 was addressed
+  ok   [port-conflict] transcript lacks smoke 
+== restart-command-failure
+  ok   [restart-command-failure] exit code 3
+  ok   [restart-command-failure] transcript has smoke main
+  ok   [restart-command-failure] restart assertions skipped
+  ok   [restart-command-failure] transcript has down -v
+== restart-not-attested
+  ok   [restart-not-attested] exit code 3
+  ok   [restart-not-attested] restart assertions skipped when startedAt did not change
+== recreate-command-failure
+  ok   [recreate-command-failure] exit code 3
+  ok   [recreate-command-failure] release assertions skipped
+== recreate-not-attested
+  ok   [recreate-not-attested] exit code 3
+  ok   [recreate-not-attested] release assertions skipped when container id did not change
+== smoke-assertion-failure
+  ok   [smoke-assertion-failure] exit code 1
+  ok   [smoke-assertion-failure] later phases still run after an assertion failure
+  ok   [smoke-assertion-failure] transcript has down -v
+== cleanup-failure
+  ok   [cleanup-failure] exit code 6
+  ok   [cleanup-failure] cleanup failure reported
+  ok   [cleanup-failure] lock kept when resources may remain
+  ok   [cleanup-failure] state file removed
+== cleanup-failure-keeps-primary
+  ok   [cleanup-failure-keeps-primary] exit code 3
+  ok   [cleanup-failure-keeps-primary] primary failure reported
+  ok   [cleanup-failure-keeps-primary] cleanup failure also reported
+== inspection-failure
+  ok   [inspection-failure] exit code 3
+  ok   [inspection-failure] no down issued
+  ok   [inspection-failure] no image rm issued
+  ok   [inspection-failure] no volume rm
+  ok   [inspection-failure] no container rm
+  ok   [inspection-failure] no remove-orphans
+  ok   [inspection-failure] transcript lacks  up 
+== smoke-psql-failure
+  ok   [smoke-psql-failure] smoke.py exits nonzero when psql fails
+  ok   [smoke-psql-failure] DbError reported as a failed check
+  ok   [smoke-psql-failure] no passing Flyway/persistence check from a failed query
+
+runner tests: 88 passed, 0 failed

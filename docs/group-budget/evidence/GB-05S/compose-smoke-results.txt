@@ -1,0 +1,55 @@
+== effective config checks
+isolation OK
+== build + start (profile postgres)
+image: sha256:5e50a91aadf78972ebe158dd8039a596e73b336c373074c1cf3b23921525cba0
+PASS 1 health after build/startup
+PASS 2 Flyway applied V1..V18 on startup  [18:18]
+PASS 3a anonymous protected endpoint -> 401
+PASS 3b register without CSRF token -> 403
+PASS 3c register with CSRF token + cookie -> user created
+PASS 4a categories available  [10 categories]
+PASS 4b wallets created
+PASS 4c wallet retrievable with balance
+PASS 3d cookie-only unsafe request without token -> 403
+PASS 3e cookie request with wrong token -> 403
+PASS 3f cookie + invalid bearer cannot bypass CSRF  [401]
+PASS 3g rejected writes had no effect
+PASS 5a personal expense via validated bearer -> 201  [201]
+PASS 5b wallet debited in DB (470000)
+PASS 6a event created with linked GroupBudget  [event=1 group=1]
+PASS 6b member added  [201]
+PASS 6c DB: group has 2 active members and one OWNER
+PASS 7a event expense created (equal split)  [201 ]
+PASS 7b debtor sees 10000 debt  [[{"id":2,"transactionId":2,"eventId":1,"debtorUserId":2,"creditorUserId":1,"originalAmount":10000,"paidAmount":0,"offsetAmount":0,"legacySettledAmount":0,"remainingAmount":10000,"paymentCount":0,"rece]
+PASS 7c payment accepted  [200 ]
+PASS 7d same request key replays the same receipt
+PASS 7e DB: B 490000, A 470000-20000+10000=460000, one receipt
+PASS 8a outsider cannot read event debts
+PASS 8b outsider group summary -> 403
+PASS 8c missing group -> 404
+PASS 8d member group summary -> 200
+PASS 9a Event alert produced by running worker (API)
+PASS 9b DB: one GROUP_OVERRUN per active member
+PASS 11a standalone group metadata can be created  [201]
+PASS 11b standalone expense rejected: 409 GROUP_FINANCE_NOT_ENABLED  [409 {"code":"GROUP_FINANCE_NOT_ENABLED","error":"GROUP_FINANCE_NOT_ENABLED","message":"GROUP_FINANCE_NOT_ENABLED","timestamp]
+PASS 11c DB: no standalone transaction
+main: 31/31 passed
+== restart backend only (database volume kept)
+PASS 10a health after restart
+PASS 10b Flyway unchanged after restart
+PASS 10c data persisted (wallets/tx/notifications/receipts)
+PASS 10d login still works after restart
+PASS 10e event + group readable via API after restart
+PASS 10f old bearer token still valid or cleanly rejected (401), never 5xx
+restart: 6/6 passed
+== recreate backend with release profile
+PASS R1 release profile starts healthy
+PASS R2 session cookie Secure+HttpOnly+SameSite=Lax  [attributes only]
+PASS R3 X-Frame-Options DENY
+PASS R4 swagger/api-docs not public
+PASS R5 trusted origin allowed with credentials
+PASS R6 untrusted origin rejected
+PASS R7 Flyway only schema authority (18 migrations, validated)
+release: 7/7 passed
+== release profile must refuse unsafe configuration (explicit origins missing -> startup failure)
+PASS release profile fails closed on local origin
