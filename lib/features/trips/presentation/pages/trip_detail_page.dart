@@ -19,6 +19,7 @@ import '../../../transactions/presentation/pages/record_expense_page.dart';
 import '../controllers/event_workspace_controller.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_member_dialog.dart';
+import '../../../../core/widgets/persistent_page_layout.dart';
 import '../widgets/event_cover.dart';
 
 // Golden Journey Workspace tokens that are specific to this page (from the
@@ -121,103 +122,93 @@ class _TripDetailPageState extends State<TripDetailPage> {
             return Stack(
               children: [
                 Positioned.fill(
-                  child: SafeArea(
-                    bottom: false,
-                    child: RefreshIndicator(
-                      color: BbColors.forest,
-                      onRefresh: () => _ws.load(silent: true),
-                      child: CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              metrics.gutter,
-                              12,
-                              metrics.gutter,
-                              0,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _Header(
-                                    menuKey: _menuKey,
-                                    onBack: () => Navigator.of(context).pop(),
-                                    onMenu: () => _openMenu(
-                                      context,
-                                      trip,
-                                      tripCtrl,
-                                      canEditBudget: isLeader,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  _Crumb(sessionLocal: sessionLocal),
-                                  const SizedBox(height: 8),
-                                  _CoverHero(
-                                    trip: trip,
-                                    compact: metrics.isCompact,
-                                    asset: eventCoverAsset(
-                                      trip.name,
-                                      tripIndex,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _BudgetSummary(figures: figures),
-                                ],
-                              ),
-                            ),
-                          ),
-                          SliverPersistentHeader(
-                            pinned: true,
-                            delegate: _TabsDelegate(
-                              tab: _tab,
-                              gutter: metrics.gutter,
-                              solid: atmos.canvasMid,
-                              isDark: isDark,
-                            ),
-                          ),
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              metrics.gutter,
-                              2,
-                              metrics.gutter,
-                              footerHeight + 24,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: ValueListenableBuilder<int>(
-                                valueListenable: _tab,
-                                builder: (context, tab, _) => switch (tab) {
-                                  0 => _buildOverview(
-                                    context,
-                                    trip,
-                                    figures,
-                                    expenses,
-                                    cats,
-                                    user?.id,
-                                    sessionLocal,
-                                  ),
-                                  1 => _buildMembers(
-                                    context,
-                                    trip,
-                                    tripCtrl,
-                                    figures,
-                                    sessionLocal,
-                                  ),
-                                  _ => _buildExpenses(
-                                    context,
-                                    trip,
-                                    figures,
-                                    expenses,
-                                    cats,
-                                    sessionLocal,
-                                  ),
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
+                  child: BbPersistentPage(
+                    gutter: metrics.gutter,
+                    isDark: isDark,
+                    onRefresh: () => _ws.load(silent: true),
+                    appBar: _Header(
+                      menuKey: _menuKey,
+                      onBack: () => Navigator.of(context).pop(),
+                      onMenu: () => _openMenu(
+                        context,
+                        trip,
+                        tripCtrl,
+                        canEditBudget: isLeader,
                       ),
                     ),
+                    primary: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Crumb(sessionLocal: sessionLocal),
+                        const SizedBox(height: 8),
+                        _CoverHero(
+                          trip: trip,
+                          compact: metrics.isCompact,
+                          asset: eventCoverAsset(trip.name, tripIndex),
+                        ),
+                      ],
+                    ),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          metrics.gutter,
+                          2,
+                          metrics.gutter,
+                          12,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: _BudgetSummary(figures: figures),
+                        ),
+                      ),
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _TabsDelegate(
+                          tab: _tab,
+                          gutter: metrics.gutter,
+                          solid: atmos.canvasMid,
+                          isDark: isDark,
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          metrics.gutter,
+                          2,
+                          metrics.gutter,
+                          footerHeight + 24,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _tab,
+                            builder: (context, tab, _) => switch (tab) {
+                              0 => _buildOverview(
+                                context,
+                                trip,
+                                figures,
+                                expenses,
+                                cats,
+                                user?.id,
+                                sessionLocal,
+                              ),
+                              1 => _buildMembers(
+                                context,
+                                trip,
+                                tripCtrl,
+                                figures,
+                                sessionLocal,
+                              ),
+                              _ => _buildExpenses(
+                                context,
+                                trip,
+                                figures,
+                                expenses,
+                                cats,
+                                sessionLocal,
+                              ),
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Positioned(
@@ -1300,8 +1291,10 @@ class _TabsDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    // Opaque only while content scrolls beneath the pinned bar.
-    final fill = overlapsContent
+    // Opaque only while pinned (content scrolls beneath it). `overlapsContent`
+    // is not set by a pinned header at the top of the viewport, so the pinned
+    // state is read from `shrinkOffset` (the scrolled-off part of the bar).
+    final fill = (shrinkOffset > 0 || overlapsContent)
         ? (isDark ? BbColors.darkCanvas : solid)
         : Colors.transparent;
     return Container(

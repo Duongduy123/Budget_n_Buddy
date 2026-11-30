@@ -20,6 +20,7 @@ import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
+import '../../../../core/widgets/persistent_page_layout.dart';
 import '../../../wallets/presentation/controllers/wallet_controller.dart';
 
 class PersonalFinancePage extends StatefulWidget {
@@ -260,63 +261,59 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
     final hasGoal = _goalTarget != null && _goalTarget! > 0;
     final goalRatio = hasGoal ? (_goalSaved / _goalTarget!) : 0.0;
 
+    EditorialHeaderBlock title(BbHeaderPart part) => EditorialHeaderBlock(
+      part: part,
+      headline: 'Quản lý tài chính cá nhân',
+      subtitle: 'Theo dõi thu chi, biến động kỳ và mục tiêu tích lũy.',
+      userName: user?.name,
+      unreadCount: notifCtrl.unreadCount,
+      onBack: () => Navigator.of(context).pop(),
+      onNotificationsTap: () => NotificationsSheet.show(context),
+      trailingAction: IconButton(
+        icon: const Icon(Icons.info_outline_rounded, color: BbColors.muted),
+        tooltip: 'Mô tả tính năng',
+        onPressed: () {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              backgroundColor: BbColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              title: Text(
+                'Tài chính cá nhân',
+                style: BbTypography.sectionTitle(size: 22),
+              ),
+              content: Text(
+                'Tổng hợp ngân sách, dòng tiền theo tuần/tháng và mục tiêu tiết kiệm từ dữ liệu giao dịch của bạn.',
+                style: BbTypography.body(size: 14, color: BbColors.muted),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Đóng'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
         recipe: BbPageRecipe.finance,
-        child: SafeArea(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              metrics.gutter,
-              12,
-              metrics.gutter,
-              32,
-            ),
+        child: BbPersistentPage(
+          gutter: metrics.gutter,
+          isDark: BbSurfaceTheme.isDark(context),
+          bottomInset: 32,
+          appBar: title(BbHeaderPart.appBar),
+          primary: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              EditorialHeaderBlock(
-                headline: 'Quản lý tài chính cá nhân',
-                subtitle:
-                    'Theo dõi thu chi, biến động kỳ và mục tiêu tích lũy.',
-                userName: user?.name,
-                unreadCount: notifCtrl.unreadCount,
-                onBack: () => Navigator.of(context).pop(),
-                onNotificationsTap: () => NotificationsSheet.show(context),
-                trailingAction: IconButton(
-                  icon: const Icon(
-                    Icons.info_outline_rounded,
-                    color: BbColors.muted,
-                  ),
-                  tooltip: 'Mô tả tính năng',
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        backgroundColor: BbColors.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        title: Text(
-                          'Tài chính cá nhân',
-                          style: BbTypography.sectionTitle(size: 22),
-                        ),
-                        content: Text(
-                          'Tổng hợp ngân sách, dòng tiền theo tuần/tháng và mục tiêu tiết kiệm từ dữ liệu giao dịch của bạn.',
-                          style: BbTypography.body(
-                            size: 14,
-                            color: BbColors.muted,
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx),
-                            child: const Text('Đóng'),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
+              title(BbHeaderPart.content),
+
               const SizedBox(height: 18),
 
               // Period header + toggle
@@ -325,7 +322,12 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                   Expanded(
                     child: Text(
                       'Tổng quan theo kỳ',
-                      style: BbTypography.sectionTitle(size: 22),
+                      style: BbTypography.sectionTitle(
+                        size: 22,
+                        color: BbColors.primaryTextOn(
+                          BbSurfaceTheme.isDark(context),
+                        ),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -402,251 +404,271 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                   );
                 },
               ),
+            ],
+          ),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: metrics.gutter),
+              sliver: SliverList.list(
+                children: [
+                  const SizedBox(height: BbSpacing.sectionGap),
 
-              const SizedBox(height: BbSpacing.sectionGap),
-
-              // Biến động thu / chi
-              Text(
-                'Biến động thu / chi',
-                style: BbTypography.sectionTitle(size: 23),
-              ),
-              const SizedBox(height: 10),
-              InsightSurface(
-                recipe: BbPageRecipe.finance,
-                onTap: _openActivities,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _isMonthly
-                                ? 'So sánh 6 tháng gần nhất'
-                                : 'Phân bổ theo tuần trong tháng',
-                            style: BbTypography.metadata(size: 12.5),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 18,
-                          color: BbColors.forest,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    FinanceComparisonChart(points: chartPoints, height: 150),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: BbSpacing.sectionGap),
-
-              // Mục tiêu tiết kiệm
-              Text(
-                'Mục tiêu tiết kiệm',
-                style: BbTypography.sectionTitle(size: 23),
-              ),
-              const SizedBox(height: 10),
-              SupportingGlassSurface(
-                recipe: BbPageRecipe.finance,
-                borderRadius: BbRadii.card,
-                padding: const EdgeInsets.all(18),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final narrow = constraints.maxWidth < 330;
-                    final textCol = Column(
+                  // Biến động thu / chi
+                  Text(
+                    'Biến động thu / chi',
+                    style: BbTypography.sectionTitle(size: 23),
+                  ),
+                  const SizedBox(height: 10),
+                  InsightSurface(
+                    recipe: BbPageRecipe.finance,
+                    onTap: _openActivities,
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          hasGoal
-                              ? _goalTitle!
-                              : 'Chưa thiết lập mục tiêu tiết kiệm',
-                          style: BbTypography.sectionTitle(size: 21),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          hasGoal
-                              ? 'Đã tích lũy ${Formatters.formatVND(_goalSaved)} / ${Formatters.formatVND(_goalTarget!)}'
-                              : 'Đặt một con số rõ ràng để theo dõi tiến độ tích lũy mỗi tháng.',
-                          style: BbTypography.body(
-                            size: 13.5,
-                            color: BbColors.muted,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _isMonthly
+                                    ? 'So sánh 6 tháng gần nhất'
+                                    : 'Phân bổ theo tuần trong tháng',
+                                style: BbTypography.metadata(size: 12.5),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
+                              color: BbColors.forest,
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed: _editSavingsGoal,
-                          child: Text(
-                            hasGoal ? 'Cập nhật mục tiêu' : 'Tạo mục tiêu',
-                          ),
+                        FinanceComparisonChart(
+                          points: chartPoints,
+                          height: 150,
                         ),
                       ],
-                    );
+                    ),
+                  ),
 
-                    final ringWidget = hasGoal
-                        ? CircularProgressRing(
-                            ratio: goalRatio,
-                            size: 86,
-                            strokeWidth: 9,
-                            trackColor: BbColors.sageSoft,
-                            progressColor: BbColors.forest,
-                            textColor: BbColors.ink,
-                          )
-                        : Container(
-                            width: 82,
-                            height: 82,
-                            decoration: const BoxDecoration(
-                              color: BbColors.sageSoft,
-                              shape: BoxShape.circle,
+                  const SizedBox(height: BbSpacing.sectionGap),
+
+                  // Mục tiêu tiết kiệm
+                  Text(
+                    'Mục tiêu tiết kiệm',
+                    style: BbTypography.sectionTitle(size: 23),
+                  ),
+                  const SizedBox(height: 10),
+                  SupportingGlassSurface(
+                    recipe: BbPageRecipe.finance,
+                    borderRadius: BbRadii.card,
+                    padding: const EdgeInsets.all(18),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final narrow = constraints.maxWidth < 330;
+                        final textCol = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              hasGoal
+                                  ? _goalTitle!
+                                  : 'Chưa thiết lập mục tiêu tiết kiệm',
+                              style: BbTypography.sectionTitle(size: 21),
                             ),
-                            child: const Icon(
-                              Icons.savings_outlined,
-                              color: BbColors.forest,
-                              size: 32,
+                            const SizedBox(height: 6),
+                            Text(
+                              hasGoal
+                                  ? 'Đã tích lũy ${Formatters.formatVND(_goalSaved)} / ${Formatters.formatVND(_goalTarget!)}'
+                                  : 'Đặt một con số rõ ràng để theo dõi tiến độ tích lũy mỗi tháng.',
+                              style: BbTypography.body(
+                                size: 13.5,
+                                color: BbColors.muted,
+                              ),
                             ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: _editSavingsGoal,
+                              child: Text(
+                                hasGoal ? 'Cập nhật mục tiêu' : 'Tạo mục tiêu',
+                              ),
+                            ),
+                          ],
+                        );
+
+                        final ringWidget = hasGoal
+                            ? CircularProgressRing(
+                                ratio: goalRatio,
+                                size: 86,
+                                strokeWidth: 9,
+                                trackColor: BbColors.sageSoft,
+                                progressColor: BbColors.forest,
+                                textColor: BbColors.ink,
+                              )
+                            : Container(
+                                width: 82,
+                                height: 82,
+                                decoration: const BoxDecoration(
+                                  color: BbColors.sageSoft,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.savings_outlined,
+                                  color: BbColors.forest,
+                                  size: 32,
+                                ),
+                              );
+
+                        if (narrow) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Center(child: ringWidget),
+                              const SizedBox(height: 14),
+                              textCol,
+                            ],
                           );
+                        }
 
-                    if (narrow) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(child: ringWidget),
-                          const SizedBox(height: 14),
-                          textCol,
-                        ],
-                      );
-                    }
-
-                    return Row(
-                      children: [
-                        Expanded(flex: 62, child: textCol),
-                        const SizedBox(width: 14),
-                        ringWidget,
-                      ],
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: BbSpacing.sectionGap),
-
-              // Hạn mức ngân sách tháng (from BudgetController)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Hạn mức danh mục tháng',
-                      style: BbTypography.sectionTitle(size: 22),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                        return Row(
+                          children: [
+                            Expanded(flex: 62, child: textCol),
+                            const SizedBox(width: 14),
+                            ringWidget,
+                          ],
+                        );
+                      },
                     ),
                   ),
-                  TextButton(
-                    onPressed: () =>
-                        _showSetBudgetDialog(budgetCtrl.currentBudget),
-                    child: Text(
-                      budgetCtrl.hasCurrentBudget ? 'Chỉnh sửa' : 'Thiết lập',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (budgetProgress == null ||
-                  budgetProgress.categoryProgress.isEmpty)
-                IvoryPanel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                  const SizedBox(height: BbSpacing.sectionGap),
+
+                  // Hạn mức ngân sách tháng (from BudgetController)
+                  Row(
                     children: [
-                      Text(
-                        'Chưa có phân bổ theo danh mục',
-                        style: BbTypography.label(size: 15),
+                      Expanded(
+                        child: Text(
+                          'Hạn mức danh mục tháng',
+                          style: BbTypography.sectionTitle(size: 22),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Bạn có thể thiết lập tổng hạn mức tháng để kiểm soát chi tiêu hiệu quả hơn.',
-                        style: BbTypography.body(
-                          size: 13.5,
-                          color: BbColors.muted,
+                      TextButton(
+                        onPressed: () =>
+                            _showSetBudgetDialog(budgetCtrl.currentBudget),
+                        child: Text(
+                          budgetCtrl.hasCurrentBudget
+                              ? 'Chỉnh sửa'
+                              : 'Thiết lập',
                         ),
                       ),
                     ],
                   ),
-                )
-              else
-                IvoryPanel(
-                  child: Column(
-                    children: [
-                      for (
-                        int i = 0;
-                        i < budgetProgress.categoryProgress.length;
-                        i++
-                      ) ...[
-                        Builder(
-                          builder: (context) {
-                            final cp = budgetProgress.categoryProgress[i];
-                            final cat = catCtrl.resolve(cp.categoryId);
-                            final ratio = cp.limit > 0
-                                ? (cp.spent / cp.limit)
-                                : 0.0;
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
+                  const SizedBox(height: 10),
+                  if (budgetProgress == null ||
+                      budgetProgress.categoryProgress.isEmpty)
+                    IvoryPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Chưa có phân bổ theo danh mục',
+                            style: BbTypography.label(size: 15),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Bạn có thể thiết lập tổng hạn mức tháng để kiểm soát chi tiêu hiệu quả hơn.',
+                            style: BbTypography.body(
+                              size: 13.5,
+                              color: BbColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    IvoryPanel(
+                      child: Column(
+                        children: [
+                          for (
+                            int i = 0;
+                            i < budgetProgress.categoryProgress.length;
+                            i++
+                          ) ...[
+                            Builder(
+                              builder: (context) {
+                                final cp = budgetProgress.categoryProgress[i];
+                                final cat = catCtrl.resolve(cp.categoryId);
+                                final ratio = cp.limit > 0
+                                    ? (cp.spent / cp.limit)
+                                    : 0.0;
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Icon(
-                                        cat?.icon ?? Icons.category_outlined,
-                                        size: 18,
-                                        color: cat?.color ?? BbColors.forest,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          cat?.name ??
-                                              'Danh mục #${cp.categoryId}',
-                                          style: BbTypography.label(size: 14),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerRight,
-                                          child: Text(
-                                            '${Formatters.formatVND(cp.spent)} / ${Formatters.formatVND(cp.limit)}',
-                                            style: BbTypography.uiAmount(
-                                              size: 13,
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            cat?.icon ??
+                                                Icons.category_outlined,
+                                            size: 18,
+                                            color:
+                                                cat?.color ?? BbColors.forest,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              cat?.name ??
+                                                  'Danh mục #${cp.categoryId}',
+                                              style: BbTypography.label(
+                                                size: 14,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
-                                        ),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerRight,
+                                              child: Text(
+                                                '${Formatters.formatVND(cp.spent)} / ${Formatters.formatVND(cp.limit)}',
+                                                style: BbTypography.uiAmount(
+                                                  size: 13,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      BudgetProgressBar(
+                                        percent: ratio,
+                                        showLabel: true,
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 6),
-                                  BudgetProgressBar(
-                                    percent: ratio,
-                                    showLabel: true,
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                        if (i < budgetProgress.categoryProgress.length - 1)
-                          const Divider(height: 12),
-                      ],
-                    ],
-                  ),
-                ),
-            ],
-          ),
+                                );
+                              },
+                            ),
+                            if (i < budgetProgress.categoryProgress.length - 1)
+                              const Divider(height: 12),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

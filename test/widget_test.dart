@@ -104,7 +104,7 @@ void main() {
       expect(find.text('Trợ lý'), findsOneWidget);
 
       // Open Personal Finance R02
-      await tester.drag(find.byType(ListView).first, const Offset(0, -340));
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -340));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('personal_finance_card')));
       await tester.pumpAndSettle();
@@ -148,7 +148,7 @@ void main() {
       expect(find.text('Sức khỏe tài chính'), findsOneWidget);
 
       // Toggle Theme Mode Sáng -> Tối -> Sáng with mid-transition frames
-      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -600));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tối'));
       for (int i = 0; i < 6; i++) {
@@ -158,11 +158,11 @@ void main() {
       for (int i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      await tester.drag(find.byType(ListView).last, const Offset(0, 600));
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, 600));
       await tester.pumpAndSettle();
 
       // Navigate to Event Budgets (R03)
-      await tester.drag(find.byType(ListView).last, const Offset(0, -340));
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -340));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sự kiện chia sẻ'));
       await tester.pumpAndSettle();
@@ -706,7 +706,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Cần trả thêm'), findsOneWidget);
-      await tester.drag(find.byType(ListView).first, const Offset(0, 3000));
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 3000));
       await tester.pumpAndSettle();
 
       // Failed / missing cover images fall back to the tonal surface.

@@ -14,6 +14,7 @@ import '../../../notifications/presentation/controllers/notification_controller.
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
 import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/auth_controller.dart';
+import '../../../../core/widgets/persistent_page_layout.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -143,28 +144,29 @@ class ProfilePage extends StatelessWidget {
         MediaQuery.paddingOf(context).bottom +
         metrics.bottomPad;
 
+    EditorialHeaderBlock title(BbHeaderPart part) => EditorialHeaderBlock(
+      part: part,
+      headline: 'Hồ sơ cá nhân',
+      subtitle: 'Tùy chỉnh tài khoản, ngân sách và không gian trải nghiệm.',
+      userName: user?.name,
+      unreadCount: notifCtrl.unreadCount,
+      onNotificationsTap: () => NotificationsSheet.show(context),
+    );
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
         recipe: BbPageRecipe.profile,
-        child: SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              metrics.gutter,
-              12,
-              metrics.gutter,
-              bottomPad,
-            ),
+        child: BbPersistentPage(
+          gutter: metrics.gutter,
+          isDark: BbSurfaceTheme.isDark(context),
+          bottomInset: bottomPad,
+          appBar: title(BbHeaderPart.appBar),
+          primary: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              EditorialHeaderBlock(
-                headline: 'Hồ sơ cá nhân',
-                subtitle:
-                    'Tùy chỉnh tài khoản, ngân sách và không gian trải nghiệm.',
-                userName: user?.name,
-                unreadCount: notifCtrl.unreadCount,
-                onNotificationsTap: () => NotificationsSheet.show(context),
-              ),
+              title(BbHeaderPart.content),
+
               const SizedBox(height: 18),
 
               // Avatar + Name + Edit Profile row
@@ -202,7 +204,12 @@ class ProfilePage extends StatelessWidget {
                         children: [
                           Text(
                             user?.name ?? 'Người dùng',
-                            style: BbTypography.sectionTitle(size: 25),
+                            style: BbTypography.sectionTitle(
+                              size: 25,
+                              color: BbColors.primaryTextOn(
+                                BbSurfaceTheme.isDark(context),
+                              ),
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -238,301 +245,320 @@ class ProfilePage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-
-              // Buddy Plus Insight Banner (Cool Luminous lavender-aqua wash)
-              InsightSurface(
-                recipe: BbPageRecipe.profile,
-                useLavender: true,
-                borderRadius: BbRadii.card,
-                padding: const EdgeInsets.all(16),
-                onTap: () => _showBuddyPlusDialog(context),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? BbColors.sourceTagFill
-                            : _profileIconBg(context),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: BbColors.white.withValues(alpha: 0.72),
-                          width: 1,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.workspace_premium_rounded,
-                        color: BbColors.emeraldActive,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Buddy Plus',
-                            style: BbTypography.sectionTitle(
-                              size: 19,
-                              color: BbColors.brand,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Trợ lý AI không giới hạn & chia sẻ sự kiện nâng cao.',
-                            style: BbTypography.metadata(
-                              size: 12,
-                              color: BbColors.mutedStrong,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    ElevatedButton(
-                      onPressed: () => _showBuddyPlusDialog(context),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: BbColors.emeraldActive,
-                        foregroundColor: BbColors.white,
-                        minimumSize: const Size(0, 38),
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(BbRadii.pill),
-                        ),
-                      ),
-                      child: Text(
-                        'Quản lý gói',
-                        style: BbTypography.label(
-                          size: 12.5,
-                          color: BbColors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Financial Wellness Panel
-              _ProfileSurface(
-                kind: _ProfileSurfaceKind.support,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Sức khỏe tài chính',
-                            style: BbTypography.sectionTitle(size: 22),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: BbColors.sageSoft,
-                            borderRadius: BorderRadius.circular(BbRadii.pill),
-                          ),
-                          child: Text(
-                            'Tháng này',
-                            style: BbTypography.metadata(
-                              size: 11.5,
-                              color: BbColors.forest,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _WellnessMetric(
-                            icon: Icons.verified_outlined,
-                            tileBg: _profileIconBg(context),
-                            label: 'Kỷ luật ngân sách',
-                            value: disciplineScore != null
-                                ? '$disciplineScore%'
-                                : 'Chưa đặt',
-                          ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 48,
-                          color: BbColors.border,
-                          margin: const EdgeInsets.symmetric(horizontal: 10),
-                        ),
-                        Expanded(
-                          child: _WellnessMetric(
-                            icon: Icons.account_balance_wallet_outlined,
-                            tileBg: _profileIconBg(context),
-                            label: 'Ví đang quản lý',
-                            value: '${walletCtrl.wallets.length} ví',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Settings Grid (1 col within <=430 mobile frame to keep labels untruncated)
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final textScale = MediaQuery.textScalerOf(context).scale(1);
-                  final cols = (constraints.maxWidth < 460 || textScale > 1.25)
-                      ? 1
-                      : 2;
-                  final tiles = [
-                    _SettingGridTile(
-                      icon: Icons.account_balance_wallet_outlined,
-                      title: 'Tài khoản & Ví',
-                      subtitle: '${walletCtrl.wallets.length} ví đang dùng',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.wallets),
-                    ),
-                    _SettingGridTile(
-                      icon: Icons.tune_rounded,
-                      title: 'Hạn mức ngân sách',
-                      subtitle: hasBudget
-                          ? 'Đã dùng ${progress.percentUsed}%'
-                          : 'Thiết lập theo tháng',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const BudgetsPage()),
-                      ),
-                    ),
-                    _SettingGridTile(
-                      icon: Icons.notifications_none_rounded,
-                      title: 'Thông báo',
-                      subtitle: (user?.notificationsEnabled ?? true)
-                          ? 'Đang bật'
-                          : 'Đang tắt',
-                      onTap: () => NotificationsSheet.show(context),
-                    ),
-                    _SettingGridTile(
-                      icon: Icons.celebration_outlined,
-                      title: 'Sự kiện chia sẻ',
-                      subtitle: 'Ngân sách nhóm & tất toán',
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.trips),
-                    ),
-                    _SettingGridTile(
-                      icon: Icons.shield_outlined,
-                      title: 'Bảo mật',
-                      subtitle: 'Phiên & sinh trắc học',
-                      onTap: () => _showSecurityDialog(context),
-                    ),
-                    _SettingGridTile(
-                      icon: Icons.palette_outlined,
-                      title: 'Giao diện',
-                      subtitle: switch (themeCtrl.themeMode) {
-                        ThemeMode.dark => 'Tối',
-                        ThemeMode.system => 'Hệ thống',
-                        ThemeMode.light => 'Sáng Luminous',
-                      },
-                      onTap: () => _cycleTheme(themeCtrl),
-                    ),
-                  ];
-
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: tiles.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: cols,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      mainAxisExtent: 76,
-                    ),
-                    itemBuilder: (context, index) => tiles[index],
-                  );
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              // Theme Mode Segmented Pill
-              _ProfileSurface(
-                kind: _ProfileSurfaceKind.utility,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    Text(
-                      'Chế độ hiển thị',
-                      style: BbTypography.label(size: 14.5),
-                    ),
-                    _ThemeModePill(
-                      current: themeCtrl.themeMode,
-                      onSelected: themeCtrl.setThemeMode,
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Log Out Card (soft blush/terracotta tint — no lime!)
-              IvoryPanel(
-                color: const Color(0xFFFDF0EC),
-                borderSide: BorderSide(
-                  color: BbColors.terracotta.withValues(alpha: 0.35),
-                ),
-                onTap: () async {
-                  await authCtrl.logout();
-                  if (context.mounted) {
-                    Navigator.of(context).pushNamedAndRemoveUntil(
-                      AppRoutes.login,
-                      (route) => false,
-                    );
-                  }
-                },
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.logout_rounded,
-                      color: BbColors.terracottaText,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Đăng xuất',
-                      style: BbTypography.label(
-                        size: 15,
-                        color: BbColors.terracottaText,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                    const Spacer(),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: BbColors.terracottaText,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: metrics.gutter),
+              sliver: SliverList.list(
+                children: [
+                  const SizedBox(height: 14),
+
+                  // Buddy Plus Insight Banner (Cool Luminous lavender-aqua wash)
+                  InsightSurface(
+                    recipe: BbPageRecipe.profile,
+                    useLavender: true,
+                    borderRadius: BbRadii.card,
+                    padding: const EdgeInsets.all(16),
+                    onTap: () => _showBuddyPlusDialog(context),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? BbColors.sourceTagFill
+                                : _profileIconBg(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: BbColors.white.withValues(alpha: 0.72),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.workspace_premium_rounded,
+                            color: BbColors.emeraldActive,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Buddy Plus',
+                                style: BbTypography.sectionTitle(
+                                  size: 19,
+                                  color: BbColors.brand,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Trợ lý AI không giới hạn & chia sẻ sự kiện nâng cao.',
+                                style: BbTypography.metadata(
+                                  size: 12,
+                                  color: BbColors.mutedStrong,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton(
+                          onPressed: () => _showBuddyPlusDialog(context),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: BbColors.emeraldActive,
+                            foregroundColor: BbColors.white,
+                            minimumSize: const Size(0, 38),
+                            padding: const EdgeInsets.symmetric(horizontal: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(BbRadii.pill),
+                            ),
+                          ),
+                          child: Text(
+                            'Quản lý gói',
+                            style: BbTypography.label(
+                              size: 12.5,
+                              color: BbColors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Financial Wellness Panel
+                  _ProfileSurface(
+                    kind: _ProfileSurfaceKind.support,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Sức khỏe tài chính',
+                                style: BbTypography.sectionTitle(size: 22),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: BbColors.sageSoft,
+                                borderRadius: BorderRadius.circular(
+                                  BbRadii.pill,
+                                ),
+                              ),
+                              child: Text(
+                                'Tháng này',
+                                style: BbTypography.metadata(
+                                  size: 11.5,
+                                  color: BbColors.forest,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _WellnessMetric(
+                                icon: Icons.verified_outlined,
+                                tileBg: _profileIconBg(context),
+                                label: 'Kỷ luật ngân sách',
+                                value: disciplineScore != null
+                                    ? '$disciplineScore%'
+                                    : 'Chưa đặt',
+                              ),
+                            ),
+                            Container(
+                              width: 1,
+                              height: 48,
+                              color: BbColors.border,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                            ),
+                            Expanded(
+                              child: _WellnessMetric(
+                                icon: Icons.account_balance_wallet_outlined,
+                                tileBg: _profileIconBg(context),
+                                label: 'Ví đang quản lý',
+                                value: '${walletCtrl.wallets.length} ví',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Settings Grid (1 col within <=430 mobile frame to keep labels untruncated)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final textScale = MediaQuery.textScalerOf(context)
+                          .scale(1);
+                      final cols =
+                          (constraints.maxWidth < 460 || textScale > 1.25)
+                          ? 1
+                          : 2;
+                      final tiles = [
+                        _SettingGridTile(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: 'Tài khoản & Ví',
+                          subtitle: '${walletCtrl.wallets.length} ví đang dùng',
+                          onTap: () =>
+                              Navigator.of(context)
+                                  .pushNamed(AppRoutes.wallets),
+                        ),
+                        _SettingGridTile(
+                          icon: Icons.tune_rounded,
+                          title: 'Hạn mức ngân sách',
+                          subtitle: hasBudget
+                              ? 'Đã dùng ${progress.percentUsed}%'
+                              : 'Thiết lập theo tháng',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const BudgetsPage(),
+                            ),
+                          ),
+                        ),
+                        _SettingGridTile(
+                          icon: Icons.notifications_none_rounded,
+                          title: 'Thông báo',
+                          subtitle: (user?.notificationsEnabled ?? true)
+                              ? 'Đang bật'
+                              : 'Đang tắt',
+                          onTap: () => NotificationsSheet.show(context),
+                        ),
+                        _SettingGridTile(
+                          icon: Icons.celebration_outlined,
+                          title: 'Sự kiện chia sẻ',
+                          subtitle: 'Ngân sách nhóm & tất toán',
+                          onTap: () =>
+                              Navigator.of(context).pushNamed(AppRoutes.trips),
+                        ),
+                        _SettingGridTile(
+                          icon: Icons.shield_outlined,
+                          title: 'Bảo mật',
+                          subtitle: 'Phiên & sinh trắc học',
+                          onTap: () => _showSecurityDialog(context),
+                        ),
+                        _SettingGridTile(
+                          icon: Icons.palette_outlined,
+                          title: 'Giao diện',
+                          subtitle: switch (themeCtrl.themeMode) {
+                            ThemeMode.dark => 'Tối',
+                            ThemeMode.system => 'Hệ thống',
+                            ThemeMode.light => 'Sáng Luminous',
+                          },
+                          onTap: () => _cycleTheme(themeCtrl),
+                        ),
+                      ];
+
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: tiles.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: 76,
+                        ),
+                        itemBuilder: (context, index) => tiles[index],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Theme Mode Segmented Pill
+                  _ProfileSurface(
+                    kind: _ProfileSurfaceKind.utility,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        Text(
+                          'Chế độ hiển thị',
+                          style: BbTypography.label(size: 14.5),
+                        ),
+                        _ThemeModePill(
+                          current: themeCtrl.themeMode,
+                          onSelected: themeCtrl.setThemeMode,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Log Out Card (soft blush/terracotta tint — no lime!)
+                  IvoryPanel(
+                    color: const Color(0xFFFDF0EC),
+                    borderSide: BorderSide(
+                      color: BbColors.terracotta.withValues(alpha: 0.35),
+                    ),
+                    onTap: () async {
+                      await authCtrl.logout();
+                      if (context.mounted) {
+                        Navigator.of(context).pushNamedAndRemoveUntil(
+                          AppRoutes.login,
+                          (route) => false,
+                        );
+                      }
+                    },
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.logout_rounded,
+                          color: BbColors.terracottaText,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Đăng xuất',
+                          style: BbTypography.label(
+                            size: 15,
+                            color: BbColors.terracottaText,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                        const Spacer(),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: BbColors.terracottaText,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -681,8 +707,10 @@ class _ThemeModePill extends StatelessWidget {
         borderRadius: BorderRadius.circular(BbRadii.pill),
         border: Border.all(color: BbColors.border),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      // Wrap: at large text scales the options flow onto a second line
+      // instead of overflowing (P3-FINAL-06C.1); one line at normal scale.
+      child: Wrap(
+        alignment: WrapAlignment.center,
         children: [
           for (final opt in options)
             GestureDetector(

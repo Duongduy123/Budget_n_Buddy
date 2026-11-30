@@ -46,9 +46,10 @@ Documentation only: no source, test or dependency was changed while writing it, 
 | 06A Task A: **only the three confirmed defects** (Wallet dark header, Event card state layer, Activity sticky strip) | approved | `P3_FINAL_06A_TASK_A_REPORT.md` |
 | 06B Task B (Golden Journey Workspace) | PARTIAL PASS, approved | `P3_FINAL_06B_TASK_B_REPORT.md` |
 | 06B.1 Unified expense entry | PARTIAL PASS, approved | `P3_FINAL_06B1_REPORT.md` |
+| **06C / 06C.1 Persistent Context Header + shared navigation** | **UI implementation ACCEPTED** (06C: PARTIAL PASS; 06C.1 scoped: PASS) | `P3_FINAL_06C_REPORT.md` |
+| **07 Performance** | **NOT STARTED, blocked** | `docs/tasks/07_performance-regression.md` |
 
 **06A scope:** 06A fixed the selected, user-confirmed defects only. Other 06 review findings were **not** fixed and remain open (dark-mode section titles P2-5, weekly chart label collision at 430 dp, and the P2/P3 items in the 06 report). See §6.
-| **07 Performance** | **NOT STARTED, blocked** | `docs/tasks/07_performance-regression.md` |
 
 ## 3. Relevant source files
 
@@ -62,6 +63,7 @@ Documentation only: no source, test or dependency was changed while writing it, 
 | Four-option selector (unchanged) | `AddExpenseModeSheet` (in the transactions widgets) |
 | Activity sticky strip | `lib/features/transactions/presentation/pages/transactions_page.dart` |
 | Wallet header | `lib/features/wallets/presentation/pages/wallets_page.dart` |
+| **06C** shared layout / navigation | `lib/core/widgets/persistent_page_layout.dart` (new `BbPersistentPage`, `BbHeaderPart`), `lib/core/navigation/header_actions.dart` (new `HeaderActions`, `HomeShellRegistry`), `lib/core/widgets/brand_header.dart` (default handlers, `part`), `home_shell.dart` (registers handle); pages: `dashboard_page.dart`, `personal_finance_page.dart`, `trips_page.dart`, `trip_detail_page.dart`, `profile_page.dart`; tests `test/persistent_header_test.dart` (24), `test/widget_test.dart` (3 finder lines) |
 | Entities | `lib/domain/entities/trip.dart` (`EventMemberSummary`), `transaction.dart` (`Transaction.fromJson`) |
 | Repos | `lib/domain/repos/trip_repo.dart` (`getEventTransactions`, `getMemberSummaries`), `data/repos/api_trip_repo.dart`, `data/repos/mock_trip_repo.dart` (returns `null`) |
 | Tests | `test/p3_final_06a_test.dart` (3), `test/event_workspace_test.dart` (13), `test/event_expense_entry_test.dart` (7), `test/trip_api_test.dart` (fake repo updated) |
@@ -99,6 +101,16 @@ Documentation only: no source, test or dependency was changed while writing it, 
 | **Navigation back-stack** | Dock taps from Wallet/Event list clear the stack and rebuild `HomeShell`. |
 | **Parity limits** | No numeric pixel diff against the HTML references; ribbon/arc geometry is a visual match only; no WCAG contrast measurement; text scale beyond default not tested. |
 | **Legacy classification default** | `ExpenseDraft.markAs` defaults to personal; the event lock overrides it only when an event is set (a regression that the browser caught, now tested). |
+
+## 6A. P3-FINAL-06C additions (persistent header)
+**Status (06G checkpoint):** UI implementation **ACCEPTED**. Live backend integration **PENDING**. Standalone GroupBudget integration **PENDING**. P3-FINAL-07 performance verification **NOT STARTED**. Accepted test evidence (run by the implementer at the 06C.1 candidate, not re-run for the checkpoint): `flutter analyze` clean; `flutter test` 248/248 (222 prior + 24 persistent-header + 2 dark-mode). Evidence: compact set in `docs/screenshots/p3-final-06c/` and `-06c1/` (kept in Git); the full 140-file set plus the scratch browser scripts is archived outside the repository at `D:\HCMUT\K261\dath-cnpmss\evidence-archive\p3-final-06c\` (local only, not in Git).
+06C.1 additionally fixed: dark-mode titles in the fixed headers (Finance, Event list, Profile name) and both 1.5x overflows (Event-list budget row, Profile theme toggle); the earlier note about those two pre-existing overflows below is historical.
+Design and fallback policy: `docs/design/PAGE_ATMOSPHERE_RECIPES.md` §8. Report: `docs/P3_FINAL_06C_REPORT.md`. New technical notes:
+- At 1.5x text two **pre-existing** overflows exist on untouched widgets (identical on the pre-06C baseline): the Event-list budget-card row (`trips_page.dart`, 7 px at 360 dp) and the Profile theme-toggle row (`profile_page.dart`, 6.5-33 px). Not fixed (out of 06C scope).
+- A pinned `SliverPersistentHeader` at the top of the viewport does not receive `overlapsContent`; the Event Details tab backing uses `shrinkOffset > 0`.
+- Browser pinned-tab evidence used mock data (short lists); the long-list (30 rows) pinned behaviour is covered by widget tests with measured coordinates.
+- Header proportions were measured in the browser with production fonts; widget tests use test fonts that are wider, so the fallback triggers more often there.
+- Backend ownership flags (GB-01/GB-02: `owner`/`isOwner` derived from role) were not re-verified live; frontend ownership handling is unchanged.
 
 ## 7. Pending: GroupBudget domain generalization
 

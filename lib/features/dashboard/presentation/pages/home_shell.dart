@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/design_tokens.dart';
+import '../../../../core/navigation/header_actions.dart';
 import '../../../../core/widgets/floating_dock.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../ai_buddy/presentation/pages/buddy_chat_page.dart';
@@ -17,13 +18,36 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> implements HomeShellHandle {
   late int _currentIndex;
+  Route<dynamic>? _route;
+
+  @override
+  Route<dynamic>? get route => _route;
+
+  @override
+  int get currentIndex => _currentIndex;
+
+  @override
+  void selectTab(int index) => _onTabSelected(index);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  @override
+  void dispose() {
+    HomeShellRegistry.unregister(this);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialTab.clamp(0, 3);
+    HomeShellRegistry.register(this);
   }
 
   void _onTabSelected(int index) {

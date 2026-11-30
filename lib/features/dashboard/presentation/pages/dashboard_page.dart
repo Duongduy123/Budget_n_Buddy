@@ -21,6 +21,7 @@ import '../../../trips/presentation/controllers/trip_controller.dart';
 import '../../../trips/presentation/pages/trip_detail_page.dart';
 import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/dashboard_controller.dart';
+import '../../../../core/widgets/persistent_page_layout.dart';
 
 class DashboardPage extends StatefulWidget {
   final VoidCallback? onNavigateToTransactions;
@@ -410,568 +411,552 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final topSafePad = MediaQuery.paddingOf(context).top;
 
+    // P3-FINAL-06C: one hero, rendered as a fixed header (see BbPersistentPage).
+    HomeHeroHeader hero(BbHeaderPart part, double topPad) => HomeHeroHeader(
+      part: part,
+      eyebrow: Formatters.formatFullDate(_landscapeTimeController.currentTime),
+      eyebrowBuilder: Formatters.formatFullDate,
+      eyebrowTrailing: kDebugMode ? _buildDebugPhaseMenu() : null,
+      headline: _timeGreetingFor(_landscapeTimeController.currentTime),
+      headlineBuilder: _timeGreetingFor,
+      subtitle: 'Tổng quan tài chính của ${user.name}.',
+      userName: user.name,
+      unreadCount: notifCtrl.unreadCount,
+      onNotificationsTap: () => NotificationsSheet.show(context),
+      onAvatarTap: widget.onNavigateToProfile,
+      landscapeTimeController: _landscapeTimeController,
+      topPadding: topPad,
+      bottomOverlapCard:
+          (dashCtrl.state == LoadState.loading && summary == null)
+          ? _buildHeroSkeleton()
+          : (dashCtrl.state == LoadState.error && summary == null)
+          ? SizedBox(
+              width: double.infinity,
+              child: SupportingGlassSurface(
+                recipe: BbPageRecipe.home,
+                borderRadius: BbRadii.signatureCard,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 20,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      dashCtrl.errorMessage ??
+                          'Không thể tải dữ liệu tổng quan.',
+                      textAlign: TextAlign.center,
+                      style: BbTypography.body(color: BbColors.negative),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
+                      onPressed: _loadData,
+                      child: const Text('Thử lại'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : LuminousSignatureCard(
+              recipe: BbPageRecipe.home,
+              padding: EdgeInsets.fromLTRB(
+                metrics.isCompact ? 16 : 19,
+                metrics.isCompact ? 16 : 18,
+                metrics.isCompact ? 16 : 19,
+                metrics.isCompact ? 16 : 18,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Số dư khả dụng',
+                                style: BbTypography.label(
+                                  size: 13.5,
+                                  color: BbColors.cardLabelInk,
+                                  weight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            InkWell(
+                              onTap: () =>
+                                  _showAvailableFormulaDialog(hasBudget),
+                              borderRadius: BorderRadius.circular(12),
+                              child: const Padding(
+                                padding: EdgeInsets.all(3),
+                                child: Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 16,
+                                  color: BbColors.mutedStrong,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(BbRadii.pill),
+                          border: Border.all(color: statusBorder, width: 1),
+                          boxShadow: BbShadows.ui,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(statusIcon, size: 13.5, color: statusFg),
+                            const SizedBox(width: 4),
+                            Text(
+                              statusLabel,
+                              style: BbTypography.metadata(
+                                size: 11.5,
+                                color: statusFg,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      Formatters.formatVND(availableToSpend),
+                      style: BbTypography.heroAmount(
+                        size: (metrics.heroAmountSize + 3.5).clamp(30.0, 36.0),
+                        color: availableToSpend < 0
+                            ? BbColors.negative
+                            : BbColors.brand,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Divider(
+                    color: BbColors.detailDividerCool,
+                    height: 1,
+                    thickness: 1,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _HeroMetricCol(
+                          icon: Icons.south_west_rounded,
+                          iconColor: BbColors.emeraldPositive,
+                          label: hasBudget ? 'Hạn mức tháng' : 'Tổng ví',
+                          amount: Formatters.formatVND(inflowDisplay),
+                          amountSize: metrics.metricAmountSize,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 34,
+                        color: BbColors.detailDividerCool,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: _HeroMetricCol(
+                          icon: Icons.north_east_rounded,
+                          iconColor: BbColors.expenseIcon,
+                          label: 'Chi tiêu tháng',
+                          amount: Formatters.formatVND(spent),
+                          amountSize: metrics.metricAmountSize,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+    );
+
+    final compact = BbPersistentPage.isCompact(context);
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BbCanvasShell(
         recipe: BbPageRecipe.home,
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          child: RefreshIndicator(
-            color: BbColors.forest,
-            onRefresh: () async => _loadData(),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                metrics.gutter,
-                0,
-                metrics.gutter,
-                bottomPad,
-              ),
-              children: [
-                HomeHeroHeader(
-                  eyebrow: Formatters.formatFullDate(
-                    _landscapeTimeController.currentTime,
-                  ),
-                  eyebrowBuilder: Formatters.formatFullDate,
-                  eyebrowTrailing: kDebugMode ? _buildDebugPhaseMenu() : null,
-                  headline: _timeGreetingFor(
-                    _landscapeTimeController.currentTime,
-                  ),
-                  headlineBuilder: _timeGreetingFor,
-                  subtitle: 'Tổng quan tài chính của ${user.name}.',
-                  userName: user.name,
-                  unreadCount: notifCtrl.unreadCount,
-                  onNotificationsTap: () => NotificationsSheet.show(context),
-                  onAvatarTap: widget.onNavigateToProfile,
-                  landscapeTimeController: _landscapeTimeController,
-                  topPadding: topSafePad + 12,
-                  bottomOverlapCard:
-                      (dashCtrl.state == LoadState.loading && summary == null)
-                      ? _buildHeroSkeleton()
-                      : (dashCtrl.state == LoadState.error && summary == null)
-                      ? SizedBox(
-                          width: double.infinity,
-                          child: SupportingGlassSurface(
-                            recipe: BbPageRecipe.home,
-                            borderRadius: BbRadii.signatureCard,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 20,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(
-                                  dashCtrl.errorMessage ??
-                                      'Không thể tải dữ liệu tổng quan.',
-                                  textAlign: TextAlign.center,
-                                  style: BbTypography.body(
-                                    color: BbColors.negative,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                OutlinedButton(
-                                  onPressed: _loadData,
-                                  child: const Text('Thử lại'),
-                                ),
-                              ],
-                            ),
+        child: BbPersistentPage(
+          gutter: metrics.gutter,
+          useSafeTop: false,
+          topPadding: 0,
+          isDark: BbSurfaceTheme.isDark(context),
+          bottomInset: bottomPad,
+          onRefresh: () async => _loadData(),
+          appBar: compact
+              ? hero(BbHeaderPart.appBar, topSafePad + 12)
+              : hero(BbHeaderPart.all, topSafePad + 12),
+          primary: compact ? hero(BbHeaderPart.content, 0) : null,
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: metrics.gutter),
+              sliver: SliverList.list(
+                children: [
+                  const SizedBox(height: BbSpacing.sectionGap),
+
+                  // Favorite features grid (Utility Glass surfaces)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Chức năng yêu thích',
+                          style: BbTypography.sectionTitle(
+                            size: metrics.isCompact ? 19.5 : 21,
                           ),
-                        )
-                      : LuminousSignatureCard(
-                          recipe: BbPageRecipe.home,
-                          padding: EdgeInsets.fromLTRB(
-                            metrics.isCompact ? 16 : 19,
-                            metrics.isCompact ? 16 : 18,
-                            metrics.isCompact ? 16 : 19,
-                            metrics.isCompact ? 16 : 18,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            'Số dư khả dụng',
-                                            style: BbTypography.label(
-                                              size: 13.5,
-                                              color: BbColors.cardLabelInk,
-                                              weight: FontWeight.w600,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        InkWell(
-                                          onTap: () =>
-                                              _showAvailableFormulaDialog(
-                                                hasBudget,
-                                              ),
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          child: const Padding(
-                                            padding: EdgeInsets.all(3),
-                                            child: Icon(
-                                              Icons.info_outline_rounded,
-                                              size: 16,
-                                              color: BbColors.mutedStrong,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: statusBg,
-                                      borderRadius: BorderRadius.circular(
-                                        BbRadii.pill,
-                                      ),
-                                      border: Border.all(
-                                        color: statusBorder,
-                                        width: 1,
-                                      ),
-                                      boxShadow: BbShadows.ui,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          statusIcon,
-                                          size: 13.5,
-                                          color: statusFg,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          statusLabel,
-                                          style: BbTypography.metadata(
-                                            size: 11.5,
-                                            color: statusFg,
-                                            weight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  Formatters.formatVND(availableToSpend),
-                                  style: BbTypography.heroAmount(
-                                    size: (metrics.heroAmountSize + 3.5).clamp(
-                                      30.0,
-                                      36.0,
-                                    ),
-                                    color: availableToSpend < 0
-                                        ? BbColors.negative
-                                        : BbColors.brand,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              const Divider(
-                                color: BbColors.detailDividerCool,
-                                height: 1,
-                                thickness: 1,
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _HeroMetricCol(
-                                      icon: Icons.south_west_rounded,
-                                      iconColor: BbColors.emeraldPositive,
-                                      label: hasBudget
-                                          ? 'Hạn mức tháng'
-                                          : 'Tổng ví',
-                                      amount: Formatters.formatVND(
-                                        inflowDisplay,
-                                      ),
-                                      amountSize: metrics.metricAmountSize,
-                                    ),
-                                  ),
-                                  Container(
-                                    width: 1,
-                                    height: 34,
-                                    color: BbColors.detailDividerCool,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: _HeroMetricCol(
-                                      icon: Icons.north_east_rounded,
-                                      iconColor: BbColors.expenseIcon,
-                                      label: 'Chi tiêu tháng',
-                                      amount: Formatters.formatVND(spent),
-                                      amountSize: metrics.metricAmountSize,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                ),
+                      ),
+                      TextButton(
+                        onPressed: _showCustomizeShortcutsDialog,
+                        child: const Text('Tùy chỉnh'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cols = constraints.maxWidth < 370 ? 2 : 3;
+                      final shortcuts = _buildShortcuts(context);
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: shortcuts.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: 68,
+                        ),
+                        itemBuilder: (context, index) => shortcuts[index],
+                      );
+                    },
+                  ),
 
-                const SizedBox(height: BbSpacing.sectionGap),
+                  const SizedBox(height: BbSpacing.sectionGap),
 
-                // Favorite features grid (Utility Glass surfaces)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Chức năng yêu thích',
+                  // Personal Finance Chart + Period Toggle (responsive composition avoids 2-line wrap)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final title = Text(
+                        'Quản lý tài chính cá nhân',
                         style: BbTypography.sectionTitle(
                           size: metrics.isCompact ? 19.5 : 21,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _showCustomizeShortcutsDialog,
-                      child: const Text('Tùy chỉnh'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cols = constraints.maxWidth < 370 ? 2 : 3;
-                    final shortcuts = _buildShortcuts(context);
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: shortcuts.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        mainAxisExtent: 68,
-                      ),
-                      itemBuilder: (context, index) => shortcuts[index],
-                    );
-                  },
-                ),
-
-                const SizedBox(height: BbSpacing.sectionGap),
-
-                // Personal Finance Chart + Period Toggle (responsive composition avoids 2-line wrap)
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final title = Text(
-                      'Quản lý tài chính cá nhân',
-                      style: BbTypography.sectionTitle(
-                        size: metrics.isCompact ? 19.5 : 21,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    );
-                    final periodSegment = _PeriodSegment(
-                      isMonthly: _isMonthlyPeriod,
-                      onChanged: (v) => setState(() => _isMonthlyPeriod = v),
-                    );
-                    if (constraints.maxWidth < 375) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      );
+                      final periodSegment = _PeriodSegment(
+                        isMonthly: _isMonthlyPeriod,
+                        onChanged: (v) => setState(() => _isMonthlyPeriod = v),
+                      );
+                      if (constraints.maxWidth < 375) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            title,
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Biểu đồ thu chi định kỳ',
+                                    style: BbTypography.metadata(
+                                      size: 12,
+                                      color: BbColors.mutedStrong,
+                                    ),
+                                  ),
+                                ),
+                                periodSegment,
+                              ],
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
                         children: [
-                          title,
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Biểu đồ thu chi định kỳ',
+                          Expanded(child: title),
+                          const SizedBox(width: 8),
+                          periodSegment,
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  SupportingGlassSurface(
+                    recipe: BbPageRecipe.home,
+                    key: const Key('personal_finance_card'),
+                    borderRadius: BbRadii.card,
+                    padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
+                    onTap: () => _openPersonalFinance(),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final stackVertically = constraints.maxWidth < 330;
+                        final summaryBlock = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _isMonthlyPeriod ? 'Theo tháng' : 'Theo tuần',
                                   style: BbTypography.metadata(
                                     size: 12,
                                     color: BbColors.mutedStrong,
                                   ),
                                 ),
-                              ),
-                              periodSegment,
-                            ],
-                          ),
-                        ],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: title),
-                        const SizedBox(width: 8),
-                        periodSegment,
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                SupportingGlassSurface(
-                  recipe: BbPageRecipe.home,
-                  key: const Key('personal_finance_card'),
-                  borderRadius: BbRadii.card,
-                  padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
-                  onTap: () => _openPersonalFinance(),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final stackVertically = constraints.maxWidth < 330;
-                      final summaryBlock = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                _isMonthlyPeriod ? 'Theo tháng' : 'Theo tuần',
-                                style: BbTypography.metadata(
-                                  size: 12,
-                                  color: BbColors.mutedStrong,
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                  color: BbColors.utilityIcon,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Chi tiêu kỳ',
+                              style: BbTypography.metadata(size: 11.5),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                Formatters.formatVND(spent),
+                                style: BbTypography.secondaryAmount(
+                                  size: 21,
+                                  color: BbColors.ink,
                                 ),
                               ),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 18,
-                                color: BbColors.utilityIcon,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              hasBudget
+                                  ? 'Hạn mức ${Formatters.formatVND(budgetLimit)}'
+                                  : 'Chưa thiết lập hạn mức',
+                              style: BbTypography.metadata(size: 11.5),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Chi tiêu kỳ',
-                            style: BbTypography.metadata(size: 11.5),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              Formatters.formatVND(spent),
-                              style: BbTypography.secondaryAmount(
-                                size: 21,
-                                color: BbColors.ink,
+                              decoration: BoxDecoration(
+                                color: BbColors.tagFill,
+                                borderRadius: BorderRadius.circular(
+                                  BbRadii.pill,
+                                ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            hasBudget
-                                ? 'Hạn mức ${Formatters.formatVND(budgetLimit)}'
-                                : 'Chưa thiết lập hạn mức',
-                            style: BbTypography.metadata(size: 11.5),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: BbColors.tagFill,
-                              borderRadius: BorderRadius.circular(BbRadii.pill),
-                            ),
-                            child: Text(
-                              changeText,
-                              style: BbTypography.metadata(
-                                size: 11,
-                                color: BbColors.tagInk,
-                                weight: FontWeight.w600,
+                              child: Text(
+                                changeText,
+                                style: BbTypography.metadata(
+                                  size: 11,
+                                  color: BbColors.tagInk,
+                                  weight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      );
-
-                      if (stackVertically) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            FinanceComparisonChart(
-                              points: chartPoints,
-                              height: 120,
-                            ),
-                            const Divider(
-                              height: 22,
-                              color: BbColors.detailDividerCool,
-                            ),
-                            summaryBlock,
                           ],
                         );
-                      }
 
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                        if (stackVertically) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              FinanceComparisonChart(
+                                points: chartPoints,
+                                height: 120,
+                              ),
+                              const Divider(
+                                height: 22,
+                                color: BbColors.detailDividerCool,
+                              ),
+                              summaryBlock,
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              flex: 52,
+                              child: FinanceComparisonChart(
+                                points: chartPoints,
+                                height: 124,
+                              ),
+                            ),
+                            Container(
+                              width: 1,
+                              height: 118,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              color: BbColors.detailDividerCool,
+                            ),
+                            Expanded(flex: 48, child: summaryBlock),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: BbSpacing.sectionGap),
+
+                  // Upcoming Event — Quiet Insight / Supporting Surface (subordinate to Hero)
+                  if (upcomingEvent != null)
+                    InsightSurface(
+                      recipe: BbPageRecipe.home,
+                      useLavender: true,
+                      borderRadius: BbRadii.card,
+                      padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              TripDetailPage(tripId: upcomingEvent.id ?? 0),
+                        ),
+                      ),
+                      child: Row(
                         children: [
-                          Expanded(
-                            flex: 52,
-                            child: FinanceComparisonChart(
-                              points: chartPoints,
-                              height: 124,
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: BbColors.sourceTagFill,
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                color: BbColors.white.withValues(alpha: 0.72),
+                                width: 1,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.celebration_outlined,
+                              color: BbColors.sourceTagInk,
+                              size: 21,
                             ),
                           ),
-                          Container(
-                            width: 1,
-                            height: 118,
-                            margin: const EdgeInsets.symmetric(horizontal: 14),
-                            color: BbColors.detailDividerCool,
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'SỰ KIỆN SẮP TỚI',
+                                  style: BbTypography.metadata(
+                                    size: 10.5,
+                                    color: BbColors.sourceTagInk,
+                                    weight: FontWeight.w700,
+                                  ).copyWith(letterSpacing: 0.7),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  upcomingEvent.name,
+                                  style: BbTypography.eventTitle(
+                                    size: 19,
+                                    color: BbColors.ink,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${Formatters.formatDayMonth(upcomingEvent.startDate)} • '
+                                  '${upcomingEvent.budgetLimit != null ? Formatters.formatVND(upcomingEvent.budgetLimit!) : 'Chưa đặt ngân sách'}',
+                                  style: BbTypography.metadata(
+                                    size: 12,
+                                    color: BbColors.mutedStrong,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
-                          Expanded(flex: 48, child: summaryBlock),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: BbColors.utilityIcon,
+                            size: 19,
+                          ),
                         ],
-                      );
-                    },
-                  ),
-                ),
-
-                const SizedBox(height: BbSpacing.sectionGap),
-
-                // Upcoming Event — Quiet Insight / Supporting Surface (subordinate to Hero)
-                if (upcomingEvent != null)
-                  InsightSurface(
-                    recipe: BbPageRecipe.home,
-                    useLavender: true,
-                    borderRadius: BbRadii.card,
-                    padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            TripDetailPage(tripId: upcomingEvent.id ?? 0),
+                      ),
+                    )
+                  else
+                    SupportingGlassSurface(
+                      recipe: BbPageRecipe.home,
+                      borderRadius: BbRadii.card,
+                      padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
+                      onTap: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.trips),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: BbColors.sourceTagFill,
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                color: BbColors.white.withValues(alpha: 0.72),
+                                width: 1,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.event_available_outlined,
+                              color: BbColors.sourceTagInk,
+                              size: 21,
+                            ),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Chưa có sự kiện sắp tới',
+                                  style: BbTypography.label(
+                                    size: 14.5,
+                                    color: BbColors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Tạo ngân sách sự kiện để chi tiêu và chia tiền cùng bạn bè.',
+                                  style: BbTypography.metadata(size: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: BbColors.utilityIcon,
+                            size: 19,
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: BbColors.sourceTagFill,
-                            borderRadius: BorderRadius.circular(13),
-                            border: Border.all(
-                              color: BbColors.white.withValues(alpha: 0.72),
-                              width: 1,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.celebration_outlined,
-                            color: BbColors.sourceTagInk,
-                            size: 21,
-                          ),
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'SỰ KIỆN SẮP TỚI',
-                                style: BbTypography.metadata(
-                                  size: 10.5,
-                                  color: BbColors.sourceTagInk,
-                                  weight: FontWeight.w700,
-                                ).copyWith(letterSpacing: 0.7),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                upcomingEvent.name,
-                                style: BbTypography.eventTitle(
-                                  size: 19,
-                                  color: BbColors.ink,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${Formatters.formatDayMonth(upcomingEvent.startDate)} • '
-                                '${upcomingEvent.budgetLimit != null ? Formatters.formatVND(upcomingEvent.budgetLimit!) : 'Chưa đặt ngân sách'}',
-                                style: BbTypography.metadata(
-                                  size: 12,
-                                  color: BbColors.mutedStrong,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: BbColors.utilityIcon,
-                          size: 19,
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  SupportingGlassSurface(
-                    recipe: BbPageRecipe.home,
-                    borderRadius: BbRadii.card,
-                    padding: EdgeInsets.all(metrics.isCompact ? 14 : 16),
-                    onTap: () =>
-                        Navigator.of(context).pushNamed(AppRoutes.trips),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: BbColors.sourceTagFill,
-                            borderRadius: BorderRadius.circular(13),
-                            border: Border.all(
-                              color: BbColors.white.withValues(alpha: 0.72),
-                              width: 1,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.event_available_outlined,
-                            color: BbColors.sourceTagInk,
-                            size: 21,
-                          ),
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Chưa có sự kiện sắp tới',
-                                style: BbTypography.label(
-                                  size: 14.5,
-                                  color: BbColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Tạo ngân sách sự kiện để chi tiêu và chia tiền cùng bạn bè.',
-                                style: BbTypography.metadata(size: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: BbColors.utilityIcon,
-                          size: 19,
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

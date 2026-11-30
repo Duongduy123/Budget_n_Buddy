@@ -243,3 +243,21 @@ Do not equate a successful build, a large number of layers, or compliance with i
 - Left/right swipe, snap, tap visible neighbor, keyboard-accessible previous/next and pagination. Preserve selection by wallet ID through add/edit/delete/refresh; sync selected wallet identity/actions. Avoid page scrolling conflict; retain vertical page scrolling. Prototype wraps for >2 and previous/next; if existing constraints differ, document choice and obtain approval for behavior change beyond carousel. Stable vertical position across selection; long names, large VND values and text scaling must remain readable. Respect reduced motion.
 - Total centered directly on atmosphere; compact wallet count pill; add button near deck title. Transfer is the first action, sync only when supported, edit and delete follow. Adapt equal action layout to count. Keep destructive confirmation and real capability checks. Preserve current Add/Edit dialog validation and controls; apply only shared material/spacing where needed, not a new live preview feature.
 - Include shared navigation dock as approved prototype; reuse actual app routes, avoid duplicate navigation or misleading active state on subpages. Reserve bottom inset for dock; do not cover actions. Do not add a production card size slider or theme lab.
+
+## P3 final persistent Context Header (P3-FINAL-06C)
+
+Five pages use a fixed header above one scroll region: `Column[fixed app bar, fixed primary block, Expanded(CustomScrollView)]` (shared `BbPersistentPage`, `lib/core/widgets/persistent_page_layout.dart`). The scroll viewport starts below the header, so no overlay or compensating scroll offsets are used; the header and the existing dock/CTA never move while the body scrolls. A static 9 dp hairline + soft shade (no blur, no animation) marks the boundary.
+
+| Page | Fixed header | Scrolls (Body + Tail) | Footer | Target share (390x844) | Measured (browser, mock data) |
+|---|---|---|---|---|---|
+| Home (Serene Aurora) | brand bar, notification/profile, date, time chip, greeting, balance hero card | favorites, personal finance, charts, event card | global dock | 40-44% | 40.9% |
+| Personal Finance (Glacier Teal) | back, brand, icons, title, period overview, Month/Week, KPI cards | chart, savings goal, category limits | none | 36-40% | 39.9% |
+| Event list (Golden Horizon) | back, brand, icons, title, budget summary, count + Create | event cards, settlement | global dock | 38-42% | 41.7% |
+| Event Details (Golden Journey) | back, brand, overflow, label, cover hero (name/dates/members) | budget summary, tabs, tab content | Add-expense CTA | 28-32% | 29.9% |
+| Profile (Sage Porcelain) | brand bar, icons, title, identity card + Edit | Buddy Plus, health, settings | global dock | 30-34% | 32.0% |
+
+Percentages are calibration targets, not constraints. **Responsive fallback:** the app bar is always fixed. The primary block moves into the scroll region (first item) when the viewport is shorter than 700 dp, the text scale is 1.3x or more, or the measured fixed header would exceed 50% of the viewport height. Nothing is hidden or removed.
+
+**Event Details tabs:** in normal flow below the budget card; when they reach the top of the scroll region they pin directly below the fixed header (backing becomes opaque only while pinned, so list text does not bleed through); reverse scroll restores them; switching tabs while pinned keeps the bar pinned.
+
+**Header controls:** Notification opens the existing inbox sheet (`NotificationsSheet.show`, the same call Home makes); Profile selects the existing Profile tab of the live `HomeShell` (no duplicate route; falls back to `AppRoutes.home` with `{'tab': 'profile'}`). Event Details keeps Back and the overflow menu only.

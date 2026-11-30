@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../design/app_typography.dart';
+import '../navigation/header_actions.dart';
+import 'persistent_page_layout.dart';
 import '../design/design_tokens.dart';
 import 'landscape/landscape_config.dart';
 import 'landscape/landscape_time.dart';
@@ -106,14 +108,16 @@ class BrandHeader extends StatelessWidget {
               semanticLabel: unreadCount > 0
                   ? 'Thông báo, $unreadCount chưa đọc'
                   : 'Thông báo',
-              onTap: onNotificationsTap,
+              onTap:
+                  onNotificationsTap ??
+                  () => HeaderActions.openNotifications(context),
               showDot: unreadCount > 0,
               soft: true,
             ),
             BbUtilityCircleButton(
               icon: Icons.person_outline_rounded,
               semanticLabel: 'Hồ sơ cá nhân',
-              onTap: onAvatarTap,
+              onTap: onAvatarTap ?? () => HeaderActions.openProfile(context),
             ),
           ],
         ],
@@ -247,6 +251,10 @@ class EditorialHeaderBlock extends StatelessWidget {
   final LandscapeTimeController? landscapeTimeController;
   final bool italicHeadline;
 
+  /// P3-FINAL-06C: render the whole block, only the app bar, or only the
+  /// title content (used by the persistent header layout).
+  final BbHeaderPart part;
+
   const EditorialHeaderBlock({
     super.key,
     this.eyebrow,
@@ -263,6 +271,7 @@ class EditorialHeaderBlock extends StatelessWidget {
     this.landscapePhase = 0,
     this.landscapeTimeController,
     this.italicHeadline = false,
+    this.part = BbHeaderPart.all,
   });
 
   @override
@@ -272,18 +281,20 @@ class EditorialHeaderBlock extends StatelessWidget {
     final titleColor = isDark ? BbColors.darkInk : BbColors.ink;
     final subtitleColor = isDark ? BbColors.darkMuted : BbColors.muted;
 
+    final appBar = BrandHeader(
+      onBack: onBack,
+      onNotificationsTap: onNotificationsTap,
+      onAvatarTap: onAvatarTap,
+      unreadCount: unreadCount,
+      userName: userName,
+      showActions: showActions,
+    );
+    if (part == BbHeaderPart.appBar) return appBar;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BrandHeader(
-          onBack: onBack,
-          onNotificationsTap: onNotificationsTap,
-          onAvatarTap: onAvatarTap,
-          unreadCount: unreadCount,
-          userName: userName,
-          showActions: showActions,
-        ),
-        const SizedBox(height: 12),
+        if (part == BbHeaderPart.all) ...[appBar, const SizedBox(height: 12)],
         if (eyebrow != null) ...[
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -352,6 +363,10 @@ class HomeHeroHeader extends StatelessWidget {
   final Widget? bottomOverlapCard;
   final double topPadding;
 
+  /// P3-FINAL-06C: `content` omits the brand row (rendered fixed by the page);
+  /// `appBar` renders only the brand row.
+  final BbHeaderPart part;
+
   const HomeHeroHeader({
     super.key,
     this.eyebrow,
@@ -367,6 +382,7 @@ class HomeHeroHeader extends StatelessWidget {
     required this.landscapeTimeController,
     this.bottomOverlapCard,
     this.topPadding = 12,
+    this.part = BbHeaderPart.all,
   });
 
   @override
@@ -394,60 +410,63 @@ class HomeHeroHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              BrandHeader(
-                onNotificationsTap: onNotificationsTap,
-                onAvatarTap: onAvatarTap,
-                unreadCount: unreadCount,
-                userName: userName,
-              ),
-              const SizedBox(height: 14),
-              ListenableBuilder(
-                listenable: landscapeTimeController,
-                builder: (context, _) {
-                  final effectiveTime = landscapeTimeController.currentTime;
-                  final resolvedEyebrow =
-                      eyebrowBuilder?.call(effectiveTime) ?? eyebrow;
-                  final resolvedHeadline =
-                      headlineBuilder?.call(effectiveTime) ?? headline;
+              if (part != BbHeaderPart.content) ...[
+                BrandHeader(
+                  onNotificationsTap: onNotificationsTap,
+                  onAvatarTap: onAvatarTap,
+                  unreadCount: unreadCount,
+                  userName: userName,
+                ),
+                const SizedBox(height: 14),
+              ],
+              if (part != BbHeaderPart.appBar)
+                ListenableBuilder(
+                  listenable: landscapeTimeController,
+                  builder: (context, _) {
+                    final effectiveTime = landscapeTimeController.currentTime;
+                    final resolvedEyebrow =
+                        eyebrowBuilder?.call(effectiveTime) ?? eyebrow;
+                    final resolvedHeadline =
+                        headlineBuilder?.call(effectiveTime) ?? headline;
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (resolvedEyebrow != null) ...[
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                resolvedEyebrow.toUpperCase(),
-                                style: BbTypography.metadata(
-                                  size: 11,
-                                  color: subtitleColor,
-                                  weight: FontWeight.w600,
-                                ).copyWith(letterSpacing: 0.9),
-                                overflow: TextOverflow.ellipsis,
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (resolvedEyebrow != null) ...[
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  resolvedEyebrow.toUpperCase(),
+                                  style: BbTypography.metadata(
+                                    size: 11,
+                                    color: subtitleColor,
+                                    weight: FontWeight.w600,
+                                  ).copyWith(letterSpacing: 0.9),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                            if (eyebrowTrailing != null) ...[
-                              const SizedBox(width: 6),
-                              eyebrowTrailing!,
+                              if (eyebrowTrailing != null) ...[
+                                const SizedBox(width: 6),
+                                eyebrowTrailing!,
+                              ],
                             ],
-                          ],
+                          ),
+                          const SizedBox(height: 5),
+                        ],
+                        Text(
+                          resolvedHeadline,
+                          style: BbTypography.pageDisplay(
+                            size: metrics.isCompact ? 26 : 28,
+                            color: titleColor,
+                          ),
                         ),
-                        const SizedBox(height: 5),
                       ],
-                      Text(
-                        resolvedHeadline,
-                        style: BbTypography.pageDisplay(
-                          size: metrics.isCompact ? 26 : 28,
-                          color: titleColor,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-              if (subtitle != null) ...[
+                    );
+                  },
+                ),
+              if (part != BbHeaderPart.appBar && subtitle != null) ...[
                 const SizedBox(height: 3),
                 Text(
                   subtitle!,
@@ -457,7 +476,9 @@ class HomeHeroHeader extends StatelessWidget {
                   ),
                 ),
               ],
-              if (bottomOverlapCard != null) ...[
+              if (part == BbHeaderPart.appBar)
+                const SizedBox(height: 0)
+              else if (bottomOverlapCard != null) ...[
                 const SizedBox(height: 16),
                 bottomOverlapCard!,
               ] else

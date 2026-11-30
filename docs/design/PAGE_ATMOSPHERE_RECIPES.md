@@ -77,3 +77,21 @@ The six recipes are page-scoped light-mode configuration, not six separate theme
 
 ## 7. Event Details (Golden Journey Workspace) — approved 2026-11-30
 Event Details keeps the **Golden Horizon** recipe for the budget summary (`LuminousSignatureCard`, recipe `event`) and adds a cover hero using the shared `EventCoverBackdrop` (same image rule as the Event list). Composition: header with wordmark and management menu, cover hero, budget summary, pinned three-tab bar (Tổng quan / Thành viên / Chi tiêu), fixed bottom action inside the 430 dp shell. No global dock on this page. Leader badge uses champagne, member badge sage; derived from `role == 'OWNER'` or the `isOwner` flag (either suffices; never position or createdBy). Tracking-only events (null/0 limit) show no remaining amount or percentage. `netBalance` and `fairShare` are never presented as debt. Add-expense opens the shared four-option selector with the event locked (see `docs/P3_FINAL_IMPLEMENTATION_HANDOFF.md`). Hover/focus/press on Event list cards is a subtle forest-tint state layer covering the whole rounded card.
+
+## 8. Persistent Context Header (P3-FINAL-06C)
+
+Five pages use a fixed header above one scroll region: `Column[fixed app bar, fixed primary block, Expanded(CustomScrollView)]` (shared `BbPersistentPage`, `lib/core/widgets/persistent_page_layout.dart`). The scroll viewport starts below the header, so no overlay or compensating scroll offsets are used; the header and the existing dock/CTA never move while the body scrolls. A static 9 dp hairline + soft shade (no blur, no animation) marks the boundary.
+
+| Page | Fixed header | Scrolls (Body + Tail) | Footer | Target share (390x844) | Measured (browser, mock data) |
+|---|---|---|---|---|---|
+| Home (Serene Aurora) | brand bar, notification/profile, date, time chip, greeting, balance hero card | favorites, personal finance, charts, event card | global dock | 40-44% | 40.9% |
+| Personal Finance (Glacier Teal) | back, brand, icons, title, period overview, Month/Week, KPI cards | chart, savings goal, category limits | none | 36-40% | 39.9% |
+| Event list (Golden Horizon) | back, brand, icons, title, budget summary, count + Create | event cards, settlement | global dock | 38-42% | 41.7% |
+| Event Details (Golden Journey) | back, brand, overflow, label, cover hero (name/dates/members) | budget summary, tabs, tab content | Add-expense CTA | 28-32% | 29.9% |
+| Profile (Sage Porcelain) | brand bar, icons, title, identity card + Edit | Buddy Plus, health, settings | global dock | 30-34% | 32.0% |
+
+Percentages are calibration targets, not constraints. **Responsive fallback:** the app bar is always fixed. The primary block moves into the scroll region (first item) when the viewport is shorter than 700 dp, the text scale is 1.3x or more, or the measured fixed header would exceed 50% of the viewport height. Nothing is hidden or removed.
+
+**Event Details tabs:** in normal flow below the budget card; when they reach the top of the scroll region they pin directly below the fixed header (backing becomes opaque only while pinned, so list text does not bleed through); reverse scroll restores them; switching tabs while pinned keeps the bar pinned.
+
+**Header controls:** Notification opens the existing inbox sheet (`NotificationsSheet.show`, the same call Home makes); Profile selects the existing Profile tab of the live `HomeShell` (no duplicate route; falls back to `AppRoutes.home` with `{'tab': 'profile'}`). Event Details keeps Back and the overflow menu only.

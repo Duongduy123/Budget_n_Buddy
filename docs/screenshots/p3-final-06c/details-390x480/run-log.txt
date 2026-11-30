@@ -1,0 +1,18 @@
+viewport read-back (login) 390x844
+semantics nodes: 28
+login labels: ["Budget&Buddy","Chào mừng trở lại.","Quản lý tài chính nhẹ nhàng hơn,\ntừng ngày cùng Buddy.","Theo dõi","chi tiêu","Lập ngân sách","thông minh","Chạm đến","mục tiêu","Email","Mật khẩu","Hiện mật khẩu","Quên mật khẩu?","Đăng nhập","Hoặc tiếp tục với","Google","Face ID","Dùng thử ứng dụng · Demo","Bạn mới dùng Budget&Buddy?\nĐăng ký tài khoản"]
+viewport at details 390x480
+shot 20-details-initial
+details labels: ["Quay lại","Budget&Buddy","Quản lý sự kiện","CHI TIẾT SỰ KIỆN","Bản thử nghiệm: dữ liệu thành viên và chi tiêu được lưu tạm trong phiên làm việc, không đồng bộ với máy chủ.\nDữ liệu demo: thành viên và chi tiêu chỉ lưu tạm trong phiên làm việc\nDữ liệu demo","Đà Lạt tháng 12, 20/12 – 25/12/2026, 6 ngày\nSỰ KIỆN · 6 NGÀY\nĐà Lạt tháng 12\n20/12 – 25/12/2026\n3 thành viên","Ngân sách sự kiện","5.000.000 ₫","Đúng tiến độ","Đã dùng 0% ngân sách","Đã chi","Còn lại","0 ₫","5.000.000 ₫","Thành viên\n3 người","1.666.667 ₫","Dự kiến/người","Chi tiêu gần đây","Xem tất cả →","Chưa có khoản chi","Tổng quan","Thành viên","Chi tiêu","Thêm chi tiêu"]
+shot 23-details-after-adds
+details-long labels: ["Quay lại","Budget&Buddy","Quản lý sự kiện","CHI TIẾT SỰ KIỆN","Bản thử nghiệm: dữ liệu thành viên và chi tiêu được lưu tạm trong phiên làm việc, không đồng bộ với máy chủ.\nDữ liệu demo: thành viên và chi tiêu chỉ lưu tạm trong phiên làm việc\nDữ liệu demo","Đà Lạt tháng 12, 20/12 – 25/12/2026, 6 ngày\nSỰ KIỆN · 6 NGÀY\nĐà Lạt tháng 12\n20/12 – 25/12/2026\n3 thành viên","Ngân sách sự kiện","5.000.000 ₫","Đúng tiến độ","Đã dùng 0% ngân sách","Đã chi","Còn lại","0 ₫","5.000.000 ₫","Thành viên\n3 người","1.666.667 ₫","Dự kiến/người","Chi tiêu gần đây","Xem tất cả →","Chưa có khoản chi","Tổng quan","Thành viên","Chi tiêu","Thêm chi tiêu"]
+shot 24-expenses-tab
+[details] tab y initial: 478 478
+shot 25-expenses-scrolled-pinned
+[details] tab y after scroll 900: 83 83
+[details] tab y after scroll 1800: 83 83
+shot 26-members-tab-while-pinned
+[details] tab y after switching to Members while pinned: 83 226
+shot 27-reverse-scroll
+[details] tab y after reverse scroll: 478 680
+console errors: []
