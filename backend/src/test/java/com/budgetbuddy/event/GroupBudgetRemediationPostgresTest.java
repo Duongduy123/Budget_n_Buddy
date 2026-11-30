@@ -52,7 +52,7 @@ class GroupBudgetRemediationPostgresTest {
    java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Future<?>> pending=new java.util.concurrent.atomic.AtomicReference<>();
    try{
     new org.springframework.transaction.support.TransactionTemplate(tm).execute(status->{
-     db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE",Integer.class,target);
+     db.queryForList("SELECT id FROM users WHERE id IN (?,?) ORDER BY id FOR UPDATE",Integer.class,owner,target);
      pending.set(pool.submit(()->new org.springframework.transaction.support.TransactionTemplate(tm).execute(st->{
       db.execute("SET LOCAL application_name='"+app+"'");
       if(scenario.equals("actor"))groups.patch(group,target,"Unauthorized",null);

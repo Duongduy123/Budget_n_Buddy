@@ -66,6 +66,7 @@ class TransactionWalletAnalyticsTest {
 
         assertEquals(425000L, wallet.getBalance());
 
+        when(txRepo.findById(100)).thenReturn(Optional.of(saved));
         when(txRepo.findLockedById(100)).thenReturn(Optional.of(saved));
         txService.deleteTransaction(100);
         assertEquals(500000L, wallet.getBalance());

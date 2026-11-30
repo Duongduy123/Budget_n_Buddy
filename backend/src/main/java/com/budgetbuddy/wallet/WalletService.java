@@ -157,7 +157,7 @@ public class WalletService {
                 .setParameter("id",walletId).getSingleResult()).longValue()>0) {
             throw new IllegalStateException("Wallet has active expenses; keep it available for expense corrections");
         }
-        if (entityManager != null && ((Number)entityManager.createNativeQuery("SELECT count(*) FROM event_debt_balances WHERE receiving_wallet_id=:id AND remaining_amount>0")
+        if (entityManager != null && ((Number)entityManager.createNativeQuery("SELECT count(*) FROM group_debt_balances WHERE receiving_wallet_id=:id AND remaining_amount>0")
                 .setParameter("id", walletId).getSingleResult()).longValue()>0) {
             throw new IllegalStateException("Select another receiving wallet for outstanding debts before archiving");
         }

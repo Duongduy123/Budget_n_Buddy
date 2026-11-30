@@ -53,16 +53,32 @@ public class FinancialMutationGuard {
             OR EXISTS (SELECT 1 FROM transactions x WHERE x.trip_id=t.id AND (x.user_id=:id OR x.paid_by_user_id=:id))
             OR EXISTS (SELECT 1 FROM event_expense_splits s WHERE s.trip_id=t.id AND s.user_id=:id)
             """, Map.of("id", userId), Integer.class);
-        lockScope(events, List.of(userId), List.of());
+        var groups=jdbc.queryForList("SELECT id FROM group_budgets g WHERE owner_id=:id OR EXISTS(SELECT 1 FROM group_budget_members m WHERE m.group_budget_id=g.id AND m.user_id=:id) OR EXISTS(SELECT 1 FROM event_expense_splits s WHERE s.group_budget_id=g.id AND s.user_id=:id)",Map.of("id",userId),Integer.class);
+        lockCanonicalScope(events,List.of(userId),List.of(),groups);
         requireActive(userId);
+    }
+
+    public void forGroup(Integer group, Integer actor, Integer... additionalUsers) {
+        List<Integer> users=new ArrayList<>(Arrays.asList(additionalUsers));users.add(actor);
+        lockCanonicalScope(List.of(),users,List.of(),Collections.singletonList(group));requireActive(actor);
+    }
+
+    public void forGroupExpense(Integer expense, Integer group, Integer actor) {
+        lockCanonicalScope(List.of(),List.of(actor),expense==null?List.of():List.of(expense),Collections.singletonList(group));
+        requireActive(actor);
     }
 
     public void lockScope(Collection<Integer> suppliedEvents, Collection<Integer> suppliedUsers,
                           Collection<Integer> expenseIds) {
+        lockCanonicalScope(suppliedEvents,suppliedUsers,expenseIds,List.of());
+    }
+
+    private void lockCanonicalScope(Collection<Integer> suppliedEvents, Collection<Integer> suppliedUsers,
+                                    Collection<Integer> expenseIds, Collection<Integer> suppliedGroups) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Financial mutations require a database transaction");
         }
-        Scope before = discover(suppliedEvents, suppliedUsers, expenseIds);
+        Scope before = discover(suppliedEvents, suppliedUsers, expenseIds, suppliedGroups);
         if (!before.users.isEmpty()) jdbc.queryForList(
                 "SELECT id FROM users WHERE id IN (:ids) ORDER BY id FOR UPDATE",
                 Map.of("ids", before.users), Integer.class);
@@ -72,18 +88,25 @@ public class FinancialMutationGuard {
         if (!before.events.isEmpty()) jdbc.queryForList(
                 "SELECT id FROM trips WHERE id IN (:ids) ORDER BY id FOR UPDATE",
                 Map.of("ids", before.events), Integer.class);
-        Scope after = discover(suppliedEvents, suppliedUsers, expenseIds);
+        Scope after = discover(suppliedEvents, suppliedUsers, expenseIds, suppliedGroups);
         if (!before.equals(after)) throw new IllegalStateException("Financial participants changed; retry the operation");
+        if(!before.groups.isEmpty()) {
+            jdbc.queryForList("SELECT id FROM transactions WHERE group_budget_id IN (:ids) ORDER BY id FOR UPDATE",Map.of("ids",before.groups),Integer.class);
+            jdbc.queryForList("SELECT id FROM debt_offset_proposals WHERE group_budget_id IN (:ids) ORDER BY id FOR UPDATE",Map.of("ids",before.groups),Integer.class);
+            jdbc.queryForList("SELECT id FROM event_expense_splits WHERE group_budget_id IN (:ids) ORDER BY id FOR UPDATE",Map.of("ids",before.groups),Integer.class);
+        }
     }
 
     private record Scope(SortedSet<Integer> events, SortedSet<Integer> users, SortedSet<Integer> groups) {}
 
-    private Scope discover(Collection<Integer> events, Collection<Integer> users, Collection<Integer> expenses) {
+    private Scope discover(Collection<Integer> events, Collection<Integer> users, Collection<Integer> expenses, Collection<Integer> suppliedGroups) {
+        SortedSet<Integer> groupIds=nonNull(suppliedGroups);
         SortedSet<Integer> eventIds = nonNull(events), userIds = nonNull(users);
         SortedSet<Integer> transactionIds = nonNull(expenses);
         if (!transactionIds.isEmpty()) {
-            jdbc.query("SELECT trip_id,user_id,paid_by_user_id FROM transactions WHERE id IN (:ids)",
+            jdbc.query("SELECT trip_id,group_budget_id,user_id,paid_by_user_id FROM transactions WHERE id IN (:ids)",
                     Map.of("ids", transactionIds), rs -> {
+                        Integer group=rs.getObject("group_budget_id",Integer.class);if(group!=null)groupIds.add(group);
                         Integer event = rs.getObject("trip_id", Integer.class);
                         Integer payer = rs.getObject("paid_by_user_id", Integer.class);
                         if (event != null) eventIds.add(event);
@@ -100,8 +123,20 @@ public class FinancialMutationGuard {
                 UNION SELECT user_id FROM event_expense_splits WHERE trip_id IN (:ids)
                 """, Map.of("ids", eventIds), Integer.class));
         }
-        SortedSet<Integer> groupIds = new TreeSet<>();
+
         if (!eventIds.isEmpty()) groupIds.addAll(jdbc.queryForList("SELECT group_budget_id FROM trips WHERE id IN (:ids)", Map.of("ids",eventIds),Integer.class));
+        if(!groupIds.isEmpty()) {
+            eventIds.addAll(jdbc.queryForList("SELECT id FROM trips WHERE group_budget_id IN (:ids)",Map.of("ids",groupIds),Integer.class));
+            userIds.addAll(jdbc.queryForList("""
+                SELECT owner_id FROM group_budgets WHERE id IN (:ids)
+                UNION SELECT user_id FROM group_budget_members WHERE group_budget_id IN (:ids)
+                UNION SELECT user_id FROM transactions WHERE group_budget_id IN (:ids)
+                UNION SELECT paid_by_user_id FROM transactions WHERE group_budget_id IN (:ids) AND paid_by_user_id IS NOT NULL
+                UNION SELECT proposer_user_id FROM debt_offset_proposals WHERE group_budget_id IN (:ids)
+                UNION SELECT counterparty_user_id FROM debt_offset_proposals WHERE group_budget_id IN (:ids)
+                UNION SELECT user_id FROM event_expense_splits WHERE group_budget_id IN (:ids)
+                """,Map.of("ids",groupIds),Integer.class));
+        }
         return new Scope(eventIds, userIds, groupIds);
     }
 

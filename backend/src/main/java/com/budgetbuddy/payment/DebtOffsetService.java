@@ -10,8 +10,8 @@ import java.util.*;
 public class DebtOffsetService {
     public record Allocation(int debtId, long amount, long expectedVersion) {}
     public record Preview(long amount, List<Allocation> allocations) {}
-    public record Proposal(int id, int eventId, int proposerUserId, int counterpartyUserId,
-                           long amount, String status, List<Allocation> allocations) {}
+    public record Proposal(int id, Integer eventId, int proposerUserId, int counterpartyUserId,
+                           long amount, String status, List<Allocation> allocations, int groupBudgetId) {}
     private final JdbcTemplate jdbc;
     private final FinancialMutationGuard guard;
     private final DebtQueryService debts;
@@ -21,13 +21,14 @@ public class DebtOffsetService {
         this.debts = debts;
     }
 
-    public List<Proposal> list(int event, int actor) {
-        debts.requireMembership(event,actor);
-        var rows = jdbc.queryForList("SELECT * FROM debt_offset_proposals WHERE trip_id=? AND (proposer_user_id=? OR counterparty_user_id=?) ORDER BY id DESC", event, actor, actor);
+    public List<Proposal> list(int event, int actor) { return listGroup(debts.groupForEvent(event),actor); }
+    public List<Proposal> listGroup(int event, int actor) {
+        debts.requireGroupMembership(event,actor);
+        var rows = jdbc.queryForList("SELECT * FROM debt_offset_proposals WHERE group_budget_id=? AND (proposer_user_id=? OR counterparty_user_id=?) ORDER BY id DESC", event, actor, actor);
         Map<Integer, List<Allocation>> allocations = new HashMap<>();
         jdbc.query("""
                 SELECT a.* FROM debt_offset_allocations a JOIN debt_offset_proposals p ON p.id=a.proposal_id
-                WHERE p.trip_id=? AND (p.proposer_user_id=? OR p.counterparty_user_id=?) ORDER BY a.debt_split_id
+                WHERE p.group_budget_id=? AND (p.proposer_user_id=? OR p.counterparty_user_id=?) ORDER BY a.debt_split_id
                 """, rs -> {
                     allocations.computeIfAbsent(rs.getInt("proposal_id"), ignored -> new ArrayList<>())
                             .add(new Allocation(rs.getInt("debt_split_id"), rs.getLong("amount"), rs.getLong("expected_version")));
@@ -45,29 +46,32 @@ public class DebtOffsetService {
     }
 
     private Proposal toProposal(Map<String, Object> row, List<Allocation> allocations) {
-        return new Proposal(((Number) row.get("id")).intValue(), ((Number) row.get("trip_id")).intValue(),
+        return new Proposal(((Number) row.get("id")).intValue(), (Integer) row.get("trip_id"),
                 ((Number) row.get("proposer_user_id")).intValue(), ((Number) row.get("counterparty_user_id")).intValue(),
-                ((Number) row.get("amount")).longValue(), (String) row.get("status"), List.copyOf(allocations));
+                ((Number) row.get("amount")).longValue(), (String) row.get("status"), List.copyOf(allocations),((Number)row.get("group_budget_id")).intValue());
     }
 
     @Transactional
-    public Proposal propose(int event,int actor,int counterparty,String key, Preview expected) {
+    public Proposal propose(int event,int actor,int counterparty,String key, Preview expected) { return proposeGroup(debts.groupForEvent(event),actor,counterparty,key,expected); }
+    @Transactional
+    public Proposal proposeGroup(int event,int actor,int counterparty,String key, Preview expected) {
         if(actor==counterparty || key==null || key.isBlank() || key.length()>100) throw new IllegalArgumentException("Choose another member and a valid request key");
-        guard.forEvent(event,actor,counterparty); guard.requireActive(counterparty);
-        debts.requireMembership(event,actor); debts.requireMembership(event,counterparty);
-        var previous=jdbc.queryForList("SELECT id,trip_id,counterparty_user_id FROM debt_offset_proposals WHERE proposer_user_id=? AND request_key=?",actor,key);
+        guard.forGroup(event,actor,counterparty); guard.requireActive(counterparty);
+        debts.requireGroupMembership(event,actor); debts.requireGroupMembership(event,counterparty);
+        var previous=jdbc.queryForList("SELECT id,group_budget_id,counterparty_user_id FROM debt_offset_proposals WHERE proposer_user_id=? AND request_key=?",actor,key);
         if(!previous.isEmpty()) {
             var old=previous.get(0);
-            if(((Number)old.get("trip_id")).intValue()!=event || ((Number)old.get("counterparty_user_id")).intValue()!=counterparty) throw new IllegalStateException("Request key already used for another proposal");
+            if(((Number)old.get("group_budget_id")).intValue()!=event || ((Number)old.get("counterparty_user_id")).intValue()!=counterparty) throw new IllegalStateException("Request key already used for another proposal");
             Proposal stored = get(((Number)old.get("id")).intValue(),actor);
             requireSamePlan(new Preview(stored.amount(), stored.allocations()), expected);
             return stored;
         }
+        if(jdbc.queryForObject("SELECT count(*) FROM group_budgets WHERE id=? AND archived_at IS NULL",Integer.class,event)!=1)throw new IllegalStateException("Group is archived");
         Preview plan = buildPreview(event, actor, counterparty);
         requireSamePlan(plan, expected);
         long amount = plan.amount();
-        int id=jdbc.queryForObject("INSERT INTO debt_offset_proposals(trip_id,proposer_user_id,counterparty_user_id,amount,request_key) VALUES (?,?,?,?,?) RETURNING id",
-                Integer.class,event,actor,counterparty,amount,key);
+        int id=jdbc.queryForObject("INSERT INTO debt_offset_proposals(group_budget_id,trip_id,proposer_user_id,counterparty_user_id,amount,request_key) VALUES (?,(SELECT id FROM trips WHERE group_budget_id=?),?,?,?,?) RETURNING id",
+                Integer.class,event,event,actor,counterparty,amount,key);
         for (Allocation allocation : plan.allocations()) {
             jdbc.update("INSERT INTO debt_offset_allocations(proposal_id,debt_split_id,amount,expected_version) VALUES (?,?,?,?)",
                     id, allocation.debtId(), allocation.amount(), allocation.expectedVersion());
@@ -82,15 +86,16 @@ public class DebtOffsetService {
         return total;
     }
 
-    public Preview preview(int event, int actor, int counterparty) {
-        debts.requireMembership(event, actor);
-        debts.requireMembership(event, counterparty);
+    public Preview preview(int event, int actor, int counterparty) { return previewGroup(debts.groupForEvent(event),actor,counterparty); }
+    public Preview previewGroup(int event, int actor, int counterparty) {
+        debts.requireGroupMembership(event, actor);
+        debts.requireGroupMembership(event, counterparty);
         if (actor == counterparty) throw new IllegalArgumentException("Choose another member");
         return buildPreview(event, actor, counterparty);
     }
 
     private Preview buildPreview(int event, int actor, int counterparty) {
-        List<DebtBalance> all=debts.listForEvent(event);
+        List<DebtBalance> all=debts.listForGroup(event);
         var outgoing=all.stream().filter(d->d.debtorUserId()==actor && d.creditorUserId()==counterparty && d.remainingAmount()>0).toList();
         var incoming=all.stream().filter(d->d.debtorUserId()==counterparty && d.creditorUserId()==actor && d.remainingAmount()>0).toList();
         long amount=Math.min(total(outgoing),total(incoming));
@@ -121,9 +126,10 @@ public class DebtOffsetService {
     @Transactional
     public Proposal resolve(int id, int actor, String action) {
         Proposal found = get(id, actor);
-        guard.forEvent(found.eventId(), actor, found.proposerUserId(), found.counterpartyUserId());
+        guard.forGroup(found.groupBudgetId(), actor, found.proposerUserId(), found.counterpartyUserId());
         jdbc.queryForList("SELECT id FROM debt_offset_proposals WHERE id=? FOR UPDATE", id);
         Proposal proposal = get(id, actor);
+        jdbc.queryForList("SELECT id FROM event_expense_splits WHERE id IN (SELECT debt_split_id FROM debt_offset_allocations WHERE proposal_id=?) ORDER BY id FOR UPDATE",id);
         String status = authorizedStatus(proposal, actor, action);
         if (!proposal.status().equals("PENDING")) {
             if (proposal.status().equals(status) || proposal.status().equals("STALE")) return proposal;

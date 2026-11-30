@@ -29,9 +29,9 @@ public class EventExpenseAllocationService {
 
     public void assertEditable(TransactionEntity transaction) {
         if (mutationGuard != null) mutationGuard.forExpense(transaction.getId(), transaction.getTripId());
-        if (transaction.getTripId() == null) return;
-        lockEvent(transaction.getTripId());
-        if (debtQueries != null && debtQueries.listForEvent(transaction.getTripId()).stream()
+        if (transaction.getGroupBudgetId() == null) return;
+
+        if (debtQueries != null && debtQueries.listForGroup(transaction.getGroupBudgetId()).stream()
                 .anyMatch(debt -> debt.transactionId() == transaction.getId()
                         && (debt.paidAmount() > 0 || debt.offsetAmount() > 0 || debt.legacySettledAmount() > 0))) {
             throw new IllegalStateException("Expenses with payments or offsets cannot be changed or deleted");
@@ -56,17 +56,17 @@ public class EventExpenseAllocationService {
 
     public void replaceSplits(TransactionEntity transaction, String mode,
                               List<Integer> participantIds, Map<Integer, Long> manualAmounts) {
-        if (transaction.getTripId() == null) {
+        if (transaction.getGroupBudgetId() == null) {
             if (participantIds != null || manualAmounts != null || mode != null) {
                 throw new IllegalArgumentException("Splits require an event");
             }
             return;
         }
-        TripEntity event = lockEvent(transaction.getTripId());
+        Integer group=transaction.getGroupBudgetId();
         if (!Objects.equals(payer(transaction), transaction.getUserId())) {
             throw new SecurityException("The recorder must be the actual payer");
         }
-        if (!members.existsByGroupBudgetIdAndUserIdAndLeftAtIsNull(event.getGroupBudgetId(), payer(transaction))) {
+        if (!members.existsByGroupBudgetIdAndUserIdAndLeftAtIsNull(group, payer(transaction))) {
             throw new SecurityException("The payer must be an active event member");
         }
         assertEditable(transaction);
@@ -82,12 +82,12 @@ public class EventExpenseAllocationService {
         List<Integer> selected = participantIds;
         if (selected == null && manualAmounts != null) selected = new ArrayList<>(manualAmounts.keySet());
         if (selected == null && !previous.isEmpty()) selected = previous.stream().map(EventExpenseSplitEntity::getUserId).toList();
-        if (selected == null) selected = members.findByGroupBudgetIdAndLeftAtIsNull(event.getGroupBudgetId())
+        if (selected == null) selected = members.findByGroupBudgetIdAndLeftAtIsNull(group)
                 .stream().map(GroupBudgetMemberEntity::getUserId).toList();
         if (selected.isEmpty() || selected.stream().anyMatch(Objects::isNull) || new HashSet<>(selected).size() != selected.size()) {
             throw new IllegalArgumentException("Participants must be nonempty and unique");
         }
-        Set<Integer> activeIds = new HashSet<>(members.findByGroupBudgetIdAndLeftAtIsNull(event.getGroupBudgetId())
+        Set<Integer> activeIds = new HashSet<>(members.findByGroupBudgetIdAndLeftAtIsNull(group)
                 .stream().map(GroupBudgetMemberEntity::getUserId).toList());
         if (!activeIds.containsAll(selected)) throw new IllegalArgumentException("Participants must be active event members");
         SortedMap<Integer, Long> amounts = new TreeMap<>();
@@ -118,7 +118,8 @@ public class EventExpenseAllocationService {
         splits.flush();
         for (Map.Entry<Integer, Long> amount : amounts.entrySet()) {
             // Self-funded portions never create a payable obligation.
-            splits.save(new EventExpenseSplitEntity(transaction.getId(), transaction.getTripId(), amount.getKey(), amount.getValue()));
+            var split=new EventExpenseSplitEntity(transaction.getId(), transaction.getTripId(), amount.getKey(), amount.getValue());
+            split.setGroupBudgetId(group);splits.save(split);
         }
     }
 

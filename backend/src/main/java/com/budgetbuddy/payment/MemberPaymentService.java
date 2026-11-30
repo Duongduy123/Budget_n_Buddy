@@ -59,7 +59,8 @@ public class MemberPaymentService {
     @Transactional
     public Destination setReceivingWallet(int debtId, int actor, Integer walletId, long expectedVersion) {
         DebtBalance discovered = debts.get(debtId);
-        guard.forEvent(discovered.eventId(), actor);
+        guard.forGroup(discovered.groupBudgetId(), actor);
+        jdbc.queryForList("SELECT id FROM event_expense_splits WHERE id=? FOR UPDATE",debtId);
         DebtBalance debt = debts.get(debtId);
         if (debt.creditorUserId() != actor) throw new SecurityException("Only the creditor selects a receiving wallet");
         if (debt.remainingAmount() == 0) throw new IllegalStateException("Debt is already settled");
@@ -80,7 +81,8 @@ public class MemberPaymentService {
         int recipient;
         if (debt != null) {
             if (debt.debtorUserId() != actor) throw new SecurityException("Only the debtor can authorize payment");
-            guard.forEvent(debt.eventId(), actor);
+            guard.forGroup(debt.groupBudgetId(), actor);
+            jdbc.queryForList("SELECT id FROM event_expense_splits WHERE id=? FOR UPDATE",debtId);
             debt = debts.get(debtId);
             recipient = debt.creditorUserId();
             if (request.recipientUserId != null && request.recipientUserId != recipient) throw new IllegalArgumentException("Recipient differs from debt creditor");

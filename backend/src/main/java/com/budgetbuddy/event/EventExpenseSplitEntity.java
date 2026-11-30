@@ -19,8 +19,11 @@ public class EventExpenseSplitEntity {
     @Column(name = "transaction_id", nullable = false)
     private Integer transactionId;
 
-    @Column(name = "trip_id", nullable = false)
+    @Column(name = "trip_id")
     private Integer tripId;
+    @Column(name="group_budget_id",nullable=false) private Integer groupBudgetId;
+    public Integer getGroupBudgetId(){return groupBudgetId;}
+    public void setGroupBudgetId(Integer id){groupBudgetId=id;}
 
     @Column(name = "user_id", nullable = false)
     private Integer userId;

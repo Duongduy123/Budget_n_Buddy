@@ -112,7 +112,7 @@ class DebtReadModelPostgresTest {
         assertTrue(debts.listForMember(f.event, f.payer).isEmpty());
         assertThrows(NoSuchElementException.class, () -> debts.get(f.debt));
         assertThrows(IllegalStateException.class, () -> new DebtBalance(
-                1, 1, 1, 2, 3, 100, 101, 0, 0, -1, 1, null, 0));
+                1, 1, 1, 2, 3, 100, 101, 0, 0, -1, 1, null, 0, 1));
     }
 
     @Test void guardLocksBothMembersBeforeMutatingEventAndReleasesLocksOnCommit() {

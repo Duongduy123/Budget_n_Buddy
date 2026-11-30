@@ -11,6 +11,10 @@ import java.util.*;
 @Service
 @Transactional
 public class GroupBudgetService {
+ @org.springframework.beans.factory.annotation.Autowired private GroupFinancialCapability capability;
+ @org.springframework.beans.factory.annotation.Autowired private GroupFinancialLifecycle lifecycle;
+ @org.springframework.beans.factory.annotation.Autowired private com.budgetbuddy.transaction.TransactionService expenses;
+ @org.springframework.beans.factory.annotation.Autowired private com.budgetbuddy.transaction.TransactionRepository transactions;
  private final JdbcTemplate db;
  private final FinancialMutationGuard guard;
  private final TripService events;
@@ -23,14 +27,8 @@ public class GroupBudgetService {
   if(db.queryForObject("SELECT count(*) FROM group_budget_members WHERE group_budget_id=? AND user_id=? AND left_at IS NULL"+(owner?" AND role='OWNER'":""),Integer.class,id,actor)==0) throw error(HttpStatus.FORBIDDEN,"GROUP_ACCESS_DENIED");
  }
  private void lock(int id,int actor,Integer extra) {
-  Integer eid=event(id);
-  if(eid!=null) { guard.forEvent(eid,actor,extra); return; }
-  List<Integer> before=db.queryForList("SELECT user_id FROM group_budget_members WHERE group_budget_id=? ORDER BY user_id",Integer.class,id);
-  TreeSet<Integer> users=new TreeSet<>(before); users.add(actor); if(extra!=null) users.add(extra);
-  for(int u:users) db.queryForList("SELECT id FROM users WHERE id=? FOR UPDATE",u);
-  db.queryForList("SELECT id FROM group_budgets WHERE id=? FOR UPDATE",id);
-  if(event(id)!=null || !before.equals(db.queryForList("SELECT user_id FROM group_budget_members WHERE group_budget_id=? ORDER BY user_id",Integer.class,id))) throw error(HttpStatus.CONFLICT,"FINANCIAL_SCOPE_CHANGED");
-  guard.requireActive(actor);
+  guard.forGroup(id,actor,extra);
+
  }
  private Map<String,Object> dto(int id,int actor) {
   Map<String,Object> row=new LinkedHashMap<>(db.queryForMap("SELECT id,name,tag,owner_id,total_limit,created_at,updated_at FROM group_budgets WHERE id=?",id));
@@ -69,7 +67,8 @@ public class GroupBudgetService {
  @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
  public List<?> categories(int id,int actor){access(id,actor,false);Integer eid=event(id);if(eid!=null)return events.listGroupCategoryLimits(eid,actor);return db.queryForList("SELECT group_budget_id AS \"groupBudgetId\",category_id AS \"categoryId\",\"limit\" FROM group_budget_category_limits WHERE group_budget_id=? ORDER BY category_id",id);}
  public Object category(int id,int actor,int category,Long limit,boolean remove){lock(id,actor,null);access(id,actor,true);Integer eid=event(id);if(eid!=null){if(remove){events.removeGroupCategoryLimit(eid,actor,category);return null;}return events.setGroupCategoryLimit(eid,actor,category,limit);}if(remove){db.update("DELETE FROM group_budget_category_limits WHERE group_budget_id=? AND category_id=?",id,category);return null;}if(limit==null||limit<=0)throw new IllegalArgumentException("Positive category limit required");if(db.queryForObject("SELECT count(*) FROM categories WHERE id=? AND (user_id IS NULL OR user_id=?) AND is_active=true",Integer.class,category,actor)==0)throw error(HttpStatus.FORBIDDEN,"Category unavailable");db.update("INSERT INTO group_budget_category_limits(group_budget_id,category_id,\"limit\") VALUES (?,?,?) ON CONFLICT (group_budget_id,category_id) DO UPDATE SET \"limit\"=EXCLUDED.\"limit\"",id,category,limit);return Map.of("groupBudgetId",id,"categoryId",category,"limit",limit);}
- public Object transactions(int id,int actor){access(id,actor,false);Integer eid=event(id);if(eid==null)throw error(HttpStatus.CONFLICT,"GROUP_FINANCE_NOT_ENABLED");return events.getEventTransactions(eid,actor).stream().map(com.budgetbuddy.transaction.dto.TransactionDto::fromEntity).toList();}
- public Object associate(int id,int transaction,int actor,boolean detach){access(id,actor,false);Integer eid=event(id);if(eid==null)throw error(HttpStatus.CONFLICT,"GROUP_FINANCE_NOT_ENABLED");return com.budgetbuddy.transaction.dto.TransactionDto.fromEntity(detach?events.detachTransaction(eid,transaction,actor):events.attachTransaction(eid,transaction,actor));}
- public void archive(int id,int actor){lock(id,actor,null);if(db.queryForObject("SELECT count(*) FROM group_budgets WHERE id=? AND owner_id=? AND archived_at IS NOT NULL",Integer.class,id,actor)>0 && event(id)==null)return;access(id,actor,true);if(event(id)!=null)throw error(HttpStatus.CONFLICT,"EVENT_ARCHIVE_REQUIRED");db.update("UPDATE group_budgets SET archived_at=CURRENT_TIMESTAMP WHERE id=?",id);}
+ public Object transactions(int id,int actor){access(id,actor,false);Integer eid=event(id);if(eid==null && db.queryForObject("SELECT count(*) FROM transactions WHERE group_budget_id=?",Integer.class,id)==0)capability.requireEnabled();return transactions.findAuthorizedByGroup(id,actor).stream().map(com.budgetbuddy.transaction.dto.TransactionDto::fromEntity).toList();}
+ public Object associate(int id,int transaction,int actor,boolean detach){access(id,actor,false);Integer eid=event(id);if(eid==null)capability.requireEnabled();
+ return com.budgetbuddy.transaction.dto.TransactionDto.fromEntity(expenses.associateWithGroup(transaction,id,actor,detach));}
+ public void archive(int id,int actor){lock(id,actor,null);if(db.queryForObject("SELECT count(*) FROM group_budgets WHERE id=? AND owner_id=? AND archived_at IS NOT NULL",Integer.class,id,actor)>0 && event(id)==null)return;access(id,actor,true);if(event(id)!=null)throw error(HttpStatus.CONFLICT,"EVENT_ARCHIVE_REQUIRED");lifecycle.validateAndStale(id);db.update("UPDATE group_budgets SET archived_at=CURRENT_TIMESTAMP WHERE id=?",id);}
 }

@@ -1,10 +1,9 @@
 package com.budgetbuddy.event;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Value;
-/** GB-01 cannot activate standalone finance before the financial migrations. */
 @Component
 public class GroupFinancialCapability {
- public GroupFinancialCapability(@Value("${budgetbuddy.groups.standalone-financial-enabled:false}") boolean enabled) {
-  if(enabled) throw new IllegalStateException("Standalone finance cannot be enabled in GB-01");
- }
+ private final boolean enabled;
+ public GroupFinancialCapability(@Value("${budgetbuddy.groups.standalone-financial-enabled:false}") boolean enabled){this.enabled=enabled;}
+ public void requireEnabled(){if(!enabled)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"GROUP_FINANCE_NOT_ENABLED");}
 }

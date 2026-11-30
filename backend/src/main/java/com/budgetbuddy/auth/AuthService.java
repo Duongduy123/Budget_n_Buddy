@@ -209,7 +209,7 @@ public class AuthService {
                 throw new IllegalStateException("Transfer ownership or explicitly delete your events before deleting your account.");
             }
             Boolean hasGroupHistory = tokenDatabase.queryForObject("""
-                    SELECT EXISTS (SELECT 1 FROM event_debt_balances
+                    SELECT EXISTS (SELECT 1 FROM group_debt_balances
                         WHERE (debtor_user_id=? OR creditor_user_id=?) AND remaining_amount<>0)
                     """, Boolean.class, id, id);
             if (Boolean.TRUE.equals(hasGroupHistory)) {
@@ -238,7 +238,7 @@ public class AuthService {
     @Transactional(readOnly = true)
     public Map<String,Object> closureEligibility(int id) {
         Boolean owns=tokenDatabase.queryForObject("SELECT EXISTS(SELECT 1 FROM group_budgets WHERE owner_id=? AND archived_at IS NULL) OR EXISTS(SELECT 1 FROM trips WHERE created_by=? AND archived_at IS NULL)",Boolean.class,id,id);
-        Boolean debt=tokenDatabase.queryForObject("SELECT EXISTS(SELECT 1 FROM event_debt_balances WHERE (debtor_user_id=? OR creditor_user_id=?) AND remaining_amount<>0)",Boolean.class,id,id);
+        Boolean debt=tokenDatabase.queryForObject("SELECT EXISTS(SELECT 1 FROM group_debt_balances WHERE (debtor_user_id=? OR creditor_user_id=?) AND remaining_amount<>0)",Boolean.class,id,id);
         return Map.of("eligible",!Boolean.TRUE.equals(owns)&&!Boolean.TRUE.equals(debt),"ownsActiveGroup",Boolean.TRUE.equals(owns),"hasOutstandingDebt",Boolean.TRUE.equals(debt));
     }
 

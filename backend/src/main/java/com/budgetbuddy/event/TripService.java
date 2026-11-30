@@ -19,6 +19,8 @@ import java.util.*;
 
 @Service
 public class TripService {
+    @org.springframework.beans.factory.annotation.Autowired private GroupFinancialLifecycle financialLifecycle;
+    @org.springframework.beans.factory.annotation.Autowired private GroupFinancialReadService financialReads;
 
     private EventExpenseAllocationService expenseAllocations;
     @Autowired
@@ -249,6 +251,7 @@ public class TripService {
                 .anyMatch(debt -> debt.remainingAmount() != 0)) {
             throw new IllegalStateException("Settle outstanding obligations before archiving the event");
         }
+        if(financialLifecycle!=null)financialLifecycle.validateAndStale(groupBudgetId);
         trip.archive();
         tripRepository.save(trip);
         GroupBudgetEntity group = groupBudgetRepository.findById(groupBudgetId).orElseThrow();
@@ -342,68 +345,8 @@ public class TripService {
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public List<EventMemberSummaryDto> getMemberSummaries(Integer tripId, Integer currentUserId) {
-        TripEntity trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new NoSuchElementException("Trip not found: " + tripId));
-        checkActiveMemberAccess(trip.getGroupBudgetId(), currentUserId);
-
-        List<GroupBudgetMemberEntity> members = groupBudgetMemberRepository.findByGroupBudgetId(trip.getGroupBudgetId());
-        List<TransactionEntity> txs = transactionRepository.findByGroupBudgetId(trip.getGroupBudgetId());
-        Map<Integer, TransactionEntity> byId = new HashMap<>();
-        Map<Integer, Long> paid = new HashMap<>();
-        Map<Integer, Integer> counts = new HashMap<>();
-        for (TransactionEntity tx : txs) {
-            byId.put(tx.getId(), tx);
-            paid.merge(payer(tx), tx.getAmount(), Math::addExact);
-            counts.merge(payer(tx), 1, Integer::sum);
-        }
-        Map<Integer, Long> shares = new HashMap<>();
-        Map<Integer, Long> payables = new HashMap<>();
-        Map<Integer, Long> receivables = new HashMap<>();
-        Set<Integer> allocated = new HashSet<>();
-        List<EventExpenseSplitEntity> splits = eventExpenseSplitRepository == null ? List.of()
-                : eventExpenseSplitRepository.findByTripId(tripId);
-        for (EventExpenseSplitEntity split : splits) {
-            TransactionEntity tx = byId.get(split.getTransactionId());
-            if (tx == null) throw new IllegalStateException("Expense allocation has an inconsistent event association");
-            allocated.add(tx.getId());
-            shares.merge(split.getUserId(), split.getShareAmount(), Math::addExact);
-            if (debtQueries == null && !split.isSettled() && !split.getUserId().equals(payer(tx))) {
-                payables.merge(split.getUserId(), split.getShareAmount(), Math::addExact);
-                receivables.merge(payer(tx), split.getShareAmount(), Math::addExact);
-            }
-        }
-        if (debtQueries != null) {
-            for (com.budgetbuddy.payment.DebtBalance debt : debtQueries.listForEvent(tripId)) {
-                payables.merge(debt.debtorUserId(), debt.remainingAmount(), Math::addExact);
-                receivables.merge(debt.creditorUserId(), debt.remainingAmount(), Math::addExact);
-            }
-        }
-        Map<Integer, Long> unallocated = new HashMap<>();
-        for (TransactionEntity tx : txs) {
-            if (!allocated.contains(tx.getId())) unallocated.merge(payer(tx), tx.getAmount(), Math::addExact);
-        }
-        Map<Integer, GroupBudgetMemberEntity> allMembers = new TreeMap<>();
-        for (GroupBudgetMemberEntity member : members) allMembers.put(member.getUserId(), member);
-        Set<Integer> historicalIds = new HashSet<>(paid.keySet());
-        historicalIds.addAll(shares.keySet());
-        for (Integer uid : historicalIds) allMembers.putIfAbsent(uid,
-                new GroupBudgetMemberEntity(trip.getGroupBudgetId(), uid, "MEMBER", null));
-        List<EventMemberSummaryDto> summaries = new ArrayList<>();
-        for (Map.Entry<Integer, GroupBudgetMemberEntity> entry : allMembers.entrySet()) {
-            Integer uid = entry.getKey();
-            UserEntity user = userRepository.findById(uid).orElse(null);
-            long totalPaid = paid.getOrDefault(uid, 0L);
-            long share = shares.getOrDefault(uid, 0L);
-            EventMemberSummaryDto summary = new EventMemberSummaryDto(uid,
-                    user == null ? "Member #" + uid : user.getName(), user == null ? null : user.getEmail(),
-                    entry.getValue().getRole(), totalPaid, share, totalPaid - share, counts.getOrDefault(uid, 0));
-            summary.setOutstandingPayable(payables.getOrDefault(uid, 0L));
-            summary.setOutstandingReceivable(receivables.getOrDefault(uid, 0L));
-            summary.setUnallocatedAmount(unallocated.getOrDefault(uid, 0L));
-            summary.setActive(members.stream().anyMatch(member -> uid.equals(member.getUserId()) && member.getLeftAt() == null));
-            summaries.add(summary);
-        }
-        return summaries;
+        TripEntity trip=tripRepository.findById(tripId).orElseThrow(()->new NoSuchElementException("Trip not found"));
+        return financialReads.members(trip.getGroupBudgetId(),currentUserId);
     }
 
     @Transactional

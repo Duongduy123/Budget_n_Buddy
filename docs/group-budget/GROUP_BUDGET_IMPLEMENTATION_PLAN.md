@@ -236,3 +236,8 @@ User accepted GB-01 and authorized GB-02 only. See GB-01-CHECKPOINT.md for exact
 ## GB-02.1 remediation execution - 2026-11-30
 
 R1/R2 shared-writer corrections, bounded R3 migration/HTTP evidence, R4 ordered PostgreSQL payment/move schedules, DTO mapping and membership/read consistency completed. Final affected regression run: 61 tests, zero failures/errors/skips. See [remediation report](GB-02-REMEDIATION-REPORT.md) for source manifest, exact commands, assertions, retained evidence and raw SQL parent-delete limitation. Implementation recommends PASS pending independent closure review and human acceptance. GB-03/GB-03R not executed or automatically authorized.
+
+
+## GB-03 execution record - 2026-11-30
+
+Complete saved task contract authorized execution. Candidate M3/V18, canonical allocation/debt/payment/offset/lifecycle APIs and test-only capability implemented. Final affected suite run: 72/72 pass, zero failures/errors/skips; source-matched evidence and limits in [GB-03 implementation report](GB-03-IMPLEMENTATION-REPORT.md). Public standalone finance OFF. Stop for independent GB-03 review; GB-03R/GB-04 not executed. No commit/push/deployment.

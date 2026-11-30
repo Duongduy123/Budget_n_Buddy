@@ -319,7 +319,7 @@ class MemberPaymentPostgresTest {
         var readerThread = new java.util.concurrent.atomic.AtomicReference<Thread>();
         org.mockito.stubbing.Answer<Object> pauseDebtRead = invocation -> {
             if (Thread.currentThread() == readerThread.get()
-                    && invocation.<String>getArgument(0).contains("FROM event_debt_balances")) {
+                    && invocation.<String>getArgument(0).contains("FROM group_debt_balances")) {
                 beforeDebtRead.countDown();
                 if (!continueDebtRead.await(10, TimeUnit.SECONDS)) {
                     throw new AssertionError("Timed out waiting for departure and new expense to commit");

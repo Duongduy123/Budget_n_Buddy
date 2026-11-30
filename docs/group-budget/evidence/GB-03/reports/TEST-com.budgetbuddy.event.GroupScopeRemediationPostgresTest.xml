@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.event.GroupScopeRemediationPostgresTest" time="1.289" tests="5" errors="0" skipped="0" failures="0">
+  <testcase name="departureBetweenAccessCheckAndExpenseQueryDoesNotLeakLaterRows" classname="com.budgetbuddy.event.GroupScopeRemediationPostgresTest" time="0.183">
+    </testcase>
+  <testcase name="sameScopeHttpAttachPreservesManualPaidAndPendingConsent" classname="com.budgetbuddy.event.GroupScopeRemediationPostgresTest" time="0.219" />
+  <testcase name="realFilterAdapterMatrixAndParity" classname="com.budgetbuddy.event.GroupScopeRemediationPostgresTest" time="0.219" />
+  <testcase name="staleDetachAfterDiscoveryCannotMutateDestination" classname="com.budgetbuddy.event.GroupScopeRemediationPostgresTest" time="0.064" />
+  <testcase name="paymentFirstAndMoveFirstSerializeWithExactSideEffects" classname="com.budgetbuddy.event.GroupScopeRemediationPostgresTest" time="0.162">
+    </testcase>
+</testsuite>

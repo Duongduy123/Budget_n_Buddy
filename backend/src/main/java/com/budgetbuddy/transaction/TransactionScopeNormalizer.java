@@ -13,10 +13,11 @@ public class TransactionScopeNormalizer {
         public void apply(TransactionEntity entity) { entity.setGroupBudgetId(groupId); entity.setTripId(tripId); }
     }
     private final JdbcTemplate db;
+    @org.springframework.beans.factory.annotation.Autowired private com.budgetbuddy.event.GroupFinancialCapability capability;
     public TransactionScopeNormalizer(JdbcTemplate db) { this.db=db; }
     public Scope resolve(TransactionEntity input, TransactionEntity current) {
         if (!input.isTripSpecified() && !input.isGroupBudgetSpecified() && current!=null)
-            return resolveIds(current.getTripId(),current.getGroupBudgetId(),true,true);
+            return resolveIds(current.getTripId(),current.getGroupBudgetId(),current.getTripId()!=null,true);
         return resolveIds(input.getTripId(),input.getGroupBudgetId(),input.isTripSpecified(),input.isGroupBudgetSpecified());
     }
     private Scope resolveIds(Integer trip,Integer group,boolean hasTrip,boolean hasGroup) {
@@ -31,14 +32,15 @@ public class TransactionScopeNormalizer {
         if(group==null || db.queryForObject("SELECT count(*) FROM group_budgets WHERE id=? AND archived_at IS NULL",Integer.class,group)==0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"GROUP_ARCHIVED");
         var events=db.queryForList("SELECT id FROM trips WHERE group_budget_id=?",Integer.class,group);
-        if(events.isEmpty())throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT,"GROUP_FINANCE_NOT_ENABLED");
+        if(events.isEmpty()){capability.requireEnabled();return new Scope(group,null);}
         trip=events.get(0);
         if(db.queryForObject("SELECT count(*) FROM trips WHERE id=? AND archived_at IS NULL",Integer.class,trip)==0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"GROUP_ARCHIVED");
         return new Scope(group,trip);
     }
+    public Scope stored(TransactionEntity entity){return resolveIds(entity.getTripId(),entity.getGroupBudgetId(),entity.getTripId()!=null,true);}
     public void requireMember(TransactionEntity current,Integer actor) {
-        var scope=resolve(current,current);
+        var scope=resolveIds(current.getTripId(),current.getGroupBudgetId(),current.getTripId()!=null,true);
         if(scope.groupId()!=null && db.queryForObject("SELECT count(*) FROM group_budget_members WHERE group_budget_id=? AND user_id=? AND left_at IS NULL",Integer.class,scope.groupId(),actor)==0)
             throw new SecurityException("Active group membership required");
     }
