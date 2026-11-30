@@ -32,6 +32,21 @@ public class GroupBudgetEntity {
     @Column(name = "owner_id", nullable = false)
     private Integer ownerId;
 
+    @Column(nullable = false, length = 255)
+    private String name;
+    @Column(nullable = false, length = 32)
+    private String tag;
+    public String getName() { return name; }
+    public void setName(String name) { this.name = validateName(name); }
+    public String getTag() { return tag; }
+    public void setTag(String tag) { this.tag = GroupBudgetTag.valueOf(tag).name(); }
+    public static String validateName(String name) {
+        if (name == null || name.trim().isEmpty() || name.trim().length() > 255)
+            throw new IllegalArgumentException("Group name must contain 1..255 characters");
+        return name.trim();
+    }
+
+
     @Column(name = "total_limit")
     private Long totalLimit;
 

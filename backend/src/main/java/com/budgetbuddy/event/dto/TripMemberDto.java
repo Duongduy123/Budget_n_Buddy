@@ -12,7 +12,6 @@ public class TripMemberDto {
     private String name;
     private String email;
     private String role;
-    private boolean isOwner;
     private LocalDateTime joinedAt;
 
     public TripMemberDto() {}
@@ -23,7 +22,6 @@ public class TripMemberDto {
         this.name = name;
         this.email = email;
         this.role = role;
-        this.isOwner = isOwner;
         this.joinedAt = joinedAt;
     }
 
@@ -96,11 +94,17 @@ public class TripMemberDto {
     }
 
     public boolean isOwner() {
-        return isOwner;
+        return "OWNER".equals(role);
+    }
+
+    /** Explicit alias for clients reading isOwner; retain legacy JSON owner. */
+    @com.fasterxml.jackson.annotation.JsonProperty("isOwner")
+    public boolean getIsOwner() {
+        return isOwner();
     }
 
     public void setOwner(boolean owner) {
-        isOwner = owner;
+        // Compatibility setter: ownership is derived exclusively from membership role.
     }
 
     public LocalDateTime getJoinedAt() {

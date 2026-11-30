@@ -29,6 +29,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleUnreadableBody(org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof com.budgetbuddy.transaction.GroupFinanceDisabledException) {
+                return ResponseEntity.status(409).body(Map.of("status",409,"code","GROUP_FINANCE_NOT_ENABLED",
+                        "message","Standalone group finance is not enabled"));
+            }
+        }
         return ResponseEntity.badRequest().body(Map.of("status", 400, "message", "Invalid request body or monetary amount"));
     }
 

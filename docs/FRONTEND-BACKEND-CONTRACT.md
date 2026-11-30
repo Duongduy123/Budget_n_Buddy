@@ -381,3 +381,29 @@ behavior; chưa có API versioning hay generated client được nghiệm thu tr
   emitted but execute-action has no matching handler. Do not advertise this as an
   operational confirmed action or enable auto-write as a workaround. See transfer
   review in MONEY-AND-TRANSFER-REVIEW-2026-11-29.md.
+
+
+## GroupBudget metadata - GB-01 (implementation candidate, not accepted)
+
+Canonical resource `/api/group-budgets`; integer group IDs differ from Event IDs.
+List defaults to `kind=STANDALONE`; alternatives EVENT_LINKED and ALL. Active membership only.
+POST requires name (trimmed 1..255), tag FAMILY/FRIENDS/WORK/TRAVEL/CELEBRATION/OTHER, optional totalLimit (null or positive whole VND). Server assigns owner; no Event dates or client ownerId.
+GET/PATCH /{id}; PUT /{id}/budget requires totalLimit (null explicitly selects tracking-only).
+Members GET/POST /{id}/members (userId and/or email must agree), DELETE /{id}/members/{uid}, POST /{id}/leave, POST /{id}/transfer-ownership {userId}. OWNER manages; MEMBER reads/leaves; OWNER transfers before leaving. Rejoin reuses membership row.
+Category limits GET /{id}/budget/categories and PUT/DELETE /{id}/budget/categories/{cid}; PUT requires positive integer limit. Standalone limits are configuration only until GB-04.
+DELETE /{id} archives standalone metadata. Linked group returns 409 EVENT_ARCHIVE_REQUIRED.
+GroupDto: id,name,tag,ownerId,totalLimit,eventId (nullable),kind,actorRole,createdAt,updatedAt. Preserve separate ID/cache namespaces. Event/group names independent after initialization.
+Creation is not idempotent: prevent duplicate submit and reconcile ambiguous POST outcome; no automatic retry. Per-member/per-category requests have independent outcomes; refresh after mutation.
+Standalone financial operations are unavailable in GB-01. Any groupBudgetId in transaction JSON is rejected (including null); never retry by dropping it and silently creating a personal expense. No standalone debt/payment/allocation API is promised.
+This contract section awaits GB-01 runtime acceptance; see GB-01 execution report for gaps.
+
+
+### Membership ownership JSON (GB-01 acceptance addition)
+
+GroupBudget and Event/Trip member list/add responses expose role plus booleans owner (legacy) and isOwner (additive alias). Both flags are derived from role == OWNER and always equal. Neither flag is independently persisted or writable authority. Ownership transfer atomically updates membership roles and group.ownerId (and linked Event ownership); refresh membership/group responses after transfer. Former owner serializes MEMBER/false/false; successor OWNER/true/true. Existing consumers of owner remain compatible; consumers of isOwner receive an explicit field. Creation GroupDto itself retains ownerId/actorRole; these membership aliases do not change its shape.
+
+
+### GB-01.1 error contract
+
+Group member add by ID/email: unavailable or nonexistent account returns 404 MEMBER_NOT_FOUND with the same message for closed and nonexistent accounts; blank/malformed email or conflicting ID/email returns 400. Legacy /events and /trips errors retain existing behavior.
+Transaction POST/PUT with explicit groupBudgetId (integer or null) returns 409 GROUP_FINANCE_NOT_ENABLED during GB-01. Omitting groupBudgetId retains personal/Event behavior. Malformed JSON remains 400. A rejected scope never creates/updates transactions or changes wallets; do not retry by dropping the scope. Envelope for recognized phase restriction: {status:409,code:"GROUP_FINANCE_NOT_ENABLED",message:"Standalone group finance is not enabled"}.

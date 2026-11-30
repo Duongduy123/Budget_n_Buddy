@@ -229,6 +229,12 @@ public class TransactionEntity {
         this.updatedAt = updatedAt;
     }
 
+    // GB-01: recognize unsupported scope instead of silently creating a personal expense.
+    @com.fasterxml.jackson.annotation.JsonSetter("groupBudgetId")
+    public void rejectGroupBudgetScope(com.fasterxml.jackson.databind.JsonNode ignored) {
+        throw new GroupFinanceDisabledException();
+    }
+
     public String getTitle() {
         return title;
     }

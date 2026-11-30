@@ -143,6 +143,8 @@ public class TripService {
 
         // 1. Create GroupBudget
         GroupBudgetEntity groupBudget = new GroupBudgetEntity(currentUserId, totalLimit);
+        groupBudget.setName(name);
+        groupBudget.setTag("OTHER");
         groupBudget = groupBudgetRepository.save(groupBudget);
 
         // 2. Create Trip referencing the newly created GroupBudget

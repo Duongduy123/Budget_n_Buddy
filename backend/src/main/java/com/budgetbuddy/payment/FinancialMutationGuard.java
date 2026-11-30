@@ -66,6 +66,9 @@ public class FinancialMutationGuard {
         if (!before.users.isEmpty()) jdbc.queryForList(
                 "SELECT id FROM users WHERE id IN (:ids) ORDER BY id FOR UPDATE",
                 Map.of("ids", before.users), Integer.class);
+        if (!before.groups.isEmpty()) jdbc.queryForList(
+                "SELECT id FROM group_budgets WHERE id IN (:ids) ORDER BY id FOR UPDATE",
+                Map.of("ids", before.groups), Integer.class);
         if (!before.events.isEmpty()) jdbc.queryForList(
                 "SELECT id FROM trips WHERE id IN (:ids) ORDER BY id FOR UPDATE",
                 Map.of("ids", before.events), Integer.class);
@@ -73,7 +76,7 @@ public class FinancialMutationGuard {
         if (!before.equals(after)) throw new IllegalStateException("Financial participants changed; retry the operation");
     }
 
-    private record Scope(SortedSet<Integer> events, SortedSet<Integer> users) {}
+    private record Scope(SortedSet<Integer> events, SortedSet<Integer> users, SortedSet<Integer> groups) {}
 
     private Scope discover(Collection<Integer> events, Collection<Integer> users, Collection<Integer> expenses) {
         SortedSet<Integer> eventIds = nonNull(events), userIds = nonNull(users);
@@ -97,7 +100,9 @@ public class FinancialMutationGuard {
                 UNION SELECT user_id FROM event_expense_splits WHERE trip_id IN (:ids)
                 """, Map.of("ids", eventIds), Integer.class));
         }
-        return new Scope(eventIds, userIds);
+        SortedSet<Integer> groupIds = new TreeSet<>();
+        if (!eventIds.isEmpty()) groupIds.addAll(jdbc.queryForList("SELECT group_budget_id FROM trips WHERE id IN (:ids)", Map.of("ids",eventIds),Integer.class));
+        return new Scope(eventIds, userIds, groupIds);
     }
 
     private static SortedSet<Integer> nonNull(Collection<Integer> ids) {
