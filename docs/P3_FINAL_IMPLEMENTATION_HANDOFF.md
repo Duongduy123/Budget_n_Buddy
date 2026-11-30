@@ -1,8 +1,8 @@
 # Budget&Buddy — P3-FINAL Implementation Handoff (UI/UX checkpoint)
 
-**Date:** 2026-11-30 · **Branch:** `refactor/duy/theme` @ `15fd786` + **uncommitted** work (nothing committed or pushed).
+**Date:** 2026-11-30 · **Branch:** `refactor/duy/theme`. The whole 05A–06B.1 implementation, tests, reports and screenshots were committed and pushed by the repository owner as `3283eee`; this file was corrected afterwards (see §9).
 **Purpose:** close the visual implementation phase and give frontend–backend integration a stable starting point.
-**Status:** UI/UX **approved and locked** by the product owner. This file supersedes `P3_FINAL_REVIEW_HANDOFF.md` for everything after 05A; it does not repeat design specs.
+**Status:** UI **implementation approved and locked** by the product owner. **Live backend integration: pending (NOT VERIFIED). Performance verification (P3-FINAL-07): pending, not started.** This file supersedes `P3_FINAL_REVIEW_HANDOFF.md` for everything after 05A; it does not repeat design specs.
 Documentation only: no source, test or dependency was changed while writing it, and no analyze/test/browser run was repeated.
 
 ---
@@ -24,7 +24,7 @@ Documentation only: no source, test or dependency was changed while writing it, 
 **Locked — change only with a new authorization:** Login; `FinancialCardSurface` and its P3.2 parts; production typography; 430 dp shell (`BbCanvasShell`); dock internals; page recipes in `docs/design/PAGE_ATMOSPHERE_RECIPES.md`; the Golden Journey reference (`docs/references/BudgetBuddy-Golden-Journey-Workspace.html` plus three PNGs). Rules that still hold: no runtime `BackdropFilter`, no new dependencies, no idle animation.
 
 ### Event Details behaviour (locked)
-- **Leader badge** "Trưởng nhóm" derives from `TripMemberDto.role == 'OWNER'` (or `isOwner`), never from list position or `createdBy`.
+- **Leader badge** "Trưởng nhóm": verified in code (`trip_detail_page.dart:503`): `_isLeader(m) = m.role == 'OWNER' || m.isOwner`. **There is no precedence between the two signals: either one makes the member a leader** (logical OR). `TripMember.fromJson` (`trip.dart`) sets `isOwner = json['isOwner'] ?? (role == 'OWNER')`, so an explicit backend `isOwner: false` does not demote a member whose role is `OWNER`, and an explicit `isOwner: true` promotes a member whose role is not `OWNER`. List position and `createdBy` are never used. The same predicate gates "Chỉnh sửa ngân sách" and hides the remove action on the leader row. Not changed. Open question for integration: confirm the backend never sends `isOwner: true` for non-OWNER members.
 - **Budget summary:** with a limit it shows total, spent, remaining, %, "Dự kiến/người" (labelled as not a debt). With a null/0 limit it is **tracking-only** (no remaining, no %). Over budget shows "Vượt ngân sách".
 - **Money semantics:** only `outstandingPayable` ("Còn nợ") and `outstandingReceivable` ("Chờ nhận") are debt. `netBalance` and `fairShare` are never shown as debt. Inactive members appear under "Đã rời nhóm".
 - **Data disclosure:** a small "Dữ liệu demo" chip appears only when the data source provides no event-wide ledger (mock/session mode).
@@ -41,10 +41,13 @@ Documentation only: no source, test or dependency was changed while writing it, 
 | Task | Verdict | Report |
 |---|---|---|
 | P3-FINAL-01 … 05A | completed | `P3_FINAL_REVIEW_HANDOFF.md` |
-| 06 Independent review | PARTIAL → findings fixed in 06A | `P3_FINAL_06_REVIEW_REPORT.md` |
-| 06A Task A (Wallet dark header, Event card state layer, Activity sticky strip) | approved | `P3_FINAL_06A_TASK_A_REPORT.md` |
+| 05A Event shared dock | PASS, approved | `P3_FINAL_REVIEW_HANDOFF.md` §3 |
+| 06 Independent review | PARTIAL; findings listed, **not all fixed** | `P3_FINAL_06_REVIEW_REPORT.md` |
+| 06A Task A: **only the three confirmed defects** (Wallet dark header, Event card state layer, Activity sticky strip) | approved | `P3_FINAL_06A_TASK_A_REPORT.md` |
 | 06B Task B (Golden Journey Workspace) | PARTIAL PASS, approved | `P3_FINAL_06B_TASK_B_REPORT.md` |
 | 06B.1 Unified expense entry | PARTIAL PASS, approved | `P3_FINAL_06B1_REPORT.md` |
+
+**06A scope:** 06A fixed the selected, user-confirmed defects only. Other 06 review findings were **not** fixed and remain open (dark-mode section titles P2-5, weekly chart label collision at 430 dp, and the P2/P3 items in the 06 report). See §6.
 | **07 Performance** | **NOT STARTED, blocked** | `docs/tasks/07_performance-regression.md` |
 
 ## 3. Relevant source files
@@ -105,76 +108,17 @@ Deliberately **not implemented**: no standalone GroupBudget, no schema or API-co
 
 Not started and still blocked until explicitly authorized. No frame-time, jank, memory or shader measurements exist for any of the six pages or the new Event Details (large page, tabs inside a pinned header, up to 40 rows plus "Xem thêm"). Cold start and the occasional blank first iframe load seen in 05A are uninvestigated.
 
-## 9. Git checkpoint
+## 9. Git checkpoint (corrected 2026-11-30)
 
-### Intended changes (11 modified, tracked)
-`lib/data/repos/api_trip_repo.dart`, `lib/data/repos/mock_trip_repo.dart`, `lib/domain/entities/transaction.dart`, `lib/domain/entities/trip.dart`, `lib/domain/repos/trip_repo.dart`, `lib/features/transactions/presentation/pages/record_expense_page.dart`, `.../transactions_page.dart`, `lib/features/trips/presentation/pages/trip_detail_page.dart`, `.../trips_page.dart`, `lib/features/wallets/presentation/pages/wallets_page.dart`, `test/trip_api_test.dart`
-(+2,399 / −617 lines; `trip_detail_page.dart` is a rewrite.)
+| Item | Fact (inspected with git) |
+|---|---|
+| Implementation commit | `3283eee` "add trip management, transaction recording features, and phase 3 final documentation and tests", author `galery`, 2026-11-30. 116 files, +4,171 / −617. It contains all 11 modified source/test files, the 2 new source files, the 3 new test files, the reports, the design-doc additions, the Golden Journey references **and all 88 screenshots**. |
+| Remote | `origin/refactor/duy/theme` already points at `3283eee` (pushed by the owner, not by this assistant). |
+| Doc corrections | A later docs-only commit (this change). Not pushed. |
+| Split into two commits | **Not possible without rewriting a pushed commit.** The intended "feat" / "docs" split was therefore not applied; history was left untouched. |
 
-### Intended new files (untracked)
-- Source: `lib/features/trips/presentation/controllers/event_workspace_controller.dart`, `lib/features/trips/presentation/widgets/event_cover.dart`
-- Tests: `test/event_workspace_test.dart`, `test/event_expense_entry_test.dart`, `test/p3_final_06a_test.dart`
-- Docs: the four task reports, `P3_FINAL_REVIEW_HANDOFF.md`, this file, and the design doc updates (`docs/design/README.md`, `docs/design/PAGE_ATMOSPHERE_RECIPES.md`)
-- References supplied by the owner: `docs/references/BudgetBuddy-Golden-Journey-Workspace.html` and `Golden-Journey-{Overview,Members,Expenses}.png`
+**Evidence preservation:** `docs/screenshots/` (about 23 MB) is already inside the pushed commit `3283eee`, so it is preserved in Git history but could not be kept out of it. If a lighter repository is wanted later, the owner can decide to (a) accept it, or (b) move the folder to an archive branch or external storage and remove it in a new commit; history would still hold the blobs unless history is rewritten, which needs the owner's explicit approval.
 
-### Verification artifacts
-`docs/screenshots/` — about 23 MB across five task folders (88 files). They are evidence, not product. **Decision for you:** commit them (they are the persistent record the reports cite) or keep them out of the commit and archive elsewhere; the recommended staging below excludes them to keep the commit reviewable.
+**Unrelated changes:** none identified in `3283eee` beyond the intended list; no `.env`, build output or credentials are tracked (they are ignored). Git still warns about an LF→CRLF conversion on `record_expense_page.dart` (line-ending setting only).
 
-### Unrelated modifications
-**None found** among tracked files: all 11 modified files belong to 06A/06B/06B.1. (An earlier accidental `dart format` over 17 unrelated files was reverted in 06B; `git diff --stat` shows only the files above.) Git warns that `record_expense_page.dart` will convert LF to CRLF on next touch; this is a line-ending setting, not a content change.
-Ignored and untouched: `.env`, `.dart_tool/`, `build/`, `.agents/`, `.claude/`, `.vscode/`, the design zip files and the unpacked `BudgetBuddy-Design-*` folders. Nothing to stage from these; no secret is staged.
-
-### Suggested commit message
-```
-feat(event): Golden Journey Workspace and unified event expense entry
-
-- Redesign Event Details: cover hero, budget summary (tracking-only and
-  over-budget states), Tổng quan/Thành viên/Chi tiêu tabs, fixed add action,
-  management menu, OWNER-derived leader badge.
-- Add EventWorkspaceController and read-only repo methods for the event
-  ledger and member summary (mock returns null; session fallback labelled
-  as demo).
-- Reuse the global expense selector from Event Details and lock the event
-  and "Chi tiêu sự kiện" classification through the shared form.
-- Fix Wallet dark-mode header, Event card state layer and Activity sticky
-  strip.
-- Add 23 tests; analyze clean, 222/222 passing.
-
-Not verified: live backend submission, real event ledger/summaries,
-OCR/voice end to end in a browser.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-```
-
-### Exact files recommended for staging
-```
-git add lib/data/repos/api_trip_repo.dart \
-        lib/data/repos/mock_trip_repo.dart \
-        lib/domain/entities/transaction.dart \
-        lib/domain/entities/trip.dart \
-        lib/domain/repos/trip_repo.dart \
-        lib/features/transactions/presentation/pages/record_expense_page.dart \
-        lib/features/transactions/presentation/pages/transactions_page.dart \
-        lib/features/trips/presentation/pages/trip_detail_page.dart \
-        lib/features/trips/presentation/pages/trips_page.dart \
-        lib/features/wallets/presentation/pages/wallets_page.dart \
-        lib/features/trips/presentation/controllers/event_workspace_controller.dart \
-        lib/features/trips/presentation/widgets/event_cover.dart \
-        test/trip_api_test.dart \
-        test/event_workspace_test.dart \
-        test/event_expense_entry_test.dart \
-        test/p3_final_06a_test.dart \
-        docs/P3_FINAL_IMPLEMENTATION_HANDOFF.md \
-        docs/P3_FINAL_REVIEW_HANDOFF.md \
-        docs/P3_FINAL_06_REVIEW_REPORT.md \
-        docs/P3_FINAL_06A_TASK_A_REPORT.md \
-        docs/P3_FINAL_06B_TASK_B_REPORT.md \
-        docs/P3_FINAL_06B1_REPORT.md \
-        docs/design/README.md \
-        docs/design/PAGE_ATMOSPHERE_RECIPES.md \
-        docs/references/BudgetBuddy-Golden-Journey-Workspace.html \
-        docs/references/Golden-Journey-Overview.png \
-        docs/references/Golden-Journey-Members.png \
-        docs/references/Golden-Journey-Expenses.png
-```
-Optional second commit for evidence: `git add docs/screenshots/` (23 MB). Do not use `git add -A`.
+Suggested messages that were *not* used (for reference): `feat(event): implement Golden Journey Workspace and unified expense entry` and `docs(design): finalize P3 UI approval and integration handoff`.
