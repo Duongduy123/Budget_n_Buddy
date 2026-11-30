@@ -166,6 +166,8 @@ public class AlertAndNotificationPersistenceIntegrationTest {
 
     private GroupBudgetEntity createTestGroupBudget(Integer ownerId, Long limit) {
         GroupBudgetEntity gb = new GroupBudgetEntity(ownerId, limit);
+        gb.setName("Test group"); // V16: name and tag are required
+        gb.setTag("OTHER");
         return groupBudgetRepository.save(gb);
     }
 

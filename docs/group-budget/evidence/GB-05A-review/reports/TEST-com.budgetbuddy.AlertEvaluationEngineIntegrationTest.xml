@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="1.266" tests="24" errors="0" skipped="0" failures="0">
+  <testcase name="test7_FirstBreachCreatesEpisode1" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.06">
+    </testcase>
+  <testcase name="test13_ScopeIdentityRemainsStable" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.046" />
+  <testcase name="test10_SubsequentBreachCreatesNextEpisode" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.047" />
+  <testcase name="test17_UnderlyingFinancialTransactionsUnmodified" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.032" />
+  <testcase name="test23_RemovingCategoryLimitDoesNotCreateNotification" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.043" />
+  <testcase name="test20_ForecastRemainsDistinctAlertType" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.028" />
+  <testcase name="test9_RecoveryClearsBreachedState" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.032" />
+  <testcase name="test3_IsolationBetweenUsers" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.032" />
+  <testcase name="test2_CorrectCategorySpecificSpending" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.04" />
+  <testcase name="test24_InapplicableTotalBudgetScopeRecoversBreachedState" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.119" />
+  <testcase name="test12_NoDuplicateNotificationOnRepeatedEvaluation" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.048" />
+  <testcase name="test21_NoForecastFormulaExecutedByDefault" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.03" />
+  <testcase name="test8_RepeatedBreachDoesNotIncrementEpisode" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.033" />
+  <testcase name="test5_BoundaryTimestampsHalfOpen" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.041" />
+  <testcase name="test16_ConcurrentEvaluationProducesSingleEpisode" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.071" />
+  <testcase name="test22_DeletingActiveCategoryLimitRecoversOldState" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.058" />
+  <testcase name="test6_NoAlertsForInapplicableScopes" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.05" />
+  <testcase name="test18_ActualOverrunProducesAlertTypeOverrun" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.047" />
+  <testcase name="test15_FailureRollsBackAtomically" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.041" />
+  <testcase name="test14_ValidMonetarySnapshots" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.038" />
+  <testcase name="test4_IsolationBetweenMonths" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.034" />
+  <testcase name="test11_ExactlyOneNotificationPerEpisode" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.06">
+    </testcase>
+  <testcase name="test1_CorrectMonthlyTotalSpending" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.052" />
+  <testcase name="test19_ActualOverrunNotificationMatchesSemantics" classname="com.budgetbuddy.AlertEvaluationEngineIntegrationTest" time="0.05" />
+</testsuite>

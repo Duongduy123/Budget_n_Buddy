@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="6.652" tests="9" errors="0" skipped="0" failures="0">
+  <testcase name="expiredLeaseBeforeFirstEvaluationLeavesNoStatesOrNotifications" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.301">
+    </testcase>
+  <testcase name="standaloneChangesEnqueueExactlyOnceAndRollbackLeavesNoJob" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.227" />
+  <testcase name="paymentsAndOffsetsDoNotChangeGroupSpendingOrCreateAlerts" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.158" />
+  <testcase name="standaloneLifetimeTrackingOnlyCategoryEqualityRecoveryAndDedup" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.269" />
+  <testcase name="archivedQueuedJobIsAcknowledgedNoOpAndHistoryRemains" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.084" />
+  <testcase name="archiveWinsLockThenQueuedEvaluationCreatesNoBreach" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.142" />
+  <testcase name="eventAlertKeepsTripNameAndEventEnqueueCompatibility" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.116" />
+  <testcase name="lostLeaseWorkerRollsBackAndReclaimedWorkerNotifiesExactlyOnce" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.089">
+    </testcase>
+  <testcase name="evaluationWinsLockThenArchiveWaitsAndKeepsEarlierNotification" classname="com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest" time="0.153" />
+</testsuite>

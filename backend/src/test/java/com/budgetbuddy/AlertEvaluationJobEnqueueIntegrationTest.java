@@ -701,8 +701,11 @@ public class AlertEvaluationJobEnqueueIntegrationTest {
     @Test
     @DisplayName("18. Production constructors require non-null AlertEvaluationJobEnqueueService")
     void testProductionConstructorEnforcesNonNullEnqueueService() {
+        // The six-argument overload is the enforcing constructor. The five-argument overload is a documented
+        // compatibility constructor that delegates with a nullable enqueue service and fails fast at write time
+        // with IllegalStateException (asserted in the legacy-service write tests above), so it is not asserted here.
         assertThrows(NullPointerException.class, () -> {
-            new TransactionService(transactionRepository, categoryRepository, null, null, null);
+            new TransactionService(transactionRepository, categoryRepository, null, null, null, null);
         });
 
         assertThrows(NullPointerException.class, () -> {

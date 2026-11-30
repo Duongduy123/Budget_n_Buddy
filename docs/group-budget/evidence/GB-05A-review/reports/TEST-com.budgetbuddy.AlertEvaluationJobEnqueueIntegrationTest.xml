@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.978" tests="19" errors="0" skipped="0" failures="0">
+  <testcase name="testEnqueueInSameTransactionNotAfterCommit" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.05">
+    </testcase>
+  <testcase name="testProcessedVersionIsPreservedOnReEnqueue" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.042" />
+  <testcase name="testBudgetCategoryLimitMutationsEnqueue" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.05" />
+  <testcase name="testProductionConstructorEnforcesNonNullEnqueueService" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.024" />
+  <testcase name="testConcurrentEnqueueRequestsAtomicity" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.074" />
+  <testcase name="testReadMethodsSucceedWhenEnqueueServiceMissing" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.055" />
+  <testcase name="testCreateTransactionCreatesJob" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.05" />
+  <testcase name="testFinancialWritesFailWhenEnqueueServiceMissing" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.054" />
+  <testcase name="testBudgetMutationsEnqueue" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.063" />
+  <testcase name="testUnrelatedUsersAndMonthsRemainUnaffected" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.039" />
+  <testcase name="testMonthBoundaryFirstDayNormalization" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.038" />
+  <testcase name="testMultipleSequentialMutationsPreserveOneJobRow" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.05" />
+  <testcase name="testFinancialMutationFailureCommitsNoJobChange" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.03" />
+  <testcase name="testDeletingTransactionEnqueuesAffectedMonth" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.041" />
+  <testcase name="testBudgetMutationRollsBackWhenEnqueueFails" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.029" />
+  <testcase name="testMovingTransactionAcrossMonthsEnqueuesBothMonths" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.033" />
+  <testcase name="testUpdatingAmountCategoryInSameMonthPreservesSingleJobRow" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.03" />
+  <testcase name="testUpdatingTransactionIncreasesRequestedVersion" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.029" />
+  <testcase name="testEnqueueFailureRollsBackFinancialMutation" classname="com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest" time="0.021" />
+</testsuite>

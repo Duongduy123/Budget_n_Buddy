@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.budgetbuddy.ForecastAlertIntegrationTest" time="1.287" tests="16" errors="0" skipped="0" failures="0">
+  <testcase name="test3_SpentBelowLimitForecastBelowLimitNoAlert" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.112">
+    </testcase>
+  <testcase name="test2_Day5ForecastBecomesEligible" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.096" />
+  <testcase name="test16_AutomaticMonthBoundaryRecoverySweep" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.108" />
+  <testcase name="test7_SpentAboveLimitActualOverrunTakesPrecedence" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.059" />
+  <testcase name="test6_SpentEqualToLimitActualOverrunTakesPrecedence" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.063" />
+  <testcase name="test9_ActualOverrunAfterForecastWarningRecoversForecastAndActivatesActual" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.071" />
+  <testcase name="test4_SpentBelowLimitForecastEqualToLimitBreaches" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.063" />
+  <testcase name="test11_FebruaryMonthLengthsIntegration" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.051" />
+  <testcase name="test13_CategoryBudgetForecast" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.054" />
+  <testcase name="test14_RepeatedEvaluationNoDuplicateNotification" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.047" />
+  <testcase name="test1_Day1To4ForecastAlertNotEmitted" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.044" />
+  <testcase name="test10_MonthBoundaryPreviousMonthForecastDoesNotRemainActive" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.053" />
+  <testcase name="test15_EvaluationDateAdvancesWithoutTransactionMutations" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.067" />
+  <testcase name="test8_ForecastFallsBelowLimitPreviousStateRecovers" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.07" />
+  <testcase name="test12_WholeVndPrecisionAndRoundingIntegration" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.073" />
+  <testcase name="test5_SpentBelowLimitForecastAboveLimitBreaches" classname="com.budgetbuddy.ForecastAlertIntegrationTest" time="0.054" />
+</testsuite>

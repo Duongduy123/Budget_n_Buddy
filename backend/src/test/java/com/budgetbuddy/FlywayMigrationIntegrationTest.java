@@ -121,11 +121,11 @@ public class FlywayMigrationIntegrationTest {
         // 1. Clean isolated test schema
         flyway.clean();
 
-        // 2. Migrate V1, V2, V3, and V4
+        // 2. Migrate the full accepted chain V1..V18
         MigrateResult result = flyway.migrate();
         assertTrue(result.success, "Migration must be successful on test database");
-        assertEquals(4, result.migrationsExecuted, "Expected 4 migrations executed (V1, V2, V3, V4)");
-        assertEquals("4", result.targetSchemaVersion, "Target schema version must be 4");
+        assertEquals(18, result.migrationsExecuted, "Expected 18 migrations executed (V1..V18)");
+        assertEquals("18", result.targetSchemaVersion, "Target schema version must be 18");
 
         // 3. Validate
         assertDoesNotThrow(flyway::validate, "Flyway validate must pass without checksum or schema mismatches");

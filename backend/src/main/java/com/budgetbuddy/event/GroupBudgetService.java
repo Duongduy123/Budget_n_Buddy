@@ -15,13 +15,13 @@ public class GroupBudgetService {
  @org.springframework.beans.factory.annotation.Autowired private GroupFinancialLifecycle lifecycle;
  @org.springframework.beans.factory.annotation.Autowired private com.budgetbuddy.transaction.TransactionService expenses;
  @org.springframework.beans.factory.annotation.Autowired private com.budgetbuddy.transaction.TransactionRepository transactions;
- @org.springframework.beans.factory.annotation.Autowired(required=false) private com.budgetbuddy.alert.GroupAlertEvaluationJobEnqueueService alertJobs;
+ private final com.budgetbuddy.alert.GroupAlertEvaluationJobEnqueueService alertJobs;
  /** GB-04: standalone limit/member changes enqueue in the same transaction (Event branches enqueue in TripService). */
- private void enqueueAlerts(int id){if(alertJobs!=null)alertJobs.enqueue(id);}
+ private void enqueueAlerts(int id){alertJobs.enqueue(id);}
  private final JdbcTemplate db;
  private final FinancialMutationGuard guard;
  private final TripService events;
- public GroupBudgetService(JdbcTemplate db, FinancialMutationGuard guard, TripService events) { this.db=db; this.guard=guard; this.events=events; }
+ public GroupBudgetService(JdbcTemplate db, FinancialMutationGuard guard, TripService events, com.budgetbuddy.alert.GroupAlertEvaluationJobEnqueueService alertJobs) { this.db=db; this.guard=Objects.requireNonNull(guard,"guard cannot be null"); this.events=events; this.alertJobs=Objects.requireNonNull(alertJobs,"alertJobs cannot be null"); }
  private ResponseStatusException error(HttpStatus status,String message) { return new ResponseStatusException(status,message); }
  private Integer event(int id) { return db.query("SELECT id FROM trips WHERE group_budget_id=?",(rs,n)->rs.getInt(1),id).stream().findFirst().orElse(null); }
  private void access(int id,int actor,boolean owner) {

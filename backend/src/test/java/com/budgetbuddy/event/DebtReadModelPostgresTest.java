@@ -14,7 +14,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = {
-    "spring.datasource.url=${BB_TEST_DB_URL:jdbc:postgresql://localhost:55432/bb_test}",
+    "spring.datasource.url=${BB_TEST_DB_URL}",
     "spring.datasource.username=${BB_TEST_DB_USER:bb_test}",
     "spring.datasource.password=${BB_TEST_DB_PASSWORD:bb_local_acceptance}",
     "budgetbuddy.alert-worker.scheduler-enabled=false", "budgetbuddy.push.worker-enabled=false",
@@ -27,6 +27,8 @@ class DebtReadModelPostgresTest {
     @Autowired TripService events;
     @Autowired TransactionService expenses;
     @Autowired DebtQueryService debts;
+    @Autowired MemberPaymentService payments;
+    @Autowired DebtOffsetService offsets;
     @Autowired JdbcTemplate jdbc;
     @Autowired FinancialMutationGuard mutationGuard;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
@@ -60,27 +62,21 @@ class DebtReadModelPostgresTest {
 
     @Test void paymentsAndAppliedOffsetsDriveSummaryWithoutIncreasingExpense() {
         Fixture f = fixture();
-        // Synthetic committed ledger fixtures; wallet movement is covered by payment-service tests later.
-        int source = jdbc.queryForObject("INSERT INTO wallets(user_id,name,balance) VALUES (?,'Source',200000) RETURNING id", Integer.class, f.debtor);
-        int target = jdbc.queryForObject("INSERT INTO wallets(user_id,name,balance) VALUES (?,'Target',0) RETURNING id", Integer.class, f.payer);
-        jdbc.update("""
-            INSERT INTO member_payments(sender_user_id,recipient_user_id,from_wallet_id,to_wallet_id,
-                amount,payment_type,debt_split_id,installment_number,request_key,request_fingerprint)
-            VALUES (?,?,?,?,40000,'DEBT_PAYMENT',?,1,?,'fixture')
-            """, f.debtor, f.payer, source, target, f.debt, UUID.randomUUID().toString());
+        // Supported lifecycle: real payment service, real bilateral proposal and consent (no raw ledger rows).
+        int source = jdbc.queryForObject("INSERT INTO wallets(user_id,name,balance,is_default) VALUES (?,'Source',200000,true) RETURNING id", Integer.class, f.debtor);
+        jdbc.queryForObject("INSERT INTO wallets(user_id,name,balance,is_default) VALUES (?,'Target',0,true) RETURNING id", Integer.class, f.payer);
+        var destination = payments.debtDestination(f.debt, f.debtor);
+        payments.pay(f.debtor, f.debt, new MemberPaymentService.PaymentRequest(f.payer, source, destination.walletId(), 40000L,
+                UUID.randomUUID().toString(), debts.get(f.debt).version(), destination.routingVersion()));
         int category = categories.findByUserIdIsNullAndIsActiveTrue().get(0).getId();
         var reciprocal = new TransactionEntity(f.debtor, category, 40000L, LocalDateTime.now(), "Reciprocal", "MANUAL", f.event);
         reciprocal.setSplitMode("EQUAL"); reciprocal.setParticipantUserIds(List.of(f.payer, f.debtor));
         expenses.createTransaction(reciprocal);
-        int reverseDebt = debts.listForEvent(f.event).stream().filter(d -> d.debtorUserId() == f.payer).findFirst().orElseThrow().id();
-        int proposal = jdbc.queryForObject("""
-            INSERT INTO debt_offset_proposals(trip_id,proposer_user_id,counterparty_user_id,amount,request_key)
-            VALUES (?,?,?,20000,?) RETURNING id
-            """, Integer.class, f.event, f.payer, f.debtor, UUID.randomUUID().toString());
-        jdbc.update("INSERT INTO debt_offset_allocations VALUES (?,?,20000,0)", proposal, f.debt);
-        jdbc.update("INSERT INTO debt_offset_allocations VALUES (?,?,20000,0)", proposal, reverseDebt);
+        var preview = offsets.preview(f.event, f.payer, f.debtor);
+        assertEquals(20000, preview.amount());
+        var proposal = offsets.propose(f.event, f.payer, f.debtor, UUID.randomUUID().toString(), preview);
         assertEquals(60000, debts.get(f.debt).remainingAmount(), "Pending offsets must not alter debt");
-        jdbc.update("UPDATE debt_offset_proposals SET status='APPLIED' WHERE id=?", proposal);
+        assertEquals("APPLIED", offsets.resolve(proposal.id(), f.debtor, "accept").status());
         DebtBalance balance = debts.get(f.debt);
         assertEquals(40000, balance.remainingAmount());
         assertEquals(40000, balance.paidAmount());
@@ -108,7 +104,7 @@ class DebtReadModelPostgresTest {
 
     @Test void cancelledExpensesDisappearAndInconsistentAmountsFailClosed() {
         Fixture f = fixture();
-        jdbc.update("UPDATE transactions SET deleted_at=CURRENT_TIMESTAMP,deleted_by_user_id=?,deletion_reason='Fixture cancellation' WHERE id=?", f.payer, f.expense);
+        expenses.deleteTransaction(f.expense, f.payer); // supported cancellation retires allocations atomically
         assertTrue(debts.listForMember(f.event, f.payer).isEmpty());
         assertThrows(NoSuchElementException.class, () -> debts.get(f.debt));
         assertThrows(IllegalStateException.class, () -> new DebtBalance(

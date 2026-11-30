@@ -192,7 +192,8 @@ public class GroupBudgetAlertIntegrationTest {
                 transactionRepository,
                 categoryRepository,
                 budgetAlertStateRepository,
-                notificationRepository
+                notificationRepository,
+                realGuard()
         );
 
         workerProperties = new AlertWorkerProperties();
@@ -298,11 +299,35 @@ public class GroupBudgetAlertIntegrationTest {
         }
     }
 
+    /**
+     * Real FinancialMutationGuard on the SAME JDBC connection as the harness's resource-local Hibernate
+     * transaction (a separate connection would self-deadlock on the user/group row locks).
+     */
+    private com.budgetbuddy.payment.FinancialMutationGuard realGuard() {
+        javax.sql.DataSource sameConnection = new org.springframework.jdbc.datasource.AbstractDataSource() {
+            @Override public java.sql.Connection getConnection() {
+                java.sql.Connection physical = em.unwrap(org.hibernate.engine.spi.SharedSessionContractImplementor.class)
+                        .getJdbcCoordinator().getLogicalConnection().getPhysicalConnection();
+                return (java.sql.Connection) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                        new Class<?>[]{java.sql.Connection.class}, (proxy, method, args) -> {
+                            if ("close".equals(method.getName())) return null; // owned by the Hibernate transaction
+                            try { return method.invoke(physical, args); }
+                            catch (java.lang.reflect.InvocationTargetException e) { throw e.getCause(); }
+                        });
+            }
+            @Override public java.sql.Connection getConnection(String u, String p) { return getConnection(); }
+        };
+        return new com.budgetbuddy.payment.FinancialMutationGuard(
+                new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(sameConnection));
+    }
+
     private <T> T inTx(Supplier<T> action) {
         if (em.getTransaction().isActive()) {
             return action.get();
         }
         em.getTransaction().begin();
+        // The guard requires an "actual transaction"; mark the resource-local transaction as such.
+        org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(true);
         try {
             T result = action.get();
             em.getTransaction().commit();
@@ -312,6 +337,8 @@ public class GroupBudgetAlertIntegrationTest {
                 em.getTransaction().rollback();
             }
             throw e;
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(false);
         }
     }
 

@@ -263,3 +263,15 @@ GB-04 accepted after independent review PASS ([review](GB-04-REVIEW-REPORT.md));
 5. Migration and restore readiness: empty and V15-to-V18 restored-data rehearsal, rollback/restore procedure.
 6. Measured query and lock costs: alert evaluation user/group locks, group-wide row locks, aggregates, EXPLAIN on production-sized data.
 7. Release-security assessment, including the pre-existing `SecurityConfig` CSRF change.
+
+## GB-05A acceptance record - 2026-12-01
+
+GB-05A (targeted hardening) accepted after independent review PASS ([review](GB-05A-REVIEW-REPORT.md), [report](GB-05A-HARDENING-REPORT.md)): `FinancialMutationGuard` and the alert enqueue service are mandatory constructor dependencies; four legacy failing tests corrected; `DebtReadModelPostgresTest` and `EventMemberSummaryTest` restored on canonical fixtures. Evidence 151/151, 273 files, compact copy in `evidence/GB-05A-review/`. The tested snapshot contained the unrelated uncommitted `SecurityConfig.java` modification; the checkpoint excludes it.
+
+Documentation consolidation for reports: [docs/report-reference/](../report-reference/README.md).
+
+**Remaining GB-05 work (pending, not implemented):**
+- **GB-05S** release security: restore/decide CSRF (the working-tree disablement is not accepted), cookie/CORS/docs/H2/schema-authority release configuration, real-filter security tests.
+- **GB-05B** migration and restore rehearsal (V15-to-V18 restored data), mirror consistency query, `pg_depend`/catalog dependency inspection for `transactions.trip_id`.
+- **GB-05C** measured query and lock costs (EXPLAIN, evaluation user locks, group-wide row locks).
+- Follow-ups: P2 constructor-test naming/coverage (see GB-05A review section 4), optional fail-closed group enqueue in `TripService`/`TransactionService`, future Compose and end-to-end test layers ([policy](../report-reference/TESTING_AND_VALIDATION.md#5-approved-future-testing-policy-not-implemented)).

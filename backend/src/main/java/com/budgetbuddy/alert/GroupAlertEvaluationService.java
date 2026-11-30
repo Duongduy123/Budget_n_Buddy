@@ -59,13 +59,8 @@ public class GroupAlertEvaluationService {
     private final BudgetAlertStateRepository budgetAlertStateRepository;
     private final NotificationRepository notificationRepository;
 
-    /** GB-04: optional so legacy hand-built test harnesses keep compiling; always injected by Spring. */
-    private com.budgetbuddy.payment.FinancialMutationGuard mutationGuard;
-
-    @Autowired(required = false)
-    public void setMutationGuard(com.budgetbuddy.payment.FinancialMutationGuard mutationGuard) {
-        this.mutationGuard = mutationGuard;
-    }
+    /** Mandatory (GB-05A): archive/writer serialization must never be silently skipped. */
+    private final com.budgetbuddy.payment.FinancialMutationGuard mutationGuard;
 
     @Autowired
     public GroupAlertEvaluationService(
@@ -76,7 +71,8 @@ public class GroupAlertEvaluationService {
             TransactionRepository transactionRepository,
             CategoryRepository categoryRepository,
             BudgetAlertStateRepository budgetAlertStateRepository,
-            NotificationRepository notificationRepository
+            NotificationRepository notificationRepository,
+            com.budgetbuddy.payment.FinancialMutationGuard mutationGuard
     ) {
         this.groupBudgetRepository = Objects.requireNonNull(groupBudgetRepository, "groupBudgetRepository cannot be null");
         this.groupBudgetCategoryLimitRepository = Objects.requireNonNull(groupBudgetCategoryLimitRepository, "groupBudgetCategoryLimitRepository cannot be null");
@@ -86,6 +82,7 @@ public class GroupAlertEvaluationService {
         this.categoryRepository = Objects.requireNonNull(categoryRepository, "categoryRepository cannot be null");
         this.budgetAlertStateRepository = Objects.requireNonNull(budgetAlertStateRepository, "budgetAlertStateRepository cannot be null");
         this.notificationRepository = Objects.requireNonNull(notificationRepository, "notificationRepository cannot be null");
+        this.mutationGuard = Objects.requireNonNull(mutationGuard, "mutationGuard cannot be null");
     }
 
     @Transactional
@@ -102,9 +99,7 @@ public class GroupAlertEvaluationService {
 
         // 0. GB-04: serialize with archive and financial writers (users -> group -> Event, no actor).
         // After the lock, an archived group is invisible below and the job is an acknowledged no-op.
-        if (mutationGuard != null) {
-            mutationGuard.forAlertEvaluation(groupBudgetId);
-        }
+        mutationGuard.forAlertEvaluation(groupBudgetId);
 
         // 1. Load group budget (archived groups are excluded by the entity restriction => no-op)
         Optional<GroupBudgetEntity> budgetOpt = groupBudgetRepository.findById(groupBudgetId);
