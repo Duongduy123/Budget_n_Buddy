@@ -226,3 +226,13 @@ GB-01 only is authorized. Standalone finance remains unavailable; no M2/M3, fron
 ## GB-01 execution checkpoint - 2026-11-30
 
 Implementation candidate and V16/M1 completed; isolated Docker compilation and 42 focused/regression tests passed (0 failures/errors/skips). See [execution report](GB-01-IMPLEMENTATION-REPORT.md) for exact environment, commands, migration fixture, changed files and retained evidence. Acceptance verdict PARTIAL: broader historical financial-data upgrade, full security-filter and old-suite evidence gaps remain explicit. GB-02 not started or authorized; stop for independent review and GB-01 acceptance.
+
+
+## Accepted GB-01 / GB-02 execution record - 2026-11-30
+
+User accepted GB-01 and authorized GB-02 only. See GB-01-CHECKPOINT.md for exact pre-GB02 staging recommendation and archived file versions; no commit made. GB-02 candidate implemented with M2/V17 and 55 passing focused/regression tests; see GB-02-IMPLEMENTATION-REPORT.md. Stop for independent GB-02 review/human acceptance. No GB-03 or GB-03R execution authorized by this record.
+
+
+## GB-02.1 remediation execution - 2026-11-30
+
+R1/R2 shared-writer corrections, bounded R3 migration/HTTP evidence, R4 ordered PostgreSQL payment/move schedules, DTO mapping and membership/read consistency completed. Final affected regression run: 61 tests, zero failures/errors/skips. See [remediation report](GB-02-REMEDIATION-REPORT.md) for source manifest, exact commands, assertions, retained evidence and raw SQL parent-delete limitation. Implementation recommends PASS pending independent closure review and human acceptance. GB-03/GB-03R not executed or automatically authorized.

@@ -337,7 +337,7 @@ public class TripService {
         TripEntity trip = tripRepository.findById(tripId)
                 .orElseThrow(() -> new NoSuchElementException("Trip not found: " + tripId));
         checkActiveMemberAccess(trip.getGroupBudgetId(), currentUserId);
-        return transactionRepository.findByTripId(tripId);
+        return transactionRepository.findAuthorizedByGroup(trip.getGroupBudgetId(), currentUserId);
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
@@ -347,7 +347,7 @@ public class TripService {
         checkActiveMemberAccess(trip.getGroupBudgetId(), currentUserId);
 
         List<GroupBudgetMemberEntity> members = groupBudgetMemberRepository.findByGroupBudgetId(trip.getGroupBudgetId());
-        List<TransactionEntity> txs = transactionRepository.findByTripId(tripId);
+        List<TransactionEntity> txs = transactionRepository.findByGroupBudgetId(trip.getGroupBudgetId());
         Map<Integer, TransactionEntity> byId = new HashMap<>();
         Map<Integer, Long> paid = new HashMap<>();
         Map<Integer, Integer> counts = new HashMap<>();
@@ -583,67 +583,20 @@ public class TripService {
         return groupBudgetCategoryLimitRepository.findByGroupBudgetId(trip.getGroupBudgetId());
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.budgetbuddy.transaction.TransactionService canonicalTransactions;
+
     @Transactional
-    public TransactionEntity attachTransaction(Integer tripId, Integer transactionId, Integer currentUserId) {
-        if (mutationGuard != null) mutationGuard.forExpenseActor(transactionId, tripId, currentUserId);
-        TransactionEntity tx = lockedExpense(transactionId)
-                .orElseThrow(() -> new NoSuchElementException("Transaction not found: " + transactionId));
-
-        if (!tx.getUserId().equals(currentUserId)) {
-            throw new SecurityException("Cannot attach another user's transaction");
-        }
-
-        TripEntity trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new NoSuchElementException("Trip not found: " + tripId));
-        checkActiveMemberAccess(trip.getGroupBudgetId(), currentUserId);
-
-        if (Objects.equals(tx.getTripId(), tripId)) return tx;
-        EventExpenseAllocationService allocation = expenseAllocations != null ? expenseAllocations
-                : new EventExpenseAllocationService(tripRepository, groupBudgetMemberRepository, eventExpenseSplitRepository);
-        allocation.assertEditable(tx);
-        Integer oldTripId = tx.getTripId();
-        allocation.removeSplits(tx);
-        tx.setTripId(tripId);
-        TransactionEntity saved = transactionRepository.saveAndFlush(tx);
-        allocation.replaceSplits(saved, "EQUAL", null, null);
-        if (oldTripId != null && !oldTripId.equals(tripId)) {
-            tripRepository.findById(oldTripId).ifPresent(t -> enqueueGroupJob(t.getGroupBudgetId()));
-        }
-        enqueueGroupJob(trip.getGroupBudgetId());
-        return saved;
+    public TransactionEntity attachTransaction(Integer tripId,Integer transactionId,Integer actor) {
+        return canonicalTransactions.attachTransactionToTrip(transactionId,tripId,actor);
     }
-
     @Transactional
-    public TransactionEntity detachTransaction(Integer tripId, Integer transactionId, Integer currentUserId) {
-        if (mutationGuard != null) mutationGuard.forExpenseActor(transactionId, tripId, currentUserId);
-        TransactionEntity tx = lockedExpense(transactionId)
-                .orElseThrow(() -> new NoSuchElementException("Transaction not found: " + transactionId));
-
-        if (!tx.getUserId().equals(currentUserId)) {
-            throw new SecurityException("Cannot detach another user's transaction");
-        }
-
-        if (tripId != null) {
-            if (tx.getTripId() == null || !tx.getTripId().equals(tripId)) {
-                throw new IllegalArgumentException("Transaction " + transactionId + " is not attached to trip " + tripId);
-            }
-        }
-
-        EventExpenseAllocationService allocation = expenseAllocations != null ? expenseAllocations
-                : new EventExpenseAllocationService(tripRepository, groupBudgetMemberRepository, eventExpenseSplitRepository);
-        allocation.removeSplits(tx);
-        Integer oldTripId = tx.getTripId();
-        tx.setTripId(null);
-        TransactionEntity saved = transactionRepository.save(tx);
-        if (oldTripId != null) {
-            tripRepository.findById(oldTripId).ifPresent(t -> enqueueGroupJob(t.getGroupBudgetId()));
-        }
-        return saved;
+    public TransactionEntity detachTransaction(Integer tripId,Integer transactionId,Integer actor) {
+        return canonicalTransactions.detachTransactionFromTrip(tripId,transactionId,actor);
     }
-
     @Transactional
-    public TransactionEntity detachTransaction(Integer transactionId, Integer currentUserId) {
-        return detachTransaction(null, transactionId, currentUserId);
+    public TransactionEntity detachTransaction(Integer transactionId,Integer actor) {
+        return canonicalTransactions.detachTransactionFromTrip(transactionId,actor);
     }
 
     // ── Helper Access Checks ──────────────────────────────────────────────────

@@ -41,13 +41,22 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
             @Param("endDate") LocalDateTime endDate
     );
 
-    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.tripId = :tripId")
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.groupBudgetId = (SELECT e.groupBudgetId FROM TripEntity e WHERE e.id = :tripId)")
     Long sumAmountByTripId(@Param("tripId") Integer tripId);
 
-    @Query("SELECT t.categoryId, COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.tripId = :tripId GROUP BY t.categoryId")
+    @Query("SELECT t.categoryId, COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.groupBudgetId = (SELECT e.groupBudgetId FROM TripEntity e WHERE e.id = :tripId) GROUP BY t.categoryId")
     List<Object[]> sumAmountByTripIdGroupedByCategory(@Param("tripId") Integer tripId);
 
-    List<TransactionEntity> findByTripId(Integer tripId);
+    List<TransactionEntity> findByGroupBudgetId(Integer groupBudgetId);
+
+    // Membership and selected rows share one PostgreSQL statement snapshot.
+    @Query(value = "SELECT x.* FROM transactions x WHERE x.group_budget_id=:groupId AND x.deleted_at IS NULL "
+            + "AND EXISTS (SELECT 1 FROM group_budget_members m JOIN users u ON u.id=m.user_id "
+            + "WHERE m.group_budget_id=:groupId AND m.user_id=:actor AND m.left_at IS NULL AND u.deleted_at IS NULL)", nativeQuery = true)
+    List<TransactionEntity> findAuthorizedByGroup(@Param("groupId") Integer groupId, @Param("actor") Integer actor);
+
+    @Query("SELECT t FROM TransactionEntity t WHERE t.groupBudgetId = (SELECT e.groupBudgetId FROM TripEntity e WHERE e.id = :tripId)")
+    List<TransactionEntity> findByTripId(@Param("tripId") Integer tripId);
 
     void deleteByUserId(Integer userId);
 }

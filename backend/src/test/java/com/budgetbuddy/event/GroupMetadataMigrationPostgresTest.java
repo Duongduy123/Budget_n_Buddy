@@ -21,7 +21,7 @@ class GroupMetadataMigrationPostgresTest {
  db.update("INSERT INTO event_expense_splits(transaction_id,trip_id,user_id,share_amount) VALUES (?,?,?,40000)",expense,event,user);
  var financialBefore=db.queryForList("SELECT row_to_json(t)::text AS row FROM transactions t ORDER BY id");var walletsBefore=db.queryForList("SELECT row_to_json(w)::text AS row FROM wallets w ORDER BY id");var splitsBefore=db.queryForList("SELECT row_to_json(s)::text AS row FROM event_expense_splits s ORDER BY id");
  db.update("UPDATE group_budgets SET archived_at=CURRENT_TIMESTAMP WHERE id=?",standalone);
- Flyway.configure().dataSource(url,"bb_test","bb_local_acceptance").schemas(schema).defaultSchema(schema).load().migrate();
+ Flyway.configure().dataSource(url,"bb_test","bb_local_acceptance").schemas(schema).defaultSchema(schema).target("16").load().migrate();
  assertEquals(financialBefore,db.queryForList("SELECT row_to_json(t)::text AS row FROM transactions t ORDER BY id"));assertEquals(walletsBefore,db.queryForList("SELECT row_to_json(w)::text AS row FROM wallets w ORDER BY id"));assertEquals(splitsBefore,db.queryForList("SELECT row_to_json(s)::text AS row FROM event_expense_splits s ORDER BY id"));
  for(String invalid:java.util.List.of("name=NULL","name=''","name='"+"x".repeat(256)+"'","tag='UNKNOWN'"))assertThrows(org.springframework.dao.DataAccessException.class,()->db.update("UPDATE group_budgets SET "+invalid+" WHERE id=?",linked));
  db.update("UPDATE trips SET archived_at=CURRENT_TIMESTAMP WHERE id=?",event);
@@ -38,7 +38,7 @@ class GroupMetadataMigrationPostgresTest {
  int group=db.queryForObject("INSERT INTO group_budgets(owner_id,total_limit) VALUES (?,54321) RETURNING id",Integer.class,owner);
  if(closed){db.update("INSERT INTO group_budget_members(group_budget_id,user_id,role,joined_at) VALUES (?,?,'OWNER',CURRENT_TIMESTAMP)",group,owner);db.update("UPDATE users SET deleted_at=CURRENT_TIMESTAMP WHERE id=?",owner);}
  var before=db.queryForList("SELECT row_to_json(g)::text AS row FROM group_budgets g");
- assertThrows(org.flywaydb.core.api.FlywayException.class,()->Flyway.configure().dataSource(url,"bb_test","bb_local_acceptance").schemas(schema).defaultSchema(schema).load().migrate());
+ assertThrows(org.flywaydb.core.api.FlywayException.class,()->Flyway.configure().dataSource(url,"bb_test","bb_local_acceptance").schemas(schema).defaultSchema(schema).target("16").load().migrate());
  assertEquals(before,db.queryForList("SELECT row_to_json(g)::text AS row FROM group_budgets g"));assertEquals(0,db.queryForObject("SELECT count(*) FROM information_schema.columns WHERE table_schema=? AND table_name='group_budgets' AND column_name IN ('name','tag')",Integer.class,schema));
  }
  }

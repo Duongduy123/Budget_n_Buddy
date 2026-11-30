@@ -40,6 +40,8 @@ public class TransactionService {
     @Autowired
     public void setMutationGuard(com.budgetbuddy.payment.FinancialMutationGuard guard) { mutationGuard = guard; }
 
+    private TransactionScopeNormalizer scopeNormalizer;
+    @Autowired public void setScopeNormalizer(TransactionScopeNormalizer normalizer) { scopeNormalizer=normalizer; }
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final TripRepository tripRepository;
@@ -149,7 +151,9 @@ public class TransactionService {
 
     @Transactional
     public TransactionEntity createTransaction(TransactionEntity transaction) {
+        if(scopeNormalizer!=null)scopeNormalizer.resolve(transaction,null).apply(transaction);
         if (mutationGuard != null) mutationGuard.forNewExpense(transaction.getTripId(), transaction.getUserId());
+        if(scopeNormalizer!=null)scopeNormalizer.resolve(transaction,null).apply(transaction);
         if (transaction.getId() != null) throw new IllegalArgumentException("New expense must not specify an ID");
         validatePayer(transaction);
         if (transaction.getCategoryId() == null) throw new IllegalArgumentException("Category is required");
@@ -216,11 +220,30 @@ public class TransactionService {
 
     @Transactional
     public TransactionEntity updateTransaction(Integer id, TransactionEntity updated, Integer actorId) {
-        if (mutationGuard != null) mutationGuard.forExpenseActor(id, updated.getTripId(), actorId);
+        return mutateTransaction(id, updated, actorId, null, false);
+    }
+
+    // Adapters carry intent, while scope locking and all financial writes stay here.
+    private TransactionEntity mutateTransaction(Integer id, TransactionEntity updated, Integer actorId,
+                                               Integer expectedSourceTripId, boolean attachOnly) {
+        TransactionScopeNormalizer.Scope requested=null;
+        if(scopeNormalizer!=null)requested=scopeNormalizer.resolve(updated,transactionRepository.findById(id).orElseThrow());
+        if (mutationGuard != null) mutationGuard.forExpenseActor(id, requested==null?updated.getTripId():requested.tripId(), actorId);
         TransactionEntity existing = lockedExpense(id)
                 .orElseThrow(() -> new NoSuchElementException("Transaction not found: " + id));
         if (!existing.getUserId().equals(actorId)) throw new SecurityException("Only the expense owner can update it");
 
+        if (expectedSourceTripId != null && !Objects.equals(existing.getTripId(), expectedSourceTripId))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "FINANCIAL_SCOPE_CHANGED");
+        if(scopeNormalizer!=null){
+            scopeNormalizer.requireMember(existing,actorId);
+            var checked=scopeNormalizer.resolve(updated,existing);
+            if(!checked.equals(requested))throw new IllegalStateException("FINANCIAL_SCOPE_CHANGED");
+            if (attachOnly && Objects.equals(existing.getTripId(), checked.tripId())) return existing;
+            requireAllocations().assertEditable(existing);
+            if(!Objects.equals(existing.getGroupBudgetId(),checked.groupId()))requireAllocations().removeSplits(existing);
+            checked.apply(updated);
+        }
         if (allocations != null) allocations.assertEditable(existing);
         if (updated.getAmount() != null && updated.getAmount() <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
@@ -285,9 +308,10 @@ public class TransactionService {
             existing.setTripId(updated.getTripId());
         }
 
+        if(scopeNormalizer!=null)existing.setGroupBudgetId(updated.getGroupBudgetId());
         validatePayer(existing);
         lockWallets(userId, oldWalletId, existing.getWalletId());
-        if (allocations != null && !Objects.equals(oldTripId, existing.getTripId())) allocations.removeSplits(existing);
+        // Old allocations were retired under the original scope before association changes.
         TransactionEntity saved = transactionRepository.save(existing);
         boolean splitChanged = updated.getSplitMode() != null || updated.getParticipantUserIds() != null || updated.getSplitAmounts() != null;
         boolean amountChanged = !Objects.equals(oldAmount, saved.getAmount());
@@ -317,67 +341,15 @@ public class TransactionService {
 
     @Transactional
     public TransactionEntity attachTransactionToTrip(Integer transactionId, Integer tripId, Integer currentUserId) {
-        if (mutationGuard != null) mutationGuard.forExpenseActor(transactionId, tripId, currentUserId);
-        if (tripId == null) {
-            throw new IllegalArgumentException("tripId cannot be null");
-        }
-        if (currentUserId == null) {
-            throw new IllegalArgumentException("currentUserId cannot be null");
-        }
-        if (tripRepository == null || groupBudgetMemberRepository == null) {
-            throw new IllegalStateException("Trip repository dependencies are required to validate trip transactions");
-        }
-        TransactionEntity existing = lockedExpense(transactionId)
-                .orElseThrow(() -> new NoSuchElementException("Transaction not found: " + transactionId));
-        if (!existing.getUserId().equals(currentUserId)) {
-            throw new SecurityException("Cannot attach another user's transaction");
-        }
-        TripEntity trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new NoSuchElementException("Trip not found: " + tripId));
-        boolean isMember = groupBudgetMemberRepository.existsByGroupBudgetIdAndUserIdAndLeftAtIsNull(
-                trip.getGroupBudgetId(), currentUserId);
-        if (!isMember) {
-            throw new SecurityException("User is not an active member of trip: " + tripId);
-        }
-        requireAllocations().assertEditable(existing);
-        Integer oldTripId = existing.getTripId();
-        requireAllocations().removeSplits(existing);
-        existing.setTripId(tripId);
-        validatePayer(existing);
-        TransactionEntity saved = transactionRepository.save(existing);
-        requireAllocations().replaceSplits(saved, null, null, null);
-        enqueueJob(saved.getUserId(), saved.getDate().toLocalDate().withDayOfMonth(1));
-        enqueueGroupJobForTrip(oldTripId);
-        if (saved.getTripId() != null && !Objects.equals(saved.getTripId(), oldTripId)) {
-            enqueueGroupJobForTrip(saved.getTripId());
-        }
-        return saved;
+        if(tripId==null)throw new IllegalArgumentException("tripId required");
+        TransactionEntity input=new TransactionEntity();input.setTripId(tripId);input.setSplitMode("EQUAL");
+        return mutateTransaction(transactionId,input,currentUserId,null,true);
     }
 
     @Transactional
     public TransactionEntity detachTransactionFromTrip(Integer tripId, Integer transactionId, Integer currentUserId) {
-        if (mutationGuard != null) mutationGuard.forExpenseActor(transactionId, tripId, currentUserId);
-        if (currentUserId == null) {
-            throw new IllegalArgumentException("currentUserId cannot be null");
-        }
-        TransactionEntity existing = lockedExpense(transactionId)
-                .orElseThrow(() -> new NoSuchElementException("Transaction not found: " + transactionId));
-        if (!existing.getUserId().equals(currentUserId)) {
-            throw new SecurityException("Cannot detach another user's transaction");
-        }
-        if (tripId != null) {
-            if (existing.getTripId() == null || !existing.getTripId().equals(tripId)) {
-                throw new IllegalArgumentException("Transaction " + transactionId + " is not attached to trip " + tripId);
-            }
-        }
-        requireAllocations().assertEditable(existing);
-        requireAllocations().removeSplits(existing);
-        Integer oldTripId = existing.getTripId();
-        existing.setTripId(null);
-        TransactionEntity saved = transactionRepository.save(existing);
-        enqueueJob(saved.getUserId(), saved.getDate().toLocalDate().withDayOfMonth(1));
-        enqueueGroupJobForTrip(oldTripId);
-        return saved;
+        TransactionEntity input=new TransactionEntity();input.setTripId(null);
+        return mutateTransaction(transactionId,input,currentUserId,tripId,false);
     }
 
     @Transactional
@@ -398,11 +370,11 @@ public class TransactionService {
                 .orElseThrow(() -> new NoSuchElementException("Transaction not found: " + id));
         Integer userId = existing.getUserId();
         int actor = actorId == null ? userId : actorId;
-        if (existing.getTripId() == null) {
+        if (existing.getGroupBudgetId() == null) {
             if (!userId.equals(actor)) throw new SecurityException("Only the expense owner can delete it");
         } else {
             TripEntity event = tripRepository.findById(existing.getTripId()).orElseThrow();
-            var member = groupBudgetMemberRepository.findByGroupBudgetIdAndUserIdAndLeftAtIsNull(event.getGroupBudgetId(), actor)
+            var member = groupBudgetMemberRepository.findByGroupBudgetIdAndUserIdAndLeftAtIsNull(existing.getGroupBudgetId(), actor)
                     .orElseThrow(() -> new SecurityException("Active group owner required"));
             if (!"OWNER".equals(member.getRole())) throw new SecurityException("Only a group owner can delete shared expenses");
         }

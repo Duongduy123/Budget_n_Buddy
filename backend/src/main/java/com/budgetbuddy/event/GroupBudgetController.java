@@ -27,5 +27,8 @@ public class GroupBudgetController {
  @GetMapping("/{id}/budget/categories") public Object categories(@PathVariable int id){return service.categories(id,actor());}
  @PutMapping("/{id}/budget/categories/{cid}") public Object category(@PathVariable int id,@PathVariable int cid,@RequestBody JsonNode n){return service.category(id,actor(),cid,amount(n,"limit",true),false);}
  @DeleteMapping("/{id}/budget/categories/{cid}") public ResponseEntity<?> removeCategory(@PathVariable int id,@PathVariable int cid){service.category(id,actor(),cid,null,true);return ResponseEntity.noContent().build();}
+ @GetMapping("/{id}/transactions") public Object transactions(@PathVariable int id){return service.transactions(id,actor());}
+ @PostMapping("/{id}/transactions/{tid}") public Object attach(@PathVariable int id,@PathVariable int tid){return service.associate(id,tid,actor(),false);}
+ @DeleteMapping("/{id}/transactions/{tid}") public ResponseEntity<?> detach(@PathVariable int id,@PathVariable int tid){service.associate(id,tid,actor(),true);return ResponseEntity.noContent().build();}
  @DeleteMapping("/{id}") public ResponseEntity<?> archive(@PathVariable int id){service.archive(id,actor());return ResponseEntity.noContent().build();}
 }

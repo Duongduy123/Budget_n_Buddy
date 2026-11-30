@@ -118,6 +118,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", ex.getStatusCode().value());
+        if(ex.getReason()!=null && java.util.Set.of("GROUP_FINANCE_NOT_ENABLED","INVALID_SCOPE","GROUP_ARCHIVED","FINANCIAL_SCOPE_CHANGED").contains(ex.getReason()))body.put("code",ex.getReason());
         body.put("error", ex.getReason());
         body.put("message", ex.getReason());
         return ResponseEntity.status(ex.getStatusCode()).body(body);

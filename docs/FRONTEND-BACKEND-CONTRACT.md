@@ -407,3 +407,22 @@ GroupBudget and Event/Trip member list/add responses expose role plus booleans o
 
 Group member add by ID/email: unavailable or nonexistent account returns 404 MEMBER_NOT_FOUND with the same message for closed and nonexistent accounts; blank/malformed email or conflicting ID/email returns 400. Legacy /events and /trips errors retain existing behavior.
 Transaction POST/PUT with explicit groupBudgetId (integer or null) returns 409 GROUP_FINANCE_NOT_ENABLED during GB-01. Omitting groupBudgetId retains personal/Event behavior. Malformed JSON remains 400. A rejected scope never creates/updates transactions or changes wallets; do not retry by dropping the scope. Envelope for recognized phase restriction: {status:409,code:"GROUP_FINANCE_NOT_ENABLED",message:"Standalone group finance is not enabled"}.
+
+
+## GB-02 transaction scope (supersedes GB-01 blanket restriction)
+
+Transaction responses (entity and TransactionDto) include nullable groupBudgetId. Group IDs and Event/Trip IDs remain distinct.
+Create: omitted/both-null scope is personal. Legacy tripId-only derives groupBudgetId; Event-linked groupBudgetId-only derives tripId. Both nonnull must identify the same association. Explicit null for one with nonnull other is 400 INVALID_SCOPE.
+Update: omit both fields to retain association; explicitly null one field with other omitted (or both null) detaches to personal. A nonnull field derives its mirror; conflicting dual IDs reject 400 INVALID_SCOPE. Server retains required valid tripId for every Event group. Scope-only changes do not change wallet balances and retire old allocations without rewriting their historical Trip.
+Standalone nonnull groupBudgetId is still 409 GROUP_FINANCE_NOT_ENABLED; explicit groupBudgetId:null now has personal/detach semantics, rather than the GB-01 blanket 409. Archived scopes reject writes. Paid/offset/settled expenses remain immutable. Do not drop a rejected scope to retry as personal.
+Existing Event aliases preserve ID semantics. GET /group-budgets/{gid}/transactions returns authorized whole-group expenses for Event-linked groups; POST/DELETE /group-budgets/{gid}/transactions/{tid} attach/detach through shared Event financial logic. Standalone variants remain unavailable. Expense global DELETE is soft deletion; group DELETE on a transaction is detach only.
+No new create idempotency guarantee. Refresh affected expenses, summaries and debts after accepted association changes. groupBudgetId and tripId inputs must follow the same displayed confirmation; no client-side conversion of one ID namespace into the other.
+
+
+### GB-02.1 - attach/detach and group expense responses
+
+- POST `/api/events/{eventId}/transactions/{transactionId}`, the `/api/trips` alias, and POST `/api/group-budgets/{groupId}/transactions/{transactionId}` attach an owned expense. A same-scope attach is a no-op after backend locking and authorization, including paid expenses: it does not reset manual allocations, create splits, alter obligations, or enqueue alerts. It is not a general idempotency guarantee for expense creation. Use the explicit transaction update/split inputs to edit allocation.
+- Route-specific DELETE detaches only from the source identified by the route. If the expense has moved, HTTP 409 `FINANCIAL_SCOPE_CHANGED` requires reloading expense and group data. Never retry automatically against a different group. Generic PUT with explicit null scope keeps its documented detach meaning.
+- Group transaction GET/list and POST/attach responses use the existing `TransactionDto`, matching Event routes. `groupBudgetId` and `tripId` are separate ID namespaces; splitMode, participantUserIds and splitAmounts are mutation inputs and are absent from these responses.
+- Standalone group financial GET/POST/DELETE remains HTTP 409 `GROUP_FINANCE_NOT_ENABLED`. Archived group routes return 404; group access requires active membership. A departure during a list request may yield an empty list after the prior access check; the final query never authorizes using a cached active flag.
+- On successful actual attach/detach, reload affected old/new expense lists, summaries, allocations and debts. Association-only changes do not move wallet money. Permission or stale-source failures must preserve existing state; display the returned error and reload before another user decision.

@@ -84,9 +84,11 @@ class GroupBudgetRemediationPostgresTest {
   int closed=user();String closedEmail=users.findById(closed).orElseThrow().getEmail();auth.deleteUser(closed);
   http.perform(post("/api/group-budgets/"+group+"/members").header("Authorization",token(owner)).contentType("application/json").content("{\"email\":\""+closedEmail+"\"}")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("MEMBER_NOT_FOUND"));
   assertEquals(before,db.queryForObject("SELECT count(*) FROM group_budget_members WHERE group_budget_id=?",Integer.class,group));
+  int category=db.queryForObject("SELECT id FROM categories WHERE user_id IS NULL LIMIT 1",Integer.class);
+  int expense=new org.springframework.transaction.support.TransactionTemplate(tm).execute(st->db.queryForObject("INSERT INTO transactions(user_id,category_id,amount,date) VALUES (?,?,100,CURRENT_TIMESTAMP) RETURNING id",Integer.class,owner,category));
   long txs=db.queryForObject("SELECT count(*) FROM transactions",Long.class);var balances=db.queryForList("SELECT id,balance FROM wallets ORDER BY id");
-  for(String route:List.of("/api/transactions","/api/transactions/999999"))for(String value:List.of("123","null")){
-   var request=route.endsWith("999999")?put(route):post(route);
+  for(String route:List.of("/api/transactions","/api/transactions/"+expense))for(String value:List.of(Integer.toString(group))){
+   var request=!route.equals("/api/transactions")?put(route):post(route);
    http.perform(request.header("Authorization",token(owner)).contentType("application/json").content("{\"groupBudgetId\":"+value+"}")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GROUP_FINANCE_NOT_ENABLED"));
   }
   assertEquals(txs,db.queryForObject("SELECT count(*) FROM transactions",Long.class));assertEquals(balances,db.queryForList("SELECT id,balance FROM wallets ORDER BY id"));

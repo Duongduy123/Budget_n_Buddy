@@ -46,7 +46,7 @@ public class TransactionDto {
 
     public static TransactionDto fromEntity(TransactionEntity entity) {
         if (entity == null) return null;
-        return new TransactionDto(
+        TransactionDto dto = new TransactionDto(
                 entity.getId(),
                 entity.getUserId(),
                 entity.getCategoryId(),
@@ -62,8 +62,13 @@ public class TransactionDto {
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
+        dto.setGroupBudgetId(entity.getGroupBudgetId());
+        return dto;
     }
 
+    private Integer groupBudgetId;
+    public Integer getGroupBudgetId(){return groupBudgetId;}
+    public void setGroupBudgetId(Integer id){groupBudgetId=id;}
     public Integer getId() {
         return id;
     }
