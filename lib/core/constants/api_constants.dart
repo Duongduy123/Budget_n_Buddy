@@ -48,11 +48,26 @@ class ApiConstants {
   static String eventMemberSummary(int id) =>
       '$baseUrl/events/$id/members/summary';
   static String eventTransactions(int id) => '$baseUrl/events/$id/transactions';
+  static String groupBudgetSummary(int groupBudgetId) =>
+      '$baseUrl/group-budgets/$groupBudgetId/summary';
+  static String groupTransactionSplits(int groupBudgetId, int transactionId) =>
+      '$baseUrl/group-budgets/$groupBudgetId/transactions/$transactionId/splits';
   static String eventSettle(int id) => '$baseUrl/events/$id/settle';
   static String get wallets => '$baseUrl/wallets';
   static String wallet(int id) => '$baseUrl/wallets/$id';
   static String walletSync(int id) => '$baseUrl/wallets/$id/sync';
   static String get walletTransfer => '$baseUrl/wallets/transfer';
+
+  /// Debts, member payments and receipts (actor = authenticated user).
+  static String get debtsMine => '$baseUrl/debts/mine';
+  static String debtPayments(int id) => '$baseUrl/debts/$id/payments';
+  static String debtReceivingWallet(int id) =>
+      '$baseUrl/debts/$id/receiving-wallet';
+  static String get walletTransfers => '$baseUrl/wallet-transfers';
+  static String get walletTransferRecipient =>
+      '$baseUrl/wallet-transfers/recipient';
+  static String walletTransferByKey(String key) =>
+      '$baseUrl/wallet-transfers/by-request-key/${Uri.encodeComponent(key)}';
   static String get templates => '$baseUrl/templates';
   static String get parseExpenses => '$baseUrl/expenses/parse';
   static String get parseExpenseImage => '$baseUrl/expenses/parse-image';

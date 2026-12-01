@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../../../../core/utils/financial_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -7,10 +9,7 @@ import '../../../../core/services/ai_parser_service.dart';
 import '../../../../core/utils/image_picker_helper.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
-import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
-import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
-import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/transaction_controller.dart';
 import 'add_transaction_sheet.dart';
 
@@ -256,11 +255,16 @@ class _AiExpenseSheetState extends State<AiExpenseSheet> {
     if (mounted) {
       setState(() => _isSaving = false);
       if (success) {
-        context.read<DashboardController>().load(userId);
-        context.read<BudgetController>().refreshProgress(userId);
-        try {
-          context.read<WalletController?>()?.loadWallets(userId);
-        } catch (_) {}
+        final messenger = ScaffoldMessenger.of(context);
+        final refreshCtx = context;
+        unawaited(
+          FinancialRefresh.afterExpenseChange(context, userId).then((ok) {
+            if (!ok && refreshCtx.mounted) {
+              messenger.hideCurrentSnackBar();
+              FinancialRefresh.showRefreshWarning(refreshCtx, userId);
+            }
+          }),
+        );
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

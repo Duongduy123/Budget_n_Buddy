@@ -67,6 +67,7 @@ class _RecordingWalletRepo implements WalletRepo {
     required int fromWalletId,
     required int toWalletId,
     required int amount,
+    String? idempotencyKey,
   }) async {
     transfers.add({'from': fromWalletId, 'to': toWalletId, 'amount': amount});
   }

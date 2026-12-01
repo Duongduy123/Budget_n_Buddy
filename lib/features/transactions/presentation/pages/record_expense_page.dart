@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,22 +7,26 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../../core/constants/formatters.dart';
+import '../../../../core/utils/financial_refresh.dart';
 import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/services/ai_parser_service.dart';
+import '../../../../core/utils/api_fields.dart';
 import '../../../../core/utils/image_picker_helper.dart';
 import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/golden_wave_card.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
-import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
-import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../../../trips/presentation/controllers/trip_controller.dart';
 import '../../../wallets/presentation/controllers/wallet_controller.dart';
+import '../../../../domain/entities/expense_allocation.dart';
+import '../../../../domain/entities/transaction.dart';
 import '../controllers/transaction_controller.dart';
+import '../widgets/expense_split_selector.dart';
+import 'candidate_review_page.dart';
 
 enum ExpenseInputMode { manual, image, voice, text }
 
@@ -60,6 +65,36 @@ class ExpenseDraft {
     this.isUncertain = false,
     this.reviewMessage,
   });
+}
+
+/// A draft for ONE parser candidate. The amount is the candidate's exact amount
+/// (never zero-defaulted); the user reviews every field before anything is saved.
+ExpenseDraft candidateDraft(
+  ParsedExpenseCandidate c, {
+  int? tripId,
+  required ExpenseInputMode mode,
+  Uint8List? receiptBytes,
+  String? fallbackNote,
+}) {
+  final from = switch (mode) {
+    ExpenseInputMode.image => 'ảnh hóa đơn',
+    ExpenseInputMode.voice => 'giọng nói',
+    _ => 'văn bản',
+  };
+  return ExpenseDraft(
+    date: c.date,
+    amount: c.amount > 0 ? c.amount : null,
+    vendor: c.title,
+    categoryId: c.categoryId,
+    tripId: tripId,
+    receiptBytes: receiptBytes,
+    notes: c.note ?? fallbackNote ?? '',
+    sourceMode: mode,
+    isUncertain: c.isUncertain,
+    reviewMessage:
+        c.uncertaintyReason ??
+        'Đã điền nháp từ $from. Vui lòng kiểm tra lại trước khi lưu.',
+  );
 }
 
 /// Compact 4-mode action sheet opened by the (+) lime dock button.
@@ -126,21 +161,28 @@ class AddExpenseModeSheet extends StatelessWidget {
         imageMimeType: img.mimeType,
       );
       if (context.mounted) Navigator.of(context).pop();
+      if (candidates.length > 1) {
+        // Every extracted row is kept for individual review (never only the
+        // first one): the list records saved / skipped / uncertain per row.
+        if (!context.mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CandidateReviewPage(
+              candidates: candidates,
+              tripId: tripId,
+              mode: ExpenseInputMode.image,
+              receiptBytes: img.bytes,
+            ),
+          ),
+        );
+        return;
+      }
       if (candidates.isNotEmpty) {
-        final c = candidates.first;
-        draft = ExpenseDraft(
-          date: c.date,
-          amount: c.amount > 0 ? c.amount : null,
-          vendor: c.title,
-          categoryId: c.categoryId,
+        draft = candidateDraft(
+          candidates.first,
           tripId: tripId,
+          mode: ExpenseInputMode.image,
           receiptBytes: img.bytes,
-          notes: c.note ?? '',
-          sourceMode: ExpenseInputMode.image,
-          isUncertain: c.isUncertain,
-          reviewMessage:
-              c.uncertaintyReason ??
-              'Đã trích xuất từ ảnh hóa đơn. Vui lòng kiểm tra trước khi lưu.',
         );
       } else {
         draft = ExpenseDraft(
@@ -152,7 +194,7 @@ class AddExpenseModeSheet extends StatelessWidget {
           reviewMessage: 'Không trích xuất được đầy đủ thông tin từ ảnh. Bạn có thể nhập bổ sung bên dưới.',
         );
       }
-    } catch (_) {
+    } catch (e) {
       if (context.mounted) Navigator.of(context).pop();
       draft = ExpenseDraft(
         date: DateTime.now(),
@@ -160,7 +202,9 @@ class AddExpenseModeSheet extends StatelessWidget {
         receiptBytes: img.bytes,
         sourceMode: ExpenseInputMode.image,
         isUncertain: true,
-        reviewMessage: 'Dịch vụ AI tạm thời không phản hồi. Ảnh đã được đính kèm để bạn nhập thủ công.',
+        reviewMessage: e is ApiDataException
+            ? 'Kết quả đọc hóa đơn không hợp lệ nên không dùng. Bạn có thể nhập thủ công.'
+            : 'Dịch vụ AI tạm thời không phản hồi. Bạn có thể nhập thủ công.',
       );
     }
 
@@ -252,20 +296,25 @@ class AddExpenseModeSheet extends StatelessWidget {
     try {
       final candidates = await parser.parseExpenses(text);
       if (context.mounted) Navigator.of(context).pop();
+      if (candidates.length > 1) {
+        if (!context.mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CandidateReviewPage(
+              candidates: candidates,
+              tripId: tripId,
+              mode: mode,
+            ),
+          ),
+        );
+        return;
+      }
       if (candidates.isNotEmpty) {
-        final c = candidates.first;
-        draft = ExpenseDraft(
-          date: c.date,
-          amount: c.amount > 0 ? c.amount : null,
-          vendor: c.title,
-          categoryId: c.categoryId,
+        draft = candidateDraft(
+          candidates.first,
           tripId: tripId,
-          notes: c.note ?? text,
-          sourceMode: mode,
-          isUncertain: c.isUncertain,
-          reviewMessage:
-              c.uncertaintyReason ??
-              'Đã điền nháp từ ${mode == ExpenseInputMode.voice ? 'giọng nói' : 'văn bản'}. Vui lòng kiểm tra lại.',
+          mode: mode,
+          fallbackNote: text,
         );
       } else {
         draft = ExpenseDraft(
@@ -277,7 +326,7 @@ class AddExpenseModeSheet extends StatelessWidget {
           reviewMessage: 'Không bóc tách được số tiền hoặc danh mục rõ ràng. Vui lòng hoàn thiện bên dưới.',
         );
       }
-    } catch (_) {
+    } catch (e) {
       if (context.mounted) Navigator.of(context).pop();
       draft = ExpenseDraft(
         date: DateTime.now(),
@@ -285,7 +334,9 @@ class AddExpenseModeSheet extends StatelessWidget {
         notes: text,
         sourceMode: mode,
         isUncertain: true,
-        reviewMessage: 'Không thể kết nối AI parser. Đã giữ nguyên nội dung để bạn nhập tay.',
+        reviewMessage: e is ApiDataException
+            ? 'Kết quả phân tích không hợp lệ nên không dùng. Đã giữ nguyên nội dung để bạn nhập tay.'
+            : 'Không thể kết nối AI parser. Đã giữ nguyên nội dung để bạn nhập tay.',
       );
     }
 
@@ -387,10 +438,35 @@ class AddExpenseModeSheet extends StatelessWidget {
 }
 
 /// R05 — Full-page Record Expense Form shared across all 4 input modes.
+/// Hooks for an expense that starts from a PROPOSAL (Buddy): [beforeSubmit]
+/// persists "submitted" first (false = send nothing), [afterSubmit] records the
+/// known result (a confirmed transaction id, or a definite rejection). An
+/// unknown outcome calls neither result, so the proposal stays blocked.
+class ExpenseSubmitHooks {
+  final Future<bool> Function() beforeSubmit;
+  final Future<void> Function({int? transactionId, bool rejected}) afterSubmit;
+  const ExpenseSubmitHooks({
+    required this.beforeSubmit,
+    required this.afterSubmit,
+  });
+}
+
 class RecordExpensePage extends StatefulWidget {
   final ExpenseDraft? initialDraft;
 
-  const RecordExpensePage({super.key, this.initialDraft});
+  /// Edit mode: the expense to change. The form re-reads the CURRENT server
+  /// record first, keeps its scope (personal / the same Event) and sends one PUT.
+  final Transaction? existing;
+
+  /// Proposal-originated expense (see [ExpenseSubmitHooks]).
+  final ExpenseSubmitHooks? hooks;
+
+  const RecordExpensePage({
+    super.key,
+    this.initialDraft,
+    this.existing,
+    this.hooks,
+  });
 
   @override
   State<RecordExpensePage> createState() => _RecordExpensePageState();
@@ -423,6 +499,14 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
   String? _reviewMessage;
 
   static const _eventMark = 'Chi tiêu sự kiện';
+
+  final ExpenseSplitController _split = ExpenseSplitController();
+  bool get _isEdit => widget.existing != null;
+  Transaction? _current; // edit: the server record the review started from
+  bool _loadingCurrent = false;
+  String? _currentError;
+  bool _hadSplits = false;
+  bool _splitTouched = false;
 
   static const _markOptions = [
     'Chi tiêu cá nhân',
@@ -459,10 +543,83 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
         (d.vendor.isNotEmpty || d.amount != null || d.receiptBytes != null)) {
       _isDirty = true;
     }
+
+    final ex = widget.existing;
+    if (ex != null) {
+      // Edit: scope is fixed (an Event expense stays in its Event, a personal
+      // one stays personal). Values are refreshed from the server below.
+      _applyRecord(ex);
+      _markAs = ex.tripId != null ? _eventMark : 'Chi tiêu cá nhân';
+      _lockedTripId = ex.tripId;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadCurrent());
+    }
+  }
+
+  void _applyRecord(Transaction t) {
+    _amountCtrl.text = t.amount.toString();
+    _vendorCtrl.text = t.title;
+    _notesCtrl.text = t.note ?? '';
+    _date = t.date;
+    _categoryId = t.categoryId;
+    _walletId = t.walletId;
+    _tripId = t.tripId;
+  }
+
+  Future<void> _loadCurrent() async {
+    final id = widget.existing?.id;
+    if (id == null) return;
+    setState(() {
+      _loadingCurrent = true;
+      _currentError = null;
+    });
+    final txCtrl = context.read<TransactionController>();
+    final tripCtrl = context.read<TripController>();
+    try {
+      final cur = await txCtrl.fetchCurrent(id);
+      if (!mounted) return;
+      if (cur == null) {
+        setState(() {
+          _loadingCurrent = false;
+          _currentError = 'Không tìm thấy giao dịch này trên máy chủ.';
+        });
+        return;
+      }
+      List<ExpenseSplitShare>? shares;
+      final tripId = cur.tripId;
+      if (tripId != null) {
+        final trip = tripCtrl.findById(tripId);
+        if (trip == null) {
+          throw StateError('event not loaded');
+        }
+        shares = await tripCtrl.loadSplits(trip, id);
+      }
+      if (!mounted) return;
+      setState(() {
+        _current = cur;
+        _applyRecord(cur);
+        if (shares != null) {
+          _hadSplits = shares.isNotEmpty;
+          _split.load(
+            participants: shares.map((s) => s.userId),
+            mode: SplitMode.manual,
+            manualAmounts: {for (final s in shares) s.userId: s.shareAmount},
+          );
+        }
+        _loadingCurrent = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCurrent = false;
+        _currentError =
+            'Chưa tải được dữ liệu hiện tại của giao dịch (hoặc phân bổ của sự kiện). Chưa thể sửa; hãy thử lại.';
+      });
+    }
   }
 
   @override
   void dispose() {
+    _split.dispose();
     _amountCtrl.dispose();
     _vendorCtrl.dispose();
     _taxCtrl.dispose();
@@ -557,6 +714,13 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
 
   Future<void> _save({required bool addAnother}) async {
     if (_isSaving) return;
+    if (_isEdit && (_loadingCurrent || _current == null)) {
+      _showSnack(
+        _currentError ?? 'Đang tải dữ liệu hiện tại của giao dịch.',
+        isError: true,
+      );
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     // Validate the ORIGINAL text (plain digits, > 0, JS-safe); never strip it.
@@ -601,18 +765,77 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
 
     final wallet = context.read<WalletController>().findById(_walletId);
 
-    final ok = await context.read<TransactionController>().addTransaction(
-      userId: user.id,
-      categoryId: _categoryId!,
-      amount: rawAmount,
-      date: _date,
-      title: _vendorCtrl.text.trim(),
-      note: extraParts.isEmpty ? null : extraParts.join(' • '),
-      paymentMethod: wallet?.name,
-      walletId: _walletId,
-      tripId: _lockedTripId ?? _tripId,
-      paidByUserId: (_lockedTripId ?? _tripId) != null ? user.id : null,
-    );
+    // Event expense: the participants and mode are the user's explicit review.
+    // Nothing is defaulted here (a deselected member sends nothing).
+    final scopeTripId = _lockedTripId ?? _tripId;
+    ExpenseAllocation? allocation;
+    if (scopeTripId != null) {
+      if (_isEdit && !_hadSplits && _split.selected.isEmpty) {
+        allocation = null; // an unallocated Event expense stays as it is
+      } else {
+        final r = _split.build(rawAmount);
+        if (r.error != null) {
+          setState(() => _isSaving = false);
+          _showSnack(r.error!, isError: true);
+          return;
+        }
+        allocation = r.allocation;
+      }
+    }
+
+    final txCtrl = context.read<TransactionController>();
+    final hooks = _isEdit ? null : widget.hooks;
+    if (hooks != null && !await hooks.beforeSubmit()) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      _showSnack(
+        'Không thể ghi nhận trước khi lưu (đề xuất đã dùng hoặc lỗi lưu trên thiết bị). Chưa gửi yêu cầu nào.',
+        isError: true,
+      );
+      return;
+    }
+    final bool ok;
+    if (_isEdit) {
+      final base = _current!;
+      ok = await txCtrl.updateTransaction(
+        base.copyWith(
+          categoryId: _categoryId!,
+          amount: rawAmount,
+          date: _date,
+          title: _vendorCtrl.text.trim(),
+          note: extraParts.isEmpty ? '' : extraParts.join(' • '),
+          paymentMethod: wallet?.name ?? base.paymentMethod,
+          walletId: _walletId,
+          allocation: allocation,
+        ),
+      );
+    } else {
+      ok = await txCtrl.addTransaction(
+        userId: user.id,
+        categoryId: _categoryId!,
+        amount: rawAmount,
+        date: _date,
+        title: _vendorCtrl.text.trim(),
+        note: extraParts.isEmpty ? null : extraParts.join(' • '),
+        paymentMethod: wallet?.name,
+        walletId: _walletId,
+        tripId: scopeTripId,
+        paidByUserId: scopeTripId != null ? user.id : null,
+        // MANUAL for typed entry; AI when the parser produced the draft (the
+        // user's edits keep AI provenance). Only these two values exist.
+        inputSource: _sourceMode == ExpenseInputMode.manual ? 'MANUAL' : 'AI',
+        allocation: allocation,
+      );
+    }
+
+    if (hooks != null) {
+      if (ok) {
+        await hooks.afterSubmit(transactionId: txCtrl.lastCreatedId);
+      } else if (!txCtrl.writeOutcomeUnknown) {
+        await hooks.afterSubmit(rejected: true); // definite refusal
+      }
+      // unknown outcome: the proposal stays submitted (blocked)
+    }
 
     if (!mounted) return;
     setState(() => _isSaving = false);
@@ -626,15 +849,20 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
       return;
     }
 
-    context.read<DashboardController>().load(user.id);
-    context.read<BudgetController>().refreshProgress(user.id);
-    context.read<WalletController>().loadWallets(user.id);
-
-    _showSnack(
-      'Đã lưu: ${_vendorCtrl.text.trim()} (${Formatters.formatVND(rawAmount)})',
+    final savedText =
+        '${_isEdit ? 'Đã cập nhật' : 'Đã lưu'}: ${_vendorCtrl.text.trim()} (${Formatters.formatVND(rawAmount)})';
+    _showSnack(savedText);
+    // The write is confirmed. Refresh reads are independent of it: a failure is
+    // reported, with a read-only retry, but never reverses the saved expense.
+    unawaited(
+      FinancialRefresh.afterExpenseChange(context, user.id).then((ok) {
+        if (!ok && mounted) {
+          FinancialRefresh.showRefreshWarning(context, user.id);
+        }
+      }),
     );
 
-    if (addAnother) {
+    if (addAnother && !_isEdit) {
       setState(() {
         _date = DateTime.now();
         _amountCtrl.clear();
@@ -707,7 +935,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           EditorialHeaderBlock(
-                            headline: 'Ghi chép chi tiêu',
+                            headline: _isEdit ? 'Sửa chi tiêu' : 'Ghi chép chi tiêu',
                             subtitle: 'Ghi nhận rõ ràng từng khoản chi cho cá nhân hoặc sự kiện.',
                             userName: user?.name,
                             showActions: false,
@@ -719,6 +947,33 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                           ),
                           const SizedBox(height: 16),
 
+                          if (_isEdit && _loadingCurrent)
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 12),
+                              child: LinearProgressIndicator(),
+                            ),
+                          if (_isEdit && _currentError != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Row(
+                                key: const ValueKey('edit_load_error'),
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _currentError!,
+                                      style: BbTypography.metadata(
+                                        size: 12.5,
+                                        color: BbColors.terracottaText,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _loadCurrent,
+                                    child: const Text('Thử lại'),
+                                  ),
+                                ],
+                              ),
+                            ),
                           if (_reviewMessage != null) ...[
                             _OrigamiUnfoldBanner(
                               child: PastelInsightCard(
@@ -1020,7 +1275,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                         ),
                                       ),
                                     ],
-                                    onChanged: _lockedTripId != null
+                                    onChanged: (_lockedTripId != null || _isEdit)
                                         ? null
                                         : (v) => setState(() {
                                             _tripId = v;
@@ -1052,7 +1307,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                           ),
                                         )
                                         .toList(),
-                                    onChanged: _lockedTripId != null
+                                    onChanged: (_lockedTripId != null || _isEdit)
                                         ? null
                                         : (v) => setState(() {
                                             _markAs = v ?? _markOptions.first;
@@ -1124,9 +1379,60 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                     rowOrCol(projectField, markField),
                                     const SizedBox(height: 16),
 
+                                    if ((_lockedTripId ?? _tripId) != null) ...[
+                                      Builder(
+                                        builder: (context) {
+                                          final trip = context
+                                              .watch<TripController>()
+                                              .findById(_lockedTripId ?? _tripId!);
+                                          if (trip == null ||
+                                              trip.members.isEmpty) {
+                                            return Text(
+                                              'Chưa tải được danh sách thành viên của sự kiện nên chưa thể chia khoản chi.',
+                                              key: const ValueKey(
+                                                'split_members_missing',
+                                              ),
+                                              style: BbTypography.metadata(
+                                                size: 12.5,
+                                                color: BbColors.terracottaText,
+                                              ),
+                                            );
+                                          }
+                                          // First time on a NEW Event expense: the
+                                          // active members are offered pre-checked,
+                                          // visible and editable (never hidden).
+                                          if (!_isEdit &&
+                                              _split.selected.isEmpty &&
+                                              !_splitTouched) {
+                                            WidgetsBinding.instance
+                                                .addPostFrameCallback((_) {
+                                                  if (!mounted ||
+                                                      _splitTouched) {
+                                                    return;
+                                                  }
+                                                  _splitTouched = true;
+                                                  _split.load(
+                                                    participants: trip.members
+                                                        .map((m) => m.userId),
+                                                  );
+                                                });
+                                          }
+                                          return ExpenseSplitSelector(
+                                            controller: _split,
+                                            members: trip.members,
+                                            currentUserId: user?.id,
+                                            total: VndAmount.parse(
+                                              _amountCtrl.text,
+                                            ).value,
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(height: 16),
+                                    ],
+
                                     // Row 6: Receipt photo
                                     _LabeledField(
-                                      label: 'Ảnh hóa đơn',
+                                      label: 'Ảnh hóa đơn (chỉ để đọc thông tin, không được lưu cùng khoản chi)',
                                       child: Container(
                                         padding: const EdgeInsets.all(12),
                                         decoration: BoxDecoration(
@@ -1280,7 +1586,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                     builder: (context, constraints) {
                       final stack = constraints.maxWidth < 330;
                       final secondary = OutlinedButton(
-                        onPressed: _isSaving
+                        onPressed: (_isSaving || _isEdit)
                             ? null
                             : () => _save(addAnother: true),
                         style: OutlinedButton.styleFrom(
@@ -1290,7 +1596,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                         child: const Text('Lưu & thêm tiếp'),
                       );
                       final primary = PrimaryForestButton(
-                        label: 'Lưu',
+                        label: _isEdit ? 'Lưu thay đổi' : 'Lưu',
                         isLoading: _isSaving,
                         onPressed: () => _save(addAnother: false),
                       );

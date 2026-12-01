@@ -1,0 +1,481 @@
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart
+00:00 +0: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id addMemberByEmail sends exactly the trimmed email (no id, no name)
+00:00 +1: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id invalid emails send nothing
+00:00 +2: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id addMember by real id sends that id; non-positive/unsafe ids send nothing
+00:00 +3: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id after a confirmed add, members are the SERVER list (nothing local is invented)
+00:00 +4: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id a failed add (404/400) adds nobody and does not reload
+00:00 +5: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id confirmed mutation + failed member reload: true, honest message, no fake member
+00:00 +6: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id malformed member reload is not turned into members
+00:00 +7: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +8: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +9: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +10: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +11: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +12: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +13: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +14: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +15: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +16: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +17: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +18: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +19: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +20: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +21: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +22: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +23: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +24: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +25: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +26: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +27: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +28: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +29: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +30: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +31: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +32: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +33: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +34: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +35: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +36: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +37: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +38: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +39: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +40: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +41: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +42: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +43: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +44: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +45: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +46: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +47: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +48: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +49: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +50: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +51: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +52: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +53: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +54: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +55: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +56: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +57: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +58: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +59: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +60: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +61: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +62: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +63: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +64: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +65: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +66: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +67: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +68: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +69: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +70: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +71: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +72: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +73: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +74: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +75: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +76: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +77: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +78: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +79: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +80: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +81: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +82: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +83: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +84: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +85: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +86: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +87: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +88: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +89: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +90: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +91: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +92: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +93: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +94: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +95: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +96: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +97: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +98: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +99: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +100: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +101: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +102: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +103: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +104: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +105: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +106: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +107: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +108: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +109: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +110: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +111: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +112: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +113: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +114: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +115: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +116: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +117: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +118: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +119: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +120: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +121: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +122: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +123: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +124: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +125: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +126: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +127: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +128: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +129: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +130: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +131: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +132: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +133: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +134: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +135: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +136: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +137: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +138: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +139: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +140: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +141: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +142: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +143: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +144: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +145: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +146: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +147: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +148: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +149: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +150: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +151: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +152: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +153: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +154: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +155: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +156: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +157: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +158: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +159: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +160: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +161: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +162: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +163: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +164: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +165: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +166: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +167: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +168: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +169: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +170: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +171: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +172: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +173: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +174: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +175: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +176: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +177: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +178: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +179: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +180: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +181: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +182: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +183: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +184: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +185: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +186: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +187: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +188: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +189: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +190: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +191: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +192: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +193: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +194: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +195: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:00 +196: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +197: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +198: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +199: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +200: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +201: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +202: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +203: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +204: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +205: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +206: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +207: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +208: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +209: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +210: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +211: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +212: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +213: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +214: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +215: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +216: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +217: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +218: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +219: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +220: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +221: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +222: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +223: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +224: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +225: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +226: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +227: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +228: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +229: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +230: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +231: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +232: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +233: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +234: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +235: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +236: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +237: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +238: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +239: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +240: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +241: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +242: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +243: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +244: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +245: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +246: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +247: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +248: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +249: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +250: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +251: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +252: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +253: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +254: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +255: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +256: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +257: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +258: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +259: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +260: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +261: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +262: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +263: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +264: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +265: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +266: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +267: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +268: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +269: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +270: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +271: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +272: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +273: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +274: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +275: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +276: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +277: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +278: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +279: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +280: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +281: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +282: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +283: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +284: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +285: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +286: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +287: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +288: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +289: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +290: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +291: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +292: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +293: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +294: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +295: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +296: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +297: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +298: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +299: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +300: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +301: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +302: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +303: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +304: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +305: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +306: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +307: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +308: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +309: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +310: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +311: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +312: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +313: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +314: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +315: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +316: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +317: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +318: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +319: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +320: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +321: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +322: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +323: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +324: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +325: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +326: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +327: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +328: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +328: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:03 +329: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +330: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +331: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +332: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +333: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +334: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +335: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +336: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +337: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +338: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +339: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +340: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +341: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +342: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +343: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +344: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +345: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +345: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_state_isolation_test.dart: R2: visible interaction boundary during a held logout profile edit control is disabled and opens nothing
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:03 +346: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +347: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +348: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +349: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +350: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +350: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: controller: logout lifecycle remote step failing still completes local cleanup, outcome unverified
+[Auth] logout remote step failed: Exception: boom
+00:03 +351: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +352: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +353: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +354: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +355: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +356: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +357: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +358: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +359: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +360: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +361: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +362: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +363: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +364: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +365: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +366: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +367: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +368: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +369: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +370: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +371: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +372: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +373: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +374: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +375: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:04 +376: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:04 +377: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +378: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +379: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +380: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +381: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +382: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +383: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +384: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:06 +384: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:06 +384: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +385: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +385: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests C. Both backend logout and Firebase deleteToken() fail -> application does not falsely report successful remote revocation
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK delete error
+00:06 +386: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +386: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +387: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +387: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +388: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +388: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+00:06 +389: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +390: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +391: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:07 +392: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +393: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +394: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +395: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +396: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +397: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +398: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +399: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +400: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +401: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +402: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +403: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:09 +404: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:09 +404: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:09 +404: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:09 +404: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:09 +405: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +405: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 4. Cross-user revocation remains forbidden
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:09 +406: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +406: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 5. Failed Firebase deleteToken() does not falsely report successful remote revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK storage error
+00:09 +407: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +407: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 6. HTTP 409 recovery succeeds only when: valid new token obtained, differs from conflicting token, backend registration succeeds
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Successfully recovered with fresh token for user 2.
+00:09 +408: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +408: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 7. HTTP 409 recovery correctly reports failure when any requirement is unmet
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery failed: Exception: API Error [500]: Internal Server Error
+00:09 +409: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +409: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 8. User B registers cleanly after User A confirmed logout
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+[FCM] Successfully registered device subscription with backend for user 2.
+00:09 +410: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +411: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +412: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: long names and huge values do not overflow (360 and 1280)
+00:09 +413: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage keeps selection by wallet ID and reacts to delete
+00:09 +414: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:10 +415: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:10 +416: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:11 +417: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Delete confirmation: cancel keeps data, confirm deletes
+00:11 +418: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet page shows exactly one shared dock and navigates
+00:12 +419: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: HomeShell atmosphere follows the tab: Home, Activity, Profile, Buddy default
+00:12 +420: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Profile (Sage Porcelain) uses recipe materials, no legacy panels
+00:12 +421: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Personal Finance (Glacier Teal): no Golden Wave, recipe KPIs
+00:13 +422: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Event page shows exactly one shared dock and navigates
+00:13 +423: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Event page (Golden Horizon): recipe, no Golden Wave, safe states
+00:13 +424: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: FinanceComparisonChart keeps tooltips bounded for first, highest, and last bars
+00:13 +425: All tests passed!

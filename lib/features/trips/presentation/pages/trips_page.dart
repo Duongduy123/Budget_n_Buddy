@@ -1,3 +1,6 @@
+import '../../../payments/presentation/controllers/payment_controller.dart';
+import '../../../payments/presentation/pages/debts_page.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/persistent_page_layout.dart';
@@ -15,13 +18,11 @@ import '../../../../core/widgets/finance_chart_panel.dart';
 import '../../../../core/widgets/floating_dock.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
-import '../../../../domain/entities/transaction.dart';
 import '../../../../domain/entities/trip.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
 import '../../../transactions/presentation/pages/record_expense_page.dart';
-import '../../../transactions/presentation/controllers/transaction_controller.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_sheet.dart';
 import '../widgets/event_cover.dart';
@@ -42,6 +43,7 @@ class _TripsPageState extends State<TripsPage> {
       final user = context.read<AuthController>().user;
       if (user != null) {
         context.read<TripController>().load(user.id);
+        context.read<PaymentController>().loadAll(user.id);
       }
     });
   }
@@ -69,7 +71,6 @@ class _TripsPageState extends State<TripsPage> {
   Widget build(BuildContext context) {
     final tripCtrl = context.watch<TripController>();
     final authCtrl = context.watch<AuthController>();
-    final txCtrl = context.watch<TransactionController>();
     final notifCtrl = context.watch<NotificationController>();
     final user = authCtrl.user;
 
@@ -88,42 +89,30 @@ class _TripsPageState extends State<TripsPage> {
       0,
       (sum, t) => sum + (t.budgetLimit ?? 0),
     );
+    // Spending comes from the authoritative Event summary (every member's
+    // expenses), never from the personal list. A missing summary is
+    // "unavailable", not zero.
     final Map<int, int> spentByTrip = {};
-    for (final tx in txCtrl.allTransactions) {
-      if (tx.tripId != null) {
-        spentByTrip[tx.tripId!] = (spentByTrip[tx.tripId!] ?? 0) + tx.amount;
+    var summariesMissing = false;
+    for (final t in trips) {
+      final s = t.id == null ? null : tripCtrl.summaryOf(t.id!);
+      if (s != null) {
+        spentByTrip[t.id!] = s.totalSpent;
+      } else {
+        summariesMissing = true;
       }
     }
-    final totalSpent = trips.fold<int>(
-      0,
-      (sum, t) => sum + (spentByTrip[t.id ?? -1] ?? 0),
-    );
-    final usedRatio = totalBudget > 0 ? (totalSpent / totalBudget) : 0.0;
-
-    // Calculate honest settlement totals across events with member expenses
-    int openSettlementCount = 0;
-    int totalToReceive = 0;
-    int totalToPay = 0;
-    for (final trip in trips) {
-      final eventTxs = txCtrl.allTransactions
-          .where((tx) => tx.tripId == trip.id)
-          .toList();
-      if (eventTxs.isEmpty || trip.members.length <= 1) continue;
-      final eventSpent = eventTxs.fold<int>(0, (s, tx) => s + tx.amount);
-      final fairShare = (eventSpent / trip.members.length).round();
-      final userPaid = eventTxs
-          .where((tx) => (tx.paidByUserId ?? tx.userId) == user.id)
-          .fold<int>(0, (s, tx) => s + tx.amount);
-      final net = userPaid - fairShare;
-      if (net != 0) {
-        openSettlementCount++;
-        if (net > 0) {
-          totalToReceive += net;
-        } else {
-          totalToPay += net.abs();
+    if (summariesMissing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final c = context.read<TripController>();
+        for (final t in c.trips) {
+          c.loadSummary(t);
         }
-      }
+      });
     }
+    final totalSpent = spentByTrip.values.fold<int>(0, (s, v) => s + v);
+    final usedRatio = totalBudget > 0 ? (totalSpent / totalBudget) : 0.0;
 
     final metrics = BbLayoutMetrics.fromWidth(MediaQuery.sizeOf(context).width);
     final dockInset =
@@ -222,7 +211,9 @@ class _TripsPageState extends State<TripsPage> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Tổng đã chi: ${Formatters.formatVND(totalSpent)}',
+                                  summariesMissing
+                                      ? 'Đã chi (chưa đủ dữ liệu): ${Formatters.formatVND(totalSpent)}'
+                                      : 'Tổng đã chi: ${Formatters.formatVND(totalSpent)}',
                                   style: BbTypography.uiAmount(
                                     size: 13.5,
                                     color: BbColors.mutedStrong,
@@ -325,6 +316,18 @@ class _TripsPageState extends State<TripsPage> {
                               ),
                             ),
                           )
+                        else if (trips.isEmpty &&
+                            tripCtrl.errorMessage != null &&
+                            !tripCtrl.isLoaded)
+                          IvoryPanel(
+                            child: EmptyState(
+                              icon: Icons.cloud_off_outlined,
+                              title: 'Không tải được danh sách sự kiện',
+                              subtitle: tripCtrl.errorMessage!,
+                              actionLabel: 'Tải lại',
+                              onAction: () => tripCtrl.load(user.id, force: true),
+                            ),
+                          )
                         else if (trips.isEmpty)
                           IvoryPanel(
                             child: EmptyState(
@@ -339,7 +342,12 @@ class _TripsPageState extends State<TripsPage> {
                           for (int i = 0; i < trips.length; i++) ...[
                             _EventCoverCard(
                               trip: trips[i],
-                              spent: spentByTrip[trips[i].id ?? -1] ?? 0,
+                              spent: spentByTrip[trips[i].id ?? -1],
+                              summaryFailed: tripCtrl.summaryFailed(
+                                trips[i].id ?? -1,
+                              ),
+                              onRetrySummary: () =>
+                                  tripCtrl.loadSummary(trips[i], force: true),
                               imageAsset: _eventImageAsset(trips[i].name, i),
                               onTap: () {
                                 final id = trips[i].id;
@@ -385,12 +393,8 @@ class _TripsPageState extends State<TripsPage> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        _TactileSettlementLedger(
-                          openSettlementCount: openSettlementCount,
-                          totalToReceive: totalToReceive,
-                          totalToPay: totalToPay,
+                        _EventObligationsPanel(
                           trips: trips,
-                          transactions: txCtrl.allTransactions,
                           currentUserId: user.id,
                         ),
                       ],
@@ -419,56 +423,62 @@ class _TripsPageState extends State<TripsPage> {
 }
 
 /// Tactile paper-receipt settlement ledger with serrated bottom edge and one-tap stamp toggle.
-class _TactileSettlementLedger extends StatefulWidget {
-  final int openSettlementCount;
-  final int totalToReceive;
-  final int totalToPay;
+/// The actor's REAL obligations, from `GET /debts/mine` (the debt service), not
+/// from an equal-share guess over the personal list. There is no local
+/// "settled" toggle: a debt is settled only by a confirmed payment.
+class _EventObligationsPanel extends StatelessWidget {
   final List<Trip> trips;
-  final List<Transaction> transactions;
   final int currentUserId;
 
-  const _TactileSettlementLedger({
-    required this.openSettlementCount,
-    required this.totalToReceive,
-    required this.totalToPay,
+  const _EventObligationsPanel({
     required this.trips,
-    required this.transactions,
     required this.currentUserId,
   });
 
   @override
-  State<_TactileSettlementLedger> createState() =>
-      _TactileSettlementLedgerState();
-}
-
-class _TactileSettlementLedgerState extends State<_TactileSettlementLedger> {
-  final Set<int> _settledTripIds = {};
-
-  @override
   Widget build(BuildContext context) {
-    final rows = <(int tripId, String title, int net)>[];
-    for (final trip in widget.trips) {
-      if (trip.id == null || trip.members.length <= 1) continue;
-      final txs = widget.transactions
-          .where((tx) => tx.tripId == trip.id)
-          .toList();
-      if (txs.isEmpty) continue;
-      final total = txs.fold<int>(0, (s, tx) => s + tx.amount);
-      final fair = (total / trip.members.length).round();
-      final paid = txs
-          .where((tx) => (tx.paidByUserId ?? tx.userId) == widget.currentUserId)
-          .fold<int>(0, (s, tx) => s + tx.amount);
-      final net = paid - fair;
-      if (net != 0) {
-        rows.add((trip.id!, trip.name, net));
-      }
-    }
-
-    // Golden Horizon warm pearl (page surface3) instead of the old lavender.
+    final pay = context.watch<PaymentController>();
     final event = BbPageAtmosphere.of(BbPageRecipe.event)!;
     final pearlEnd = Color.lerp(event.surface1, event.surface3, 0.6)!;
 
+    final payable = <int?, int>{};
+    final receivable = <int?, int>{};
+    for (final d in pay.debts) {
+      if (d.remainingAmount <= 0) continue;
+      if (d.debtorUserId == currentUserId) {
+        payable[d.eventId] = (payable[d.eventId] ?? 0) + d.remainingAmount;
+      } else if (d.creditorUserId == currentUserId) {
+        receivable[d.eventId] =
+            (receivable[d.eventId] ?? 0) + d.remainingAmount;
+      }
+    }
+    final totalPay = payable.values.fold<int>(0, (s, v) => s + v);
+    final totalReceive = receivable.values.fold<int>(0, (s, v) => s + v);
+    final failed = pay.debtsError != null;
+    final loaded = pay.debtsLoaded;
+
+    String title;
+    if (!loaded && failed) {
+      title = 'Chưa tải được công nợ';
+    } else if (!loaded) {
+      title = 'Đang tải công nợ...';
+    } else if (totalPay + totalReceive > 0) {
+      title = 'Công nợ chưa thanh toán của bạn';
+    } else {
+      title = 'Bạn không có khoản nợ chưa thanh toán';
+    }
+    String eventName(int? id) {
+      if (id == null) return 'Sự kiện khác';
+      for (final t in trips) {
+        if (t.id == id) return t.name;
+      }
+      return 'Sự kiện khác';
+    }
+
+    final ids = {...payable.keys, ...receivable.keys};
+
     return Container(
+      key: const ValueKey('event_obligations_panel'),
       decoration: BoxDecoration(boxShadow: BbShadows.card),
       child: Column(
         children: [
@@ -498,141 +508,118 @@ class _TactileSettlementLedgerState extends State<_TactileSettlementLedger> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        widget.openSettlementCount > 0
-                            ? '${widget.openSettlementCount} sự kiện có chênh lệch chia tiền'
-                            : 'Mọi khoản chi nhóm đã cân bằng',
-                        style: BbTypography.label(size: 14.5),
-                      ),
+                      child: Text(title, style: BbTypography.label(size: 14.5)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Sẽ nhận lại',
-                            style: BbTypography.metadata(size: 11.5),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            Formatters.formatVND(widget.totalToReceive),
-                            style: BbTypography.uiAmount(
-                              size: 16,
-                              color: BbColors.forest,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(width: 1, height: 30, color: BbColors.border),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Cần trả thêm',
-                            style: BbTypography.metadata(size: 11.5),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            Formatters.formatVND(widget.totalToPay),
-                            style: BbTypography.uiAmount(
-                              size: 16,
-                              color: BbColors.terracottaText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (rows.isNotEmpty) ...[
+                ...[
                   const SizedBox(height: 12),
-                  const Divider(height: 1),
-                  const SizedBox(height: 8),
-                  for (final r in rows)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              r.$2,
-                              style: BbTypography.body(
-                                size: 13.5,
-                                weight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Sẽ nhận lại',
+                              style: BbTypography.metadata(size: 11.5),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            r.$3 > 0
-                                ? '+${Formatters.formatVND(r.$3)}'
-                                : '−${Formatters.formatVND(r.$3.abs())}',
-                            style: BbTypography.uiAmount(
-                              size: 13.5,
-                              color: r.$3 > 0
-                                  ? BbColors.forest
-                                  : BbColors.terracottaText,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          InkWell(
-                            onTap: () {
-                              setState(() {
-                                if (_settledTripIds.contains(r.$1)) {
-                                  _settledTripIds.remove(r.$1);
-                                } else {
-                                  _settledTripIds.add(r.$1);
-                                }
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(BbRadii.pill),
-                            child: AnimatedContainer(
-                              duration: BbMotion.control,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _settledTripIds.contains(r.$1)
-                                    ? BbColors.forest
-                                    : BbColors.surface,
-                                borderRadius: BorderRadius.circular(
-                                  BbRadii.pill,
-                                ),
-                                border: Border.all(
-                                  color: _settledTripIds.contains(r.$1)
-                                      ? BbColors.forest
-                                      : BbColors.border,
-                                ),
-                              ),
-                              child: Text(
-                                _settledTripIds.contains(r.$1)
-                                    ? 'Đã tất toán'
-                                    : 'Xác nhận',
-                                style: BbTypography.metadata(
-                                  size: 11,
-                                  color: _settledTripIds.contains(r.$1)
-                                      ? BbColors.white
-                                      : BbColors.ink,
-                                  weight: FontWeight.w600,
-                                ),
+                            const SizedBox(height: 2),
+                            Text(
+                              loaded ? Formatters.formatVND(totalReceive) : '—',
+                              style: BbTypography.uiAmount(
+                                size: 16,
+                                color: BbColors.forest,
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                      Container(width: 1, height: 30, color: BbColors.border),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Cần trả thêm',
+                              style: BbTypography.metadata(size: 11.5),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              loaded ? Formatters.formatVND(totalPay) : '—',
+                              style: BbTypography.uiAmount(
+                                size: 16,
+                                color: BbColors.terracottaText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (loaded && ids.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Divider(height: 1),
+                    const SizedBox(height: 8),
+                    for (final id in ids)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                eventName(id),
+                                style: BbTypography.body(
+                                  size: 13.5,
+                                  weight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              [
+                                if ((receivable[id] ?? 0) > 0)
+                                  '+${Formatters.formatVND(receivable[id]!)}',
+                                if ((payable[id] ?? 0) > 0)
+                                  '−${Formatters.formatVND(payable[id]!)}',
+                              ].join('  '),
+                              style: BbTypography.uiAmount(
+                                size: 13.5,
+                                color: (payable[id] ?? 0) > 0
+                                    ? BbColors.terracottaText
+                                    : BbColors.forest,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ],
+                if (failed) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    pay.debtsError!,
+                    style: BbTypography.metadata(
+                      size: 12,
+                      color: BbColors.terracottaText,
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: pay.refresh,
+                      child: const Text('Tải lại'),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: MyDebtsEntryButton(),
+                ),
               ],
             ),
           ),
@@ -677,13 +664,19 @@ const Color _kCoverTone = Color(0xFFE0EEE8);
 
 class _EventCoverCard extends StatelessWidget {
   final Trip trip;
-  final int spent;
+
+  /// Authoritative Event spending; null = not available (loading or failed).
+  final int? spent;
+  final bool summaryFailed;
+  final VoidCallback? onRetrySummary;
   final String? imageAsset;
   final VoidCallback onTap;
 
   const _EventCoverCard({
     required this.trip,
     required this.spent,
+    this.summaryFailed = false,
+    this.onRetrySummary,
     required this.imageAsset,
     required this.onTap,
   });
@@ -691,13 +684,21 @@ class _EventCoverCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final limit = trip.budgetLimit ?? 0;
-    final ratio = limit > 0 ? (spent / limit) : 0.0;
+    final known = spent;
+    final ratio = (limit > 0 && known != null) ? (known / limit) : 0.0;
     final pct = (ratio * 100).round();
+    final spentText = known == null
+        ? (summaryFailed ? 'Chưa tải được' : 'Đang tải...')
+        : Formatters.formatVND(known);
 
     final String statusLabel;
     final Color statusBg;
     final Color statusFg;
-    if (limit > 0 && spent > limit) {
+    if (known == null) {
+      statusLabel = summaryFailed ? 'Chưa có số liệu' : 'Đang tải';
+      statusBg = BbColors.surface;
+      statusFg = BbColors.ink;
+    } else if (limit > 0 && known > limit) {
       statusLabel = 'Vượt ngân sách';
       statusBg = BbColors.terracottaText;
       statusFg = BbColors.white;
@@ -853,8 +854,10 @@ class _EventCoverCard extends StatelessWidget {
                             children: [
                               Text(
                                 limit > 0
-                                    ? '${Formatters.formatVND(spent)} / ${Formatters.formatVND(limit)}'
-                                    : '${Formatters.formatVND(spent)} đã chi',
+                                    ? '$spentText / ${Formatters.formatVND(limit)}'
+                                    : (known == null
+                                          ? spentText
+                                          : '$spentText đã chi'),
                                 style: BbTypography.secondaryAmount(size: 20),
                               ),
                               const SizedBox(height: 7),
@@ -893,9 +896,7 @@ class _EventCoverCard extends StatelessWidget {
               Positioned.fill(
                 child: Semantics(
                   button: true,
-                  label:
-                      '${trip.name}, $statusLabel, '
-                      '${Formatters.formatVND(spent)}',
+                  label: '${trip.name}, $statusLabel, $spentText',
                   excludeSemantics: true,
                   child: Material(
                     type: MaterialType.transparency,

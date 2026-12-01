@@ -1,0 +1,6 @@
+# Baseline at HEAD 6571d3b (clean worktree, run during this assignment)
+Files: widget_test persistent_header_test event_expense_entry_test unit_test notification_api_test account_logout_test activity_luminous_test p3_final_06a_test account_state_isolation_test
+Failing tests at HEAD (expanded reporter):
+test/persistent_header_test.dart: fixed header + single scroll region Personal Finance [E]
+test/unit_test.dart: Dashboard and Budget Use Cases Unit Tests GetDashboardSummary calculates totals for demo user [E]
+00:24 +164 -2: Some tests failed.

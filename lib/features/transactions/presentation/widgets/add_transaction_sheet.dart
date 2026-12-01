@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../../../../core/utils/financial_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -6,9 +8,7 @@ import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/category_chip.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
-import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
-import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/transaction_controller.dart';
 
@@ -172,12 +172,17 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     if (mounted) {
       setState(() => _isSaving = false);
       if (success) {
-        // Refresh dashboard, budgets, and wallets
-        context.read<DashboardController>().load(userId);
-        context.read<BudgetController>().refreshProgress(userId);
-        try {
-          context.read<WalletController?>()?.loadWallets(userId);
-        } catch (_) {}
+        // Confirmed write: refresh every affected read once (reads only).
+        final messenger = ScaffoldMessenger.of(context);
+        final refreshCtx = context;
+        unawaited(
+          FinancialRefresh.afterExpenseChange(context, userId).then((ok) {
+            if (!ok && refreshCtx.mounted) {
+              messenger.hideCurrentSnackBar();
+              FinancialRefresh.showRefreshWarning(refreshCtx, userId);
+            }
+          }),
+        );
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

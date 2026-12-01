@@ -93,6 +93,7 @@ class MockWalletRepo implements WalletRepo {
     required int fromWalletId,
     required int toWalletId,
     required int amount,
+    String? idempotencyKey,
   }) async {
     final fromIdx = _wallets.indexWhere((w) => w.id == fromWalletId);
     final toIdx = _wallets.indexWhere((w) => w.id == toWalletId);

@@ -1,16 +1,15 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/formatters.dart';
+import '../../../../data/local/savings_goal_store.dart';
 import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
+import '../../../../core/widgets/data_status_line.dart';
 import '../../../../core/widgets/finance_chart_panel.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
@@ -60,24 +59,38 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
     });
   }
 
+  final SavingsGoalStore _goalStore = SavingsGoalStore();
+
+  /// The device could not read/keep the manual goal (shown, never hidden).
+  bool _goalStorageProblem = false;
+
+  int? _actorId() => context.read<AuthController>().user?.id;
+
+  /// Reads the CURRENT account's manual goal. A delayed read for an account
+  /// that has since left is dropped (no fallback identity exists).
   Future<void> _loadSavingsGoal() async {
-    try {
-      final user = context.read<AuthController>().user;
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('bb_savings_goal_${user?.id ?? 0}');
-      if (raw != null && mounted) {
-        final map = jsonDecode(raw) as Map<String, dynamic>;
+    final userId = _actorId();
+    if (userId == null) return;
+    final r = await _goalStore.load(userId);
+    if (!mounted || _actorId() != userId) return;
+    switch (r.status) {
+      case SavingsLoadStatus.absent:
+        return;
+      case SavingsLoadStatus.unreadable:
+        setState(() => _goalStorageProblem = true);
+      case SavingsLoadStatus.found:
         setState(() {
-          _goalTitle = map['title']?.toString();
-          _goalTarget = (map['target'] as num?)?.toInt();
-          _goalSaved = (map['saved'] as num?)?.toInt() ?? 0;
+          _goalTitle = r.goal!.title;
+          _goalTarget = r.goal!.target;
+          _goalSaved = r.goal!.saved;
+          _goalStorageProblem = false;
         });
-      }
-    } catch (_) {}
+    }
   }
 
   Future<void> _editSavingsGoal() async {
-    final userId = context.read<AuthController>().user?.id ?? 0;
+    final userId = _actorId();
+    if (userId == null) return; // never saves under a fallback account
     final titleCtrl = TextEditingController(
       text: _goalTitle ?? 'Quỹ dự phòng cá nhân',
     );
@@ -85,78 +98,116 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
       text: (_goalTarget ?? 10000000).toString(),
     );
     final savedCtrl = TextEditingController(text: _goalSaved.toString());
+    String? targetError;
+    String? savedError;
+    int? newTarget;
+    int? newSaved;
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: BbColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(
-          _goalTarget == null ? 'Tạo mục tiêu tiết kiệm' : 'Cập nhật mục tiêu',
-          style: BbTypography.sectionTitle(size: 22),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: 'Tên mục tiêu'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: targetCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Số tiền mục tiêu (₫)',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          backgroundColor: BbColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          title: Text(
+            _goalTarget == null
+                ? 'Tạo mục tiêu tiết kiệm'
+                : 'Cập nhật mục tiêu',
+            style: BbTypography.sectionTitle(size: 22),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Mục tiêu ghi tay, chỉ lưu trên thiết bị này. Ứng dụng không tự trừ tiền từ ví và không đồng bộ lên máy chủ.',
+                  style: BbTypography.metadata(size: 12),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: savedCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: 'Đã tích lũy (₫)'),
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Tên mục tiêu'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: targetCtrl,
+                  keyboardType: TextInputType.number,
+                  // no digit filter: the original text is validated, never rewritten
+                  decoration: InputDecoration(
+                    labelText: 'Số tiền mục tiêu (₫)',
+                    errorText: targetError,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: savedCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Đã tích lũy (₫)',
+                    errorText: savedError,
+                  ),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Hủy'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final t = VndAmount.parse(targetCtrl.text);
+                final s = VndAmount.parse(savedCtrl.text, allowZero: true);
+                if (!t.isValid || !s.isValid || titleCtrl.text.trim().isEmpty) {
+                  setLocal(() {
+                    targetError = t.message;
+                    savedError = s.message;
+                  });
+                  return;
+                }
+                newTarget = t.value;
+                newSaved = s.value;
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('Lưu'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Lưu'),
-          ),
-        ],
       ),
     );
+    final title = titleCtrl.text.trim();
+    titleCtrl.dispose();
+    targetCtrl.dispose();
+    savedCtrl.dispose();
+    if (ok != true || newTarget == null || newSaved == null) return;
+    final target = newTarget!;
+    final saved = newSaved!;
 
-    if (ok == true) {
-      final target = int.tryParse(targetCtrl.text.trim()) ?? 0;
-      final saved = int.tryParse(savedCtrl.text.trim()) ?? 0;
-      if (target <= 0 || titleCtrl.text.trim().isEmpty) return;
-
-      setState(() {
-        _goalTitle = titleCtrl.text.trim();
-        _goalTarget = target;
-        _goalSaved = saved;
-      });
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          'bb_savings_goal_$userId',
-          jsonEncode({
-            'title': _goalTitle,
-            'target': _goalTarget,
-            'saved': _goalSaved,
-          }),
-        );
-      } catch (_) {}
+    // Serialized write under THIS account's key; the screen only changes (and
+    // only for the same account) after the device confirms the write.
+    final stored = await _goalStore.save(
+      userId,
+      SavingsGoal(title: title, target: target, saved: saved),
+    );
+    if (!mounted || _actorId() != userId) return;
+    if (!stored) {
+      setState(() => _goalStorageProblem = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không lưu được mục tiêu trên thiết bị này. Thay đổi chưa được áp dụng.'),
+        ),
+      );
+      return;
     }
+    setState(() {
+      _goalTitle = title;
+      _goalTarget = target;
+      _goalSaved = saved;
+      _goalStorageProblem = false;
+    });
   }
 
   void _showSetBudgetDialog(Budget? currentBudget) {
@@ -246,21 +297,20 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
 
     final List<PeriodBarPoint> chartPoints;
     if (_isMonthly) {
-      chartPoints = dashCtrl.monthlyTrend.map((m) {
-        final monthNum = (m['month'] as num?)?.toInt() ?? 1;
-        return PeriodBarPoint(
-          label: 'T$monthNum',
-          income: budgetLimit.toDouble(),
-          expense: (m['total'] as num?)?.toDouble() ?? 0,
-        );
-      }).toList();
+      chartPoints = dashCtrl.monthlyTrend
+          .map(
+            (m) => PeriodBarPoint(
+              label: 'T${m.month}',
+              expense: m.spending.toDouble(),
+              budget: m.budgetLimit?.toDouble(),
+            ),
+          )
+          .toList();
     } else {
       final weekly = summary?.weeklyData ?? [];
-      final weeklyCap = (budgetLimit / 4).roundToDouble();
       chartPoints = List.generate(weekly.length, (i) {
         return PeriodBarPoint(
           label: 'Tuần ${i + 1}',
-          income: weeklyCap,
           expense: weekly[i].total.toDouble(),
         );
       });
@@ -273,7 +323,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
     EditorialHeaderBlock title(BbHeaderPart part) => EditorialHeaderBlock(
       part: part,
       headline: 'Quản lý tài chính cá nhân',
-      subtitle: 'Theo dõi thu chi, biến động kỳ và mục tiêu tích lũy.',
+      subtitle: 'Theo dõi chi tiêu, ngân sách và mục tiêu tích lũy.',
       userName: user?.name,
       unreadCount: notifCtrl.unreadCount,
       onBack: () => Navigator.of(context).pop(),
@@ -377,7 +427,9 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                     padding: const EdgeInsets.all(16),
                     onTap: _openActivities,
                     child: _MetricTileBody(
-                      icon: Icons.south_west_rounded,
+                      icon: summary?.budgetLimit != null
+                          ? Icons.flag_outlined
+                          : Icons.account_balance_wallet_outlined,
                       label: summary?.budgetLimit != null
                           ? 'Hạn mức tháng'
                           : 'Tổng số dư ví',
@@ -424,10 +476,17 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
 
                   // Biến động thu / chi
                   Text(
-                    'Biến động thu / chi',
+                    'Biến động chi tiêu',
                     style: BbTypography.sectionTitle(size: 23),
                   ),
                   const SizedBox(height: 10),
+                  DataStatusLine(
+                    failed: dashCtrl.state == LoadState.error,
+                    message: summary == null
+                        ? 'Chưa tải được số liệu; các số 0 chỉ là chưa có dữ liệu.'
+                        : 'Làm mới thất bại, số liệu có thể đã cũ.',
+                    onRetry: () => dashCtrl.load(user!.id),
+                  ),
                   InsightSurface(
                     recipe: BbPageRecipe.finance,
                     onTap: _openActivities,
@@ -469,6 +528,19 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                   Text(
                     'Mục tiêu tiết kiệm',
                     style: BbTypography.sectionTitle(size: 23),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _goalStorageProblem
+                        ? 'Không đọc hoặc lưu được mục tiêu trên thiết bị này.'
+                        : 'Ghi tay, lưu trên thiết bị này; không tự trừ ví hay đồng bộ.',
+                    key: const ValueKey('savings_local_note'),
+                    style: BbTypography.metadata(
+                      size: 12,
+                      color: _goalStorageProblem
+                          ? BbColors.terracottaText
+                          : BbColors.muted,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   SupportingGlassSurface(

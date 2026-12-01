@@ -3,7 +3,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:budget_buddy/core/services/api_client.dart';
 import 'package:budget_buddy/features/ai_buddy/data/models/buddy_chat_message.dart';
+import 'package:budget_buddy/features/ai_buddy/data/repos/api_buddy_repo.dart';
+import 'package:http/testing.dart' as http_testing;
 import 'package:budget_buddy/features/ai_buddy/domain/repos/buddy_repo.dart';
 import 'package:budget_buddy/features/ai_buddy/presentation/controllers/buddy_controller.dart';
 import 'package:budget_buddy/features/ai_buddy/presentation/widgets/buddy_action_card.dart';
@@ -102,6 +105,82 @@ void main() {
     ctrl = BuddyController(repo: repo, getUserId: () => actor);
   });
 
+  group('FINAL P1: unsupported actions never execute', () {
+    test('SET_BUDGET / TRANSFER_WALLET / SAVE_PLAN / CREATE_TRANSACTION / unknown: no request, no submitted marker', () async {
+      await ctrl.initSession();
+      for (final t in [
+        'SET_BUDGET',
+        'TRANSFER_WALLET',
+        'SAVE_PLAN',
+        'CREATE_TRANSACTION',
+        'something_else',
+        '',
+      ]) {
+        final a = BuddyActionData(
+          actionType: t,
+          description: 'd',
+          payload: const {},
+        );
+        expect(await ctrl.executeAction(a), isFalse, reason: t);
+        expect(a.isSubmitted, isFalse, reason: t);
+        expect(a.isExecuted, isFalse, reason: t);
+      }
+      expect(repo.actions, isEmpty);
+    });
+
+    test(
+      'the repository refuses unsupported types before any request',
+      () async {
+        var requests = 0;
+        final api = ApiBuddyRepo(
+          client: ApiClient(
+            client: http_testing.MockClient((r) async {
+              requests++;
+              throw StateError('must not be called');
+            }),
+          ),
+        );
+        for (final t in [
+          'SET_BUDGET',
+          'TRANSFER_WALLET',
+          'SAVE_PLAN',
+          'CREATE_TRANSACTION',
+          'x',
+        ]) {
+          await expectLater(
+            api.executeAction(userId: 1, actionType: t, payload: const {}),
+            throwsA(isA<UnsupportedError>()),
+            reason: t,
+          );
+        }
+        expect(requests, 0);
+      },
+    );
+
+    testWidgets('an unsupported proposal shows no confirm button', (
+      tester,
+    ) async {
+      final a = BuddyActionData(
+        actionType: 'TRANSFER_WALLET',
+        description: 'Chuyển tiền',
+        payload: const {},
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ChangeNotifierProvider<BuddyController>.value(
+            value: ctrl,
+            child: Scaffold(body: BuddyActionCard(action: a)),
+          ),
+        ),
+      );
+      expect(find.text('Xác nhận thực hiện'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('buddy_action_unavailable')),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('deferred completions (B1)', () {
     test(
       'A reply arriving after B login is not added to B and not saved under B',
@@ -178,9 +257,14 @@ void main() {
         repo.holdAction = Completer();
         final done = ctrl.executeAction(
           BuddyActionData(
-            actionType: 'SET_BUDGET',
+            actionType: 'CREATE_EVENT_BUDGET',
             description: 'd',
-            payload: const {},
+            payload: const {
+              'name': 'n',
+              'totalLimit': 1000,
+              'startDate': '2026-12-20',
+              'endDate': '2026-12-21',
+            },
           ),
         );
         await _tick();
@@ -371,9 +455,15 @@ void main() {
   const keyA = 'buddy_session_user_1';
 
   BuddyActionData proposal() => BuddyActionData(
-    actionType: 'CREATE_TRANSACTION',
-    description: 'Tạo chi tiêu thử',
-    payload: const {'amount': 50000},
+    actionType: 'CREATE_EVENT_BUDGET',
+    description: 'Tạo ngân sách sự kiện thử',
+    // A complete, valid typed Event-budget proposal (no server defaults).
+    payload: const {
+      'name': 'Thử',
+      'totalLimit': 50000,
+      'startDate': '2026-12-20',
+      'endDate': '2026-12-21',
+    },
   );
 
   /// A signs in, receives a proposal, and the proposal is in A's chat.
@@ -553,7 +643,7 @@ void main() {
               ),
             );
         await tester.pumpWidget(host(submitted));
-        expect(find.text('Xác nhận tạo chi tiêu ngay'), findsNothing);
+        expect(find.text('Xác nhận thực hiện'), findsNothing);
         expect(
           find.text('Đã gửi yêu cầu, chưa xác nhận kết quả'),
           findsOneWidget,
@@ -562,7 +652,7 @@ void main() {
         await tester.pumpWidget(
           host(proposal()),
         ); // a fresh proposal still works
-        expect(find.text('Xác nhận tạo chi tiêu ngay'), findsOneWidget);
+        expect(find.text('Xác nhận thực hiện'), findsOneWidget);
       },
     );
   });

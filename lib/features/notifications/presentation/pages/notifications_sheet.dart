@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_routes.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../domain/entities/notification_item.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../controllers/notification_controller.dart';
+import '../notification_target.dart';
 
 class NotificationsSheet extends StatelessWidget {
   const NotificationsSheet({super.key});
 
   static Future<void> show(BuildContext context) {
+    // Opening the inbox reads fresh history once (coalesced), not only what push
+    // delivered while the app was open.
+    final user = context.read<AuthController>().user;
+    if (user != null) {
+      context.read<NotificationController>().refresh(user.id);
+    }
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -155,8 +161,17 @@ class NotificationsSheet extends StatelessWidget {
           Expanded(
             child: Consumer<NotificationController>(
               builder: (context, ctrl, _) {
-                if (ctrl.isLoading) {
+                if (ctrl.isLoading && ctrl.notifications.isEmpty) {
                   return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+                }
+                if (ctrl.errorMessage != null && ctrl.notifications.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Không tải được thông báo',
+                    subtitle: 'Kiểm tra kết nối rồi thử lại.',
+                    actionLabel: 'Tải lại',
+                    onAction: () => ctrl.refresh(userId),
+                  );
                 }
 
                 if (ctrl.notifications.isEmpty) {
@@ -176,20 +191,19 @@ class NotificationsSheet extends StatelessWidget {
                       item: item,
                       onRead: () {
                         if (item.id != null) ctrl.markAsRead(item.id!);
-                        if (item.budgetId != null) {
+                        if (item.budgetId != null ||
+                            item.groupBudgetId != null ||
+                            item.tripId != null) {
+                          // Resolve the REAL target for the current account
+                          // (navigation only; never replays a mutation).
+                          final root = Navigator.of(context, rootNavigator: true);
+                          final target = root.context;
                           Navigator.of(context).pop();
-                          Navigator.of(context).pushNamed(
-                            AppRoutes.home,
-                            arguments: {'tab': 'budgets', 'budgetId': item.budgetId},
-                          );
-                        } else if (item.groupBudgetId != null || item.tripId != null) {
-                          Navigator.of(context).pop();
-                          Navigator.of(context).pushNamed(
-                            AppRoutes.trips,
-                            arguments: {
-                              'tripId': item.tripId,
-                              'groupBudgetId': item.groupBudgetId,
-                            },
+                          openNotificationTarget(
+                            target,
+                            tripId: item.tripId,
+                            groupBudgetId: item.groupBudgetId,
+                            budgetId: item.budgetId,
                           );
                         }
                       },

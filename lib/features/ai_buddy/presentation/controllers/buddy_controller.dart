@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/utils/vnd_amount.dart';
 import '../../data/models/buddy_chat_message.dart';
 import '../../domain/repos/buddy_repo.dart';
 
@@ -205,8 +206,13 @@ class BuddyController extends ChangeNotifier {
 
     // Update state based on current step
     if (_currentStep == 'ASK_BUDGET') {
-      _dailyBudget = _parseAmount(clean);
-      _currentStep = 'ASK_PLAN';
+      final amount = parseBudgetText(clean);
+      if (amount != null) {
+        _dailyBudget = amount;
+        _currentStep = 'ASK_PLAN';
+      }
+      // Not a clear amount: the step is HELD with no budget set (nothing is
+      // defaulted or guessed); the text is still an ordinary chat message.
     } else if (_currentStep == 'ASK_PLAN') {
       _selectedPlan = clean;
       _currentStep = 'ASK_DETAILS';
@@ -343,12 +349,76 @@ class BuddyController extends ChangeNotifier {
     }
   }
 
+  /// Called with the owner, the action and the validated result after a
+  /// confirmed success (the app refreshes the authoritative data).
+  void Function(int owner, BuddyActionData action, Map<String, dynamic> result)?
+  onActionConfirmed;
+
+  /// Adds a Buddy note to the conversation of [owner] (only while that account
+  /// and generation are still current) and persists it.
+  void _note(int owner, int epoch, String text) {
+    if (!_isCurrent(owner, epoch)) return;
+    _messages.add(
+      BuddyChatMessage(sender: 'buddy', text: text, timestamp: DateTime.now()),
+    );
+    _saveToLocalDisk();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------ reviewed expense proposals
+  /// A CREATE_TRANSACTION proposal is reviewed in the ordinary expense form. The
+  /// submitted marker is persisted BEFORE the form's single transaction POST;
+  /// false (not stored / already used) means nothing may be sent.
+  Future<bool> beginReviewedSubmit(BuddyActionData action) async {
+    final owner = _syncOwner();
+    if (owner == null || !action.needsReview) return false;
+    if (action.isExecuted || action.isSubmitted) return false;
+    final epoch = _epoch;
+    action.isSubmitted = true;
+    notifyListeners();
+    final stored = await _persist(owner);
+    if (!stored || !_isCurrent(owner, epoch)) {
+      action.isSubmitted = false;
+      if (_isCurrent(owner, epoch)) notifyListeners();
+      return false;
+    }
+    return true;
+  }
+
+  /// Result of the form's POST: [transactionId] = confirmed (recorded);
+  /// [rejected] = the server definitely refused (not applied: usable again);
+  /// neither = unknown outcome (the action stays submitted and blocked).
+  Future<void> finishReviewedSubmit(
+    BuddyActionData action, {
+    int? transactionId,
+    bool rejected = false,
+  }) async {
+    final owner = _ownerId;
+    if (owner == null) return;
+    if (transactionId != null) {
+      action.isExecuted = true;
+      action.resourceId = transactionId;
+      _note(owner, _epoch, '🎉 Đã lưu chi tiêu sau khi bạn xem lại.');
+    } else if (rejected) {
+      action.isSubmitted = false;
+    }
+    await _saveToLocalDisk();
+    notifyListeners();
+  }
+
   Future<bool> executeAction(BuddyActionData action) async {
     final owner = _syncOwner();
     if (owner == null) return false;
     // Entry barrier against duplicate confirmation: an action that is already
     // submitted (outcome known or not) is never dispatched again.
     if (action.isExecuted || action.isSubmitted) return false;
+    // Unsupported / review-only types are never sent to the execute endpoint.
+    if (!action.canExecuteDirectly) return false;
+    // An Event-budget proposal must be complete and valid (no server defaults).
+    if (action.actionType == 'CREATE_EVENT_BUDGET' &&
+        BuddyEventBudgetPreview.tryParse(action.payload) == null) {
+      return false;
+    }
     final epoch = _epoch;
 
     // 1. Record "submitted" and persist it BEFORE dispatching.
@@ -382,12 +452,24 @@ class BuddyController extends ChangeNotifier {
         payload: action.payload,
       );
     } catch (_) {
+      // Unknown outcome: stays submitted and non-executable.
+      _note(owner, epoch,
+          'Chưa xác định hành động đã được thực hiện hay chưa. Hãy kiểm tra danh sách sự kiện; Buddy sẽ không tự gửi lại.');
       return false;
     }
-    if (res['success'] != true) return false;
+    if (res['success'] != true) {
+      // A definite "not done" answer is shown, never reported as success. The
+      // submitted marker stays (nothing is retried automatically).
+      _note(owner, epoch,
+          'Hành động không được thực hiện: ${res['message']?.toString() ?? 'máy chủ từ chối'}');
+      return false;
+    }
 
     // 3. Known success: record it under the ORIGINAL owner.
     action.isExecuted = true;
+    final rid = res['eventId'];
+    if (rid is int) action.resourceId = rid;
+    onActionConfirmed?.call(owner, action, res);
     final text =
         '🎉 Đã thực hiện thành công: ${res['message']?.toString() ?? action.description}';
     // Memory holds this account's conversation either because it never left
@@ -563,21 +645,40 @@ class BuddyController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  int _parseAmount(String text) {
-    final s = text.toLowerCase().replaceAll(RegExp(r'[^0-9km.]'), '');
-    try {
-      if (s.contains('tr') || s.contains('m')) {
-        final val = double.parse(s.replaceAll(RegExp(r'[^0-9.]'), ''));
-        return (val * 1000000).toInt();
-      }
-      if (s.contains('k')) {
-        final val = double.parse(s.replaceAll(RegExp(r'[^0-9.]'), ''));
-        return (val * 1000).toInt();
-      }
-      return int.parse(s.replaceAll(RegExp(r'[^0-9]'), ''));
-    } catch (_) {
-      return 200000;
+  /// Exact amount grammar for the conversational budget: a plain whole number
+  /// (200000), or a number with ONE unit: k / nghìn / ngàn (x1,000) or tr /
+  /// triệu / m (x1,000,000), optionally with a decimal part (40.5k, 1.5 triệu).
+  /// Anything else (grouping dots, signs, exponents, words, a result that is not
+  /// a whole number of dong) is not an amount (null): characters are never
+  /// stripped and nothing is defaulted.
+  static int? parseBudgetText(String text) {
+    final s = text.trim().toLowerCase();
+    final m = RegExp(
+      r'^(\d+)(?:\.(\d+))?\s*(k|nghìn|ngàn|tr|triệu|m)?$',
+    ).firstMatch(s);
+    if (m == null) return null;
+    final whole = m.group(1)!;
+    final frac = m.group(2);
+    final unit = m.group(3);
+    if (unit == null) {
+      if (frac != null) return null; // 200.5 without a unit is ambiguous
+      final r = VndAmount.parse(whole);
+      return r.isValid ? r.value : null;
     }
+    final mult = (unit == 'k' || unit == 'nghìn' || unit == 'ngàn')
+        ? 1000
+        : 1000000;
+    // Exact: whole*mult + frac*mult/10^len(frac), which must be an integer.
+    final fracDigits = frac ?? '';
+    final scale = BigInt.from(10).pow(fracDigits.length);
+    final numerator =
+        BigInt.parse(whole + fracDigits) * BigInt.from(mult);
+    if (numerator % scale != BigInt.zero) return null;
+    final value = numerator ~/ scale;
+    if (value <= BigInt.zero || value > BigInt.from(VndAmount.maxSafe)) {
+      return null;
+    }
+    return value.toInt();
   }
 
   @override

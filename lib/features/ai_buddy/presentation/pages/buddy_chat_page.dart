@@ -1,3 +1,4 @@
+import '../../../../core/utils/vnd_amount.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -160,10 +161,16 @@ class _BuddyChatPageState extends State<BuddyChatPage> {
   }
 
   Future<void> _openGroupPlanner(BuddyController ctrl) async {
-    final budgetCtrl = TextEditingController(text: '800000');
-    final groupCtrl = TextEditingController(text: '4');
-    final prefCtrl = TextEditingController(text: 'board game, cà phê');
+    // No hidden defaults: the budget and group size start empty and are only
+    // used when they are valid whole numbers the user typed.
+    final budgetCtrl = TextEditingController();
+    final groupCtrl = TextEditingController();
+    final prefCtrl = TextEditingController();
     String setting = 'INDOOR';
+    String? budgetError;
+    String? groupError;
+    int? budgetValue;
+    int? groupValue;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -184,15 +191,20 @@ class _BuddyChatPageState extends State<BuddyChatPage> {
                 TextField(
                   controller: budgetCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Ngân sách nhóm (₫)',
+                    hintText: 'Ví dụ: 800000',
+                    errorText: budgetError,
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: groupCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Số thành viên'),
+                  decoration: InputDecoration(
+                    labelText: 'Số thành viên',
+                    errorText: groupError,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
@@ -222,7 +234,25 @@ class _BuddyChatPageState extends State<BuddyChatPage> {
               child: const Text('Hủy'),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                final b = VndAmount.parse(budgetCtrl.text);
+                final g = VndAmount.parse(groupCtrl.text);
+                final gv = g.value;
+                if (!b.isValid || !g.isValid || gv == null || gv > 200) {
+                  setDlg(() {
+                    budgetError = b.message;
+                    groupError = (!g.isValid)
+                        ? g.message
+                        : (gv != null && gv > 200
+                              ? 'Số thành viên tối đa 200.'
+                              : null);
+                  });
+                  return;
+                }
+                budgetValue = b.value;
+                groupValue = gv;
+                Navigator.pop(ctx, true);
+              },
               child: const Text('Gợi ý ngay'),
             ),
           ],
@@ -230,10 +260,10 @@ class _BuddyChatPageState extends State<BuddyChatPage> {
       ),
     );
 
-    if (ok == true) {
+    if (ok == true && budgetValue != null && groupValue != null) {
       await ctrl.recommendGroupActivities(
-        budget: int.tryParse(budgetCtrl.text.trim()) ?? 800000,
-        groupSize: int.tryParse(groupCtrl.text.trim()) ?? 4,
+        budget: budgetValue!,
+        groupSize: groupValue!,
         setting: setting,
         preferences: prefCtrl.text.trim(),
       );

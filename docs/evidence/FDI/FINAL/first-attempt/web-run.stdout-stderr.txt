@@ -1,0 +1,23 @@
+[web-test] BEGIN
+[web-test] PASS platform is compiled Flutter Web (kIsWeb)
+[web-test] PASS keys are wt- plus 32 hex characters and unique
+[web-test] PASS the safe maximum amount survives a JSON round trip exactly
+[web-test] PASS a stored amount above the safe range is rejected, not repaired
+[web-test] PASS the real (localStorage) store saves and reloads the operation
+[web-test] PASS another account never sees the record
+[web-test] PASS clear with a different key leaves the record; the right key removes it
+[web-test] PASS conflict state persists across a store re-read
+[web-test] PASS overwriting keeps the last save (ordered)
+[web-test] FAIL adversarial raw stored tokens are unreadable in the real store (never repaired)
+[web-test] PASS a valid exact max-safe raw record is accepted with its key
+[web-test] PASS controller + real store: an adversarial record causes ZERO transfer POSTs
+[web-test] PASS controller + real store: a valid record is restored without a POST; recovery resends the identical request once
+[web-test] PASS payment store: adversarial raw stored numeric tokens are unreadable and never repaired
+[web-test] PASS savings store: exponent / fractional / unsafe raw tokens are untrusted
+[web-test] PASS AI parser: exponent / fractional / unsafe amount tokens are rejected by the compiled decoder
+[web-test] PASS analytics trend: exponent / fractional money tokens are rejected, valid ones kept
+[web-test] SUMMARY pass=16 fail=1 expected=18
+[web-test] RESULT FAILED
+RUNNER pass=16 fail=1 expected=18 finished=true
+RUNNER foreignRequests=[] pageErrors=[]
+RUNNER VERDICT: FAIL

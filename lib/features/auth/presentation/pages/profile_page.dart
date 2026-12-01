@@ -427,6 +427,13 @@ class ProfilePage extends StatelessWidget {
                                   .pushNamed(AppRoutes.wallets),
                         ),
                         _SettingGridTile(
+                          icon: Icons.receipt_long_outlined,
+                          title: 'Khoản nợ của tôi',
+                          subtitle: 'Công nợ & biên nhận thanh toán',
+                          onTap: () =>
+                              Navigator.of(context).pushNamed(AppRoutes.debts),
+                        ),
+                        _SettingGridTile(
                           icon: Icons.tune_rounded,
                           title: 'Hạn mức ngân sách',
                           subtitle: hasBudget

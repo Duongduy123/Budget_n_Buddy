@@ -118,6 +118,7 @@ class BudgetController extends ChangeNotifier {
         // Only the latest progress request may assign progress.
         if (pRev == _progressRev) _currentProgress = progress;
         _state = BudgetLoadState.loaded;
+        _errorMessage = null;
       } catch (e) {
         if (epoch != _epoch || seq != _readSeq) return;
         _errorMessage = 'Không thể tải ngân sách. Vui lòng thử lại.';
@@ -140,8 +141,15 @@ class BudgetController extends ChangeNotifier {
       );
       if (epoch != _epoch || pRev != _progressRev) return; // stale
       _currentProgress = progress;
+      _errorMessage = null;
       notifyListeners();
-    } catch (_) {}
+    } catch (_) {
+      // Read-only refresh failure: the previous progress stays (now stale) and
+      // the caller is told; a confirmed write elsewhere is never reversed.
+      if (epoch != _epoch || pRev != _progressRev) return;
+      _errorMessage = 'Chưa làm mới được tiến độ ngân sách.';
+      notifyListeners();
+    }
   }
 
   Future<bool> saveBudget({
@@ -158,8 +166,7 @@ class BudgetController extends ChangeNotifier {
     }
     for (final lim in categoryLimits) {
       if (!VndAmount.isValidAmount(lim.limit)) {
-        _errorMessage =
-            'Giới hạn danh mục phải là số nguyên VND lớn hơn 0; hãy cập nhật giới hạn danh mục bằng 0 trước khi lưu.';
+        _errorMessage = 'Giới hạn danh mục phải là số nguyên VND lớn hơn 0; hãy cập nhật giới hạn danh mục bằng 0 trước khi lưu.';
         notifyListeners();
         return false;
       }
@@ -186,7 +193,8 @@ class BudgetController extends ChangeNotifier {
     } catch (e) {
       if (epoch != _epoch) return false;
       _errorMessage = (e is ApiDataException && e.writeOutcomeUnknown)
-          ? e.toString() // unknown outcome: not a definite failure
+          ? e
+                .toString() // unknown outcome: not a definite failure
           : 'Không thể lưu ngân sách. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../domain/repos/transaction_repo.dart';
 import '../../../../domain/usecases/dashboard_usecases.dart';
 
 enum LoadState { initial, loading, loaded, error }
@@ -11,13 +12,13 @@ class DashboardController extends ChangeNotifier {
 
   LoadState _state = LoadState.initial;
   DashboardSummary? _summary;
-  List<Map<String, dynamic>> _monthlyTrend = [];
+  List<MonthlyPoint> _monthlyTrend = [];
   String? _errorMessage;
   DateTime _selectedMonth = DateTime.now();
 
   LoadState get state => _state;
   DashboardSummary? get summary => _summary;
-  List<Map<String, dynamic>> get monthlyTrend => _monthlyTrend;
+  List<MonthlyPoint> get monthlyTrend => _monthlyTrend;
   String? get errorMessage => _errorMessage;
   DateTime get selectedMonth => _selectedMonth;
 

@@ -11,6 +11,10 @@ abstract class WalletRepo {
     required int fromWalletId,
     required int toWalletId,
     required int amount,
+
+    /// Backend idempotency key (JSON body field, at most 100 characters). The
+    /// same key with an identical payload never moves money twice.
+    String? idempotencyKey,
   });
 }
 

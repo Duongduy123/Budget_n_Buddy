@@ -3,6 +3,7 @@ import '../../core/services/api_client.dart';
 import '../../core/services/financial_api.dart';
 import '../../core/utils/api_fields.dart';
 import '../../core/utils/vnd_amount.dart';
+import '../../domain/entities/expense_allocation.dart';
 import '../../domain/entities/transaction.dart';
 import '../../domain/repos/transaction_repo.dart';
 
@@ -119,8 +120,47 @@ class ApiTransactionRepo implements TransactionRepo {
     return result;
   }
 
+  @override
+  Future<List<MonthlyPoint>> getMonthlyTrend(int userId, {int months = 6}) async {
+    final data = await _client.get(
+      '${ApiConstants.transactions}/analytics',
+      queryParams: {'userId': userId.toString(), 'months': months.toString()},
+    );
+    final json = ApiFields.map(data, 'analytics');
+    final rows = ApiFields.mapList(json['monthlyTrend'], 'monthlyTrend');
+    return [
+      for (final r in rows)
+        MonthlyPoint(
+          year: _intIn(r, 'year', 2000, 9999),
+          month: _intIn(r, 'month', 1, 12),
+          spending: ApiFields.money(r, 'spending'),
+          // 0 / absent = no budget was set for that month.
+          budgetLimit: switch (ApiFields.optionalMoney(r, 'budgetLimit')) {
+            null || 0 => null,
+            final v => v,
+          },
+        ),
+    ];
+  }
+
+  static int _intIn(Map<String, dynamic> j, String key, int min, int max) {
+    final v = j[key];
+    if (v is int && v >= min && v <= max) return v;
+    throw ApiDataException('$key: not an integer in $min..$max');
+  }
+
   Map<String, dynamic> _toJson(Transaction tx) {
     VndAmount.requireValid(tx.amount, name: 'amount');
+    final alloc = tx.allocation;
+    if (alloc != null) {
+      final why = ExpenseAllocation.validate(
+        mode: alloc.mode,
+        participants: alloc.participantUserIds,
+        manual: alloc.manualAmounts,
+        total: tx.amount,
+      );
+      if (why != null) throw ArgumentError(why);
+    }
     final map = <String, dynamic>{
       'userId': tx.userId,
       'categoryId': tx.categoryId,
@@ -132,6 +172,9 @@ class ApiTransactionRepo implements TransactionRepo {
       if (tx.walletId != null) 'walletId': tx.walletId,
       if (tx.tripId != null) 'tripId': tx.tripId,
       if (tx.paidByUserId != null) 'paidByUserId': tx.paidByUserId,
+      if (tx.inputSource == 'MANUAL' || tx.inputSource == 'AI')
+        'inputSource': tx.inputSource,
+      ...?alloc?.toJson(),
     };
     if (tx.id != null) {
       map['id'] = tx.id;

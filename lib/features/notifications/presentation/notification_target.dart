@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../auth/presentation/controllers/auth_controller.dart';
+import '../../budgets/presentation/controllers/budget_controller.dart';
+import '../../budgets/presentation/pages/budgets_page.dart';
+import '../../payments/presentation/controllers/payment_controller.dart';
+import '../../payments/presentation/pages/debts_page.dart';
+import '../../trips/presentation/controllers/trip_controller.dart';
+import '../../trips/presentation/pages/trip_detail_page.dart';
+
+/// Opens the REAL resource a notification points at, resolved against the
+/// current account's credentials and data. It only navigates: opening a target
+/// never sends or replays a mutation.
+///
+/// * `tripId` is an Event id and opens that Event (the page itself reports a
+///   forbidden or missing Event).
+/// * `groupBudgetId` is a DIFFERENT id namespace: it is never used as an Event
+///   id. It resolves only through a confirmed association (an Event of this
+///   account carrying that groupBudgetId, or an own debt in that group);
+///   otherwise the target is shown as unavailable.
+/// * `budgetId` opens the budget screen on that budget's month when this
+///   account's budget list contains it; otherwise unavailable.
+Future<void> openNotificationTarget(
+  BuildContext context, {
+  int? tripId,
+  int? groupBudgetId,
+  int? budgetId,
+}) async {
+  final nav = Navigator.of(context);
+  final user = context.read<AuthController>().user;
+  if (user == null) return;
+
+  Future<void> unavailable(String why) => nav.push(
+    MaterialPageRoute(builder: (_) => NotificationTargetUnavailablePage(why)),
+  );
+
+  if (tripId != null && tripId > 0) {
+    await nav.push(
+      MaterialPageRoute(builder: (_) => TripDetailPage(tripId: tripId)),
+    );
+    return;
+  }
+  if (groupBudgetId != null && groupBudgetId > 0) {
+    final trips = context.read<TripController>().trips;
+    for (final t in trips) {
+      if (t.groupBudgetId == groupBudgetId && t.id != null) {
+        await nav.push(
+          MaterialPageRoute(builder: (_) => TripDetailPage(tripId: t.id!)),
+        );
+        return;
+      }
+    }
+    final pay = context.read<PaymentController>();
+    if (!pay.debtsLoaded) await pay.loadAll(user.id);
+    if (pay.debts.any((d) => d.groupBudgetId == groupBudgetId)) {
+      await nav.push(MaterialPageRoute(builder: (_) => const DebtsPage()));
+      return;
+    }
+    await unavailable(
+      'Thông báo này thuộc một nhóm mà bạn chưa có quyền xem hoặc không còn truy cập được.',
+    );
+    return;
+  }
+  if (budgetId != null && budgetId > 0) {
+    final budgets = context.read<BudgetController>();
+    if (budgets.budgets.isEmpty) await budgets.load(user.id);
+    for (final b in budgets.budgets) {
+      if (b.id == budgetId) {
+        budgets.selectMonth(b.monthDate, user.id);
+        await nav.push(MaterialPageRoute(builder: (_) => const BudgetsPage()));
+        return;
+      }
+    }
+    await unavailable(
+      'Ngân sách trong thông báo này không còn khả dụng hoặc không thuộc tài khoản của bạn.',
+    );
+  }
+}
+
+/// Honest "cannot open that" screen (no guessed destination).
+class NotificationTargetUnavailablePage extends StatelessWidget {
+  final String message;
+  const NotificationTargetUnavailablePage(this.message, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Thông báo')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            message,
+            key: const ValueKey('notification_target_unavailable'),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
+}

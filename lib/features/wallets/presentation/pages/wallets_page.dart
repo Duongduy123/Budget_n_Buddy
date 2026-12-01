@@ -14,6 +14,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/floating_dock.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/wallet.dart';
+import '../../../../domain/entities/wallet_transfer_operation.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../transactions/presentation/pages/record_expense_page.dart';
@@ -158,8 +159,12 @@ class _WalletsPageState extends State<WalletsPage> {
                 TextField(
                   controller: balanceCtrl,
                   keyboardType: TextInputType.number,
+                  // Existing balances are backend-owned: shown, not editable.
+                  enabled: existing == null,
                   decoration: InputDecoration(
-                    labelText: 'Số dư hiện tại (₫)',
+                    labelText: existing == null
+                        ? 'Số dư hiện tại (₫)'
+                        : 'Số dư (do hệ thống quản lý, không chỉnh sửa)',
                     errorText: balanceError,
                   ),
                 ),
@@ -170,11 +175,15 @@ class _WalletsPageState extends State<WalletsPage> {
                     labelText: 'Số tài khoản / SĐT (tùy chọn)',
                   ),
                 ),
-                SwitchListTile(
+                // Bank linking / sync is not available: shown disabled, never sent
+                // as success, so a wallet is never presented as bank-synchronized.
+                const SwitchListTile(
+                  key: ValueKey('wallet_link_unavailable'),
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Bật liên kết đồng bộ'),
-                  value: linked,
-                  onChanged: (v) => setDialogState(() => linked = v),
+                  title: Text('Liên kết ngân hàng / đồng bộ'),
+                  subtitle: Text('Chưa khả dụng trong phiên bản này'),
+                  value: false,
+                  onChanged: null,
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -192,8 +201,10 @@ class _WalletsPageState extends State<WalletsPage> {
             ),
             FilledButton(
               onPressed: () {
-                // Opening balance: plain digits, zero allowed, safe bound.
-                final r = VndAmount.parse(balanceCtrl.text, allowZero: true);
+                // Opening balance (creation only): plain digits, zero allowed, safe bound.
+                final r = existing == null
+                    ? VndAmount.parse(balanceCtrl.text, allowZero: true)
+                    : const VndAmountResult.ok(0);
                 if (!r.isValid) {
                   setDialogState(() => balanceError = r.message);
                   return;
@@ -209,7 +220,9 @@ class _WalletsPageState extends State<WalletsPage> {
 
     if (confirmed != true || !mounted) return;
     // Already validated by the dialog; re-parsed from the original text.
-    final balanceResult = VndAmount.parse(balanceCtrl.text, allowZero: true);
+    final balanceResult = existing == null
+        ? VndAmount.parse(balanceCtrl.text, allowZero: true)
+        : VndAmountResult.ok(existing.balance);
     if (!balanceResult.isValid) return;
     final parsedBalance = balanceResult.value!;
     final wallet = Wallet(
@@ -299,6 +312,17 @@ class _WalletsPageState extends State<WalletsPage> {
     Wallet selected,
   ) async {
     if (wallets.length < 2) return;
+    // An unresolved transfer must be resolved ('Xác nhận lại') before a new one.
+    if (context.read<WalletController>().pendingTransfer != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Có một lần chuyển tiền chưa xác định. Hãy xác nhận lại lần đó trước.',
+          ),
+        ),
+      );
+      return;
+    }
     final user = context.read<AuthController>().user;
     if (user == null) return;
 
@@ -550,6 +574,11 @@ class _WalletsPageState extends State<WalletsPage> {
                               ),
                             ),
                             const SizedBox(height: 18),
+                            if (walletCtrl.pendingTransfer != null ||
+                                walletCtrl.transferStorageUnreadable) ...[
+                              _PendingTransferPanel(ctrl: walletCtrl),
+                              const SizedBox(height: 12),
+                            ],
 
                             Row(
                               children: [
@@ -618,6 +647,22 @@ class _WalletsPageState extends State<WalletsPage> {
                             ),
                           ),
                         )
+                      else if (stackWallets.isEmpty &&
+                          walletCtrl.error != null &&
+                          user != null)
+                        Padding(
+                          padding: gutter,
+                          child: SupportingGlassSurface(
+                            recipe: BbPageRecipe.wallet,
+                            child: EmptyState(
+                              icon: Icons.cloud_off_outlined,
+                              title: 'Không tải được danh sách ví',
+                              subtitle: walletCtrl.error!,
+                              actionLabel: 'Tải lại',
+                              onAction: () => walletCtrl.loadWallets(user.id),
+                            ),
+                          ),
+                        )
                       else if (stackWallets.isEmpty)
                         Padding(
                           padding: gutter,
@@ -668,10 +713,7 @@ class _WalletsPageState extends State<WalletsPage> {
                                 _SelectedWalletPanel(
                                   wallet: focusedWallet,
                                   canTransfer: stackWallets.length >= 2,
-                                  canSync:
-                                      focusedWallet.linked &&
-                                      focusedWallet.id != null &&
-                                      user != null,
+                                  canSync: false, // bank sync is unavailable
                                   canDelete:
                                       focusedWallet.id != null && user != null,
                                   onTransfer: () => _showTransferDialog(
@@ -893,6 +935,80 @@ class _WalletActionTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Minimal state for an unresolved own-wallet transfer. Recovery ("Xác nhận
+/// lại") resends the original request; it is distinct from starting a new
+/// transfer. Internal operation identifiers are never shown.
+class _PendingTransferPanel extends StatelessWidget {
+  final WalletController ctrl;
+  const _PendingTransferPanel({required this.ctrl});
+
+  @override
+  Widget build(BuildContext context) {
+    final op = ctrl.pendingTransfer;
+    final String title;
+    final String body;
+    Widget? action;
+    if (op == null) {
+      title = 'Không đọc được dữ liệu chuyển tiền đã lưu';
+      body = 'Để tránh chuyển trùng, ứng dụng chưa cho tạo lần chuyển mới và không ghi đè dữ liệu đó. Hãy liên hệ hỗ trợ.';
+    } else {
+      final from = ctrl.findById(op.fromWalletId)?.name ?? 'ví nguồn';
+      final to = ctrl.findById(op.toWalletId)?.name ?? 'ví đích';
+      final summary = '${Formatters.formatVND(op.amount)} từ $from đến $to. ';
+      final busy = ctrl.isTransferBusy;
+      switch (op.state) {
+        case TransferOpState.conflict:
+          title = 'Yêu cầu chuyển tiền bị trùng khóa';
+          body =
+              '$summary Không tự gửi lại. Số dư không chứng minh lần chuyển đã hay chưa được thực hiện; '
+              'nếu cần, hãy liên hệ hỗ trợ trước khi gỡ cảnh báo này.';
+          action = TextButton(
+            onPressed: ctrl.acknowledgeTransferConflict,
+            child: const Text('Gỡ cảnh báo'),
+          );
+        case TransferOpState.confirmed:
+          title = 'Chuyển tiền đã thành công';
+          body =
+              '$summary Chỉ còn dọn bản ghi lưu trên thiết bị; không cần chuyển lại.';
+          action = FilledButton(
+            onPressed: ctrl.retryTransferCleanup,
+            child: const Text('Dọn bản ghi'),
+          );
+        case TransferOpState.unresolved:
+          title = 'Lần chuyển tiền chưa xác định';
+          body =
+              '$summary Chưa biết lần chuyển đã được thực hiện hay chưa. '
+              'Xác nhận lại sẽ gửi đúng yêu cầu cũ, không chuyển thêm một lần mới.';
+          action = FilledButton(
+            onPressed: busy ? null : ctrl.recoverTransfer,
+            child: const Text('Xác nhận lại'),
+          );
+      }
+    }
+    return Container(
+      key: const ValueKey('pending_transfer_panel'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: BbColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: BbColors.terracotta.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(body),
+          if (action != null) ...[
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerRight, child: action),
+          ],
+        ],
       ),
     );
   }

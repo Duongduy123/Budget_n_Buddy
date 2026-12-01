@@ -62,9 +62,14 @@ class MockBuddyRepo implements BuddyRepo {
           ],
         ),
         action: BuddyActionData(
-          actionType: 'CREATE_TRANSACTION',
-          description: 'Tạo chi tiêu 70k sân cầu lông',
-          payload: {'amount': 70000},
+          actionType: 'CREATE_EVENT_BUDGET',
+          description: 'Tạo sự kiện chơi cầu lông',
+          payload: {
+            'name': 'Cầu lông',
+            'totalLimit': 70000,
+            'startDate': '2026-12-20',
+            'endDate': '2026-12-21',
+          },
         ),
       );
     }
@@ -103,7 +108,12 @@ class MockBuddyRepo implements BuddyRepo {
       action: BuddyActionData(
         actionType: 'CREATE_EVENT_BUDGET',
         description: 'Tạo Event Budget cho nhóm',
-        payload: {'totalLimit': budget},
+        payload: {
+          'name': 'Hoạt động nhóm',
+          'totalLimit': budget,
+          'startDate': '2026-12-20',
+          'endDate': '2026-12-21',
+        },
       ),
     );
   }

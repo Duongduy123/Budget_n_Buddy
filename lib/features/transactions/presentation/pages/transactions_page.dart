@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/utils/financial_refresh.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
+import '../../../../core/widgets/data_status_line.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/category.dart';
@@ -11,7 +13,6 @@ import '../../../../domain/entities/transaction.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
-import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
 import '../controllers/transaction_controller.dart';
@@ -559,9 +560,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
       }
     }
 
-    final monthlyLimit = budgetCtrl.currentBudget?.totalLimit ?? 0;
-    final double? budgetRatio = monthlyLimit > 0
-        ? (totalSpent / monthlyLimit)
+    // Monthly utilization is the OFFICIAL matching-month figure (backend month
+    // spending against that month's budget), never the filtered subtotal.
+    final progress = budgetCtrl.currentProgress;
+    final monthlyLimit = progress?.budget.totalLimit ?? 0;
+    final double? budgetRatio = (progress != null && monthlyLimit > 0)
+        ? (progress.totalSpent / monthlyLimit)
         : null;
     final chartSeries = ActivityChartSeries.fromTransactions(filtered);
 
@@ -696,7 +700,32 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         metrics: metrics,
                       ),
                       const SizedBox(height: 18),
-                      if (txCtrl.state == TransactionLoadState.loading &&
+                      DataStatusLine(
+                        failed:
+                            txCtrl.state == TransactionLoadState.error &&
+                            txCtrl.allTransactions.isNotEmpty,
+                        onRetry: () => txCtrl.loadTransactions(user.id),
+                      ),
+                      if (txCtrl.state == TransactionLoadState.error &&
+                          txCtrl.allTransactions.isEmpty)
+                        SupportingGlassSurface(
+                          recipe: BbPageRecipe.activity,
+                          borderRadius: BbRadii.card,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 24,
+                          ),
+                          child: EmptyState(
+                            icon: Icons.cloud_off_outlined,
+                            title: 'Không tải được giao dịch',
+                            subtitle:
+                                txCtrl.errorMessage ??
+                                'Vui lòng kiểm tra kết nối rồi thử lại.',
+                            actionLabel: 'Tải lại',
+                            onAction: () => txCtrl.loadTransactions(user.id),
+                          ),
+                        )
+                      else if (txCtrl.state == TransactionLoadState.loading &&
                           filtered.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 40),
@@ -993,7 +1022,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
         : (totalSpent > 0 ? (personalSpent / totalSpent).clamp(0.0, 1.0) : 0.0);
 
     final ratioLeftLabel = budgetRatio != null
-        ? 'Đã chi ${(budgetRatio * 100).toStringAsFixed(1)}% hạn mức'
+        ? 'Đã dùng ${(budgetRatio * 100).toStringAsFixed(1)}% hạn mức tháng'
         : (totalSpent > 0 ? 'Tỷ trọng cá nhân / chia sẻ' : 'Chưa có chi tiêu');
     final ratioRightLabel = budgetRatio != null
         ? (budgetRatio <= 1.0
@@ -1532,6 +1561,25 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                   });
                                 },
                               ),
+                            if (tx.id != null && tx.userId == userId)
+                              _DetailPillButton(
+                                icon: Icons.edit_outlined,
+                                iconColor: BbColors.ink,
+                                textColor: BbColors.ink,
+                                label: 'Sửa',
+                                onTap: () async {
+                                  final saved = await Navigator.of(context)
+                                      .push<bool>(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              RecordExpensePage(existing: tx),
+                                        ),
+                                      );
+                                  if (saved == true && mounted) {
+                                    setState(() => _expandedTxId = null);
+                                  }
+                                },
+                              ),
                             if (tx.id != null)
                               _DetailPillButton(
                                 icon: Icons.delete_outline_rounded,
@@ -1539,17 +1587,57 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 textColor: BbColors.negative,
                                 label: 'Xóa',
                                 onTap: () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: const Text('Xóa giao dịch?'),
+                                      content: Text(
+                                        'Giao dịch "${tx.title}" sẽ bị xóa và số dư ví được hoàn lại theo máy chủ.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(ctx, false),
+                                          child: const Text('Hủy'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(ctx, true),
+                                          child: const Text('Xóa'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed != true || !mounted) return;
                                   final ok = await txCtrl.deleteTransaction(
                                     tx.id!,
                                   );
-                                  if (ok && mounted) {
-                                    setState(() => _expandedTxId = null);
-                                    context.read<DashboardController>().load(
-                                      userId,
+                                  if (!mounted) return;
+                                  if (!ok) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          txCtrl.errorMessage ??
+                                              'Không thể xóa giao dịch.',
+                                        ),
+                                      ),
                                     );
-                                    context
-                                        .read<BudgetController>()
-                                        .refreshProgress(userId);
+                                    return;
+                                  }
+                                  setState(() => _expandedTxId = null);
+                                  // The refund is the server's: re-read wallets
+                                  // (never add it locally) plus the summaries.
+                                  final refreshed =
+                                      await FinancialRefresh.afterExpenseChange(
+                                        context,
+                                        userId,
+                                      );
+                                  if (!refreshed && mounted) {
+                                    FinancialRefresh.showRefreshWarning(
+                                      context,
+                                      userId,
+                                      saved: 'Đã xóa',
+                                    );
                                   }
                                 },
                               ),

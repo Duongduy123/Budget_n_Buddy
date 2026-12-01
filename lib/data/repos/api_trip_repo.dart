@@ -3,6 +3,7 @@ import '../../core/services/api_client.dart';
 import '../../core/utils/api_fields.dart';
 import '../../core/utils/vnd_amount.dart';
 import '../../domain/entities/budget.dart';
+import '../../domain/entities/expense_allocation.dart';
 import '../../domain/entities/transaction.dart';
 import '../../domain/entities/trip.dart';
 import '../../domain/repos/trip_repo.dart';
@@ -274,6 +275,21 @@ class ApiTripRepo implements TripRepo {
   }
 
   @override
+  Future<void> addMemberByEmail(int tripId, String email) async {
+    if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
+    final clean = email.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(clean)) {
+      throw ArgumentError.value(email, 'email', 'must be a valid email address');
+    }
+    // The server resolves the account; the response is not used as membership
+    // evidence (authoritative members are reloaded by the caller).
+    await _client.post(
+      '${ApiConstants.trips}/$tripId/members',
+      body: {'email': clean},
+    );
+  }
+
+  @override
   Future<void> removeMember(int tripId, int userId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
     if (userId <= 0) throw ArgumentError('userId must be a positive integer');
@@ -312,7 +328,9 @@ class ApiTripRepo implements TripRepo {
   Future<void> setGroupCategoryLimit(int tripId, int categoryId, int limit) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
     if (categoryId <= 0) throw ArgumentError('categoryId must be a positive integer');
-    VndAmount.requireValid(limit, name: 'limit', allowZero: true);
+    // Submitted limits are positive: the backend rejects zero. (A historical
+    // zero in a RESPONSE is still readable; it is just never submitted.)
+    VndAmount.requireValid(limit, name: 'limit');
     await _client.put(
       '${ApiConstants.trips}/$tripId/budget/categories/$categoryId',
       body: {'limit': limit},
@@ -360,6 +378,40 @@ class ApiTripRepo implements TripRepo {
     return ApiFields.mapList(data, 'event transactions')
         .map(Transaction.fromJson)
         .toList();
+  }
+
+  @override
+  Future<List<ExpenseSplitShare>?> getTransactionSplits(
+    int groupBudgetId,
+    int transactionId,
+  ) async {
+    if (groupBudgetId <= 0 || transactionId <= 0) {
+      throw ArgumentError('ids must be positive integers');
+    }
+    final data = await _client.get(
+      ApiConstants.groupTransactionSplits(groupBudgetId, transactionId),
+      financial: true,
+    );
+    return [
+      for (final j in ApiFields.mapList(data, 'splits'))
+        ExpenseSplitShare(
+          userId: ApiFields.id(j, 'userId'),
+          shareAmount: ApiFields.money(j, 'shareAmount'),
+          settled: j['settled'] == true,
+        ),
+    ];
+  }
+
+  @override
+  Future<EventSummary?> getEventSummary(int groupBudgetId) async {
+    if (groupBudgetId <= 0) {
+      throw ArgumentError('groupBudgetId must be a positive integer');
+    }
+    final data = await _client.get(
+      ApiConstants.groupBudgetSummary(groupBudgetId),
+      financial: true,
+    );
+    return EventSummary.fromJson(ApiFields.map(data, 'event summary'));
   }
 
   @override

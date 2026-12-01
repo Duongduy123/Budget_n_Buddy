@@ -71,6 +71,19 @@ class Wallet {
     );
   }
 
+  /// Payload of a wallet METADATA update (PUT /wallets/{id}). Only the fields
+  /// the contract supports are sent: never `balance` (backend-owned), nor
+  /// `currency`/`linked` (immutable / unavailable), nor ids.
+  Map<String, dynamic> toMetadataJson() {
+    return {
+      'name': name,
+      'walletType': walletType,
+      if (provider != null) 'provider': provider,
+      if (maskedAccount != null) 'maskedAccount': maskedAccount,
+      'defaultWallet': defaultWallet,
+    };
+  }
+
   Map<String, dynamic> toJson() {
     return {
       if (id != null) 'id': id,

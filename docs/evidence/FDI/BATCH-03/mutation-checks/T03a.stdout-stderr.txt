@@ -1,0 +1,52 @@
+MUTATION T03a: a local fake member is added to the server list
+file: lib/features/trips/presentation/controllers/trip_controller.dart
+exit=1
+restored identical: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart
+00:00 +0: T03: member identity comes from the entered email or a real server id addMemberByEmail sends exactly the trimmed email (no id, no name)
+00:00 +1: T03: member identity comes from the entered email or a real server id invalid emails send nothing
+00:00 +2: T03: member identity comes from the entered email or a real server id addMember by real id sends that id; non-positive/unsafe ids send nothing
+00:00 +3: T03: member identity comes from the entered email or a real server id after a confirmed add, members are the SERVER list (nothing local is invented)
+00:00 +3 -1: T03: member identity comes from the entered email or a real server id after a confirmed add, members are the SERVER list (nothing local is invented) [E]
+  Expected: [2, 77]
+    Actual: MappedListIterable<TripMember, int>:[2, 77, 1]
+     Which: at location [2] is MappedListIterable<TripMember, int>:[2, 77, 1] which longer than expected
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\financial_mutation_safety_test.dart 174:9      main.<fn>.<fn>
+  
+00:00 +3 -1: T03: member identity comes from the entered email or a real server id a failed add (404/400) adds nobody and does not reload
+00:00 +4 -1: T03: member identity comes from the entered email or a real server id confirmed mutation + failed member reload: true, honest message, no fake member
+00:00 +5 -1: T03: member identity comes from the entered email or a real server id malformed member reload is not turned into members
+00:00 +6 -1: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +7 -1: T04: wallet metadata updates never carry the balance PUT contains only the contracted metadata fields
+00:00 +8 -1: T04: wallet metadata updates never carry the balance opening balance is still sent on creation (zero allowed) and transfers are unchanged
+00:00 +9 -1: T04: wallet metadata updates never carry the balance a changed balance cannot be saved or shown as confirmed (no request)
+00:00 +10 -1: T04: wallet metadata updates never carry the balance an unchanged-balance metadata edit is sent and the list reloaded from the server
+00:00 +11 -1: T05: operation record keys are random, short enough and unique per intent
+00:00 +12 -1: T05: operation record JSON round trip is exact; malformed records are rejected, not repaired
+00:00 +13 -1: T05: operation record repository: key must be 1-100 characters; absent key sends no field
+00:00 +14 -1: T05: transfer intent, persistence and recovery one stable key per intent; exact integer payload; success clears the record
+00:00 +15 -1: T05: transfer intent, persistence and recovery persistence failure produces zero requests
+00:00 +16 -1: T05: transfer intent, persistence and recovery persistence failure with the real preferences store: zero requests
+00:00 +17 -1: T05: transfer intent, persistence and recovery invalid amounts create no intent and send nothing
+00:00 +18 -1: T05: transfer intent, persistence and recovery concurrent confirmations create ONE intent and ONE request
+00:00 +19 -1: T05: transfer intent, persistence and recovery timeout: no automatic replay; explicit recovery resends the identical key and body
+00:00 +20 -1: T05: transfer intent, persistence and recovery a new transfer is refused while an intent is unresolved (no fresh key)
+00:00 +21 -1: T05: transfer intent, persistence and recovery a malformed successful response remains uncertain
+00:00 +22 -1: T05: transfer intent, persistence and recovery a valid replay response confirms the operation without a historical receipt
+00:00 +23 -1: T05: transfer intent, persistence and recovery 409 conflict: persisted, no replacement key, no automatic resend; acknowledgement is explicit
+00:00 +24 -1: T05: transfer intent, persistence and recovery 400 is a definitive rejection (record cleared, a new intent may start); 404 on first send too
+00:00 +25 -1: T05: transfer intent, persistence and recovery 404 during RECOVERY stays unresolved (the original may have applied)
+00:00 +26 -1: T05: transfer intent, persistence and recovery the pending operation survives an application restart (durable store)
+00:00 +27 -1: T05: transfer intent, persistence and recovery account switch: B never sees or dispatches A's pending transfer; A gets it back
+00:00 +28 -1: T05: transfer intent, persistence and recovery a late completion cannot touch a newer account's state; A's own record is settled
+00:00 +29 -1: T05: transfer intent, persistence and recovery a record owned by another account or a corrupt record is never restored
+00:00 +30 -1: wallet page: pending transfer panel and read-only balance an unresolved transfer shows a recovery panel; recovery resends the same request
+00:01 +31 -1: wallet page: pending transfer panel and read-only balance the edit dialog shows the balance read-only and the saved PUT omits it
+00:01 +32 -1: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T03: member identity comes from the entered email or a real server id after a confirmed add, members are the SERVER list (nothing local is invented)

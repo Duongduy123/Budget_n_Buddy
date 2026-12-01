@@ -14,6 +14,7 @@ import 'support/mock_auth_repo.dart';
 import 'support/mock_budget_repo.dart';
 import 'support/mock_category_repo.dart';
 import 'support/mock_notification_repo.dart';
+import 'package:budget_buddy/domain/repos/transaction_repo.dart';
 import 'support/mock_transaction_repo.dart';
 import 'support/mock_trip_repo.dart';
 import 'package:budget_buddy/domain/entities/activity_template.dart';
@@ -83,6 +84,7 @@ class _WalletRepo implements WalletRepo {
     required int fromWalletId,
     required int toWalletId,
     required int amount,
+    String? idempotencyKey,
   }) async {}
 }
 
@@ -129,8 +131,7 @@ class _Summary implements GetDashboardSummary {
 
 class _Trend implements GetMonthlyTrend {
   @override
-  Future<List<Map<String, dynamic>>> call(int userId, {int months = 6}) async =>
-      [];
+  Future<List<MonthlyPoint>> call(int userId, {int months = 6}) async => [];
 }
 
 class _BudgetRepoFake implements BudgetRepo {
@@ -205,6 +206,7 @@ class _CountingWalletRepo implements WalletRepo {
     required int fromWalletId,
     required int toWalletId,
     required int amount,
+    String? idempotencyKey,
   }) async {
     writes++;
   }

@@ -1,3 +1,4 @@
+import 'package:budget_buddy/domain/entities/expense_allocation.dart';
 import 'support/mock_template_repo.dart';
 import 'support/mock_wallet_repo.dart';
 import 'support/test_session.dart';
@@ -25,7 +26,7 @@ class _RecordingTxRepo extends MockTransactionRepo {
 
   @override
   Future<Transaction> addTransaction(Transaction transaction) async {
-    if (fail) throw Exception('server down');
+    if (fail) throw Exception('API Error [422]: rejected');
     added.add(transaction);
     return super.addTransaction(transaction);
   }
@@ -43,6 +44,13 @@ class _CountingTripRepo extends MockTripRepo {
   @override
   Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async =>
       const [];
+
+  @override
+  Future<EventSummary?> getEventSummary(int groupBudgetId) async => null;
+
+  @override
+  Future<List<ExpenseSplitShare>?> getTransactionSplits(int g, int t) async =>
+      null;
 }
 
 class _FakeParser implements AiParserService {
@@ -193,6 +201,11 @@ void main() {
     expect(tx.added.single.tripId, 1);
     expect(tx.added.single.paidByUserId, isNotNull);
     expect(tx.added.single.amount, 250000);
+    // Final delivery: AI-produced draft => provenance AI; the Event expense
+    // carries an EXPLICIT participant list and mode in the same request.
+    expect(tx.added.single.inputSource, 'AI');
+    expect(tx.added.single.allocation, isNotNull);
+    expect(tx.added.single.allocation!.participantUserIds, isNotEmpty);
     expect(find.byType(TripDetailPage), findsOneWidget);
     expect(trips.ledgerCalls, greaterThan(before));
     expect(tester.takeException(), isNull);

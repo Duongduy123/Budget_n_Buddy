@@ -1,0 +1,19 @@
+ lib/app.dart                                       |   6 +-
+ lib/data/repos/api_trip_repo.dart                  |  15 ++
+ lib/data/repos/api_wallet_repo.dart                |  12 +-
+ lib/domain/entities/wallet.dart                    |  13 ++
+ lib/domain/repos/trip_repo.dart                    |   5 +
+ lib/domain/repos/wallet_repo.dart                  |   4 +
+ .../presentation/controllers/trip_controller.dart  |  49 +++--
+ .../trips/presentation/pages/trip_detail_page.dart |  10 +-
+ .../widgets/add_trip_member_dialog.dart            |  51 ++---
+ .../controllers/wallet_controller.dart             | 205 +++++++++++++++++++--
+ .../wallets/presentation/pages/wallets_page.dart   |  93 +++++++++-
+ test/account_state_isolation_test.dart             |   2 +
+ test/financial_boundary_closure_test.dart          |  99 +++++-----
+ test/financial_form_validation_test.dart           |   1 +
+ test/financial_response_boundary_test.dart         |   4 +-
+ test/support/mock_trip_repo.dart                   |   5 +
+ test/support/mock_wallet_repo.dart                 |   1 +
+ test/trip_api_test.dart                            |   3 +
+ 18 files changed, 459 insertions(+), 119 deletions(-)

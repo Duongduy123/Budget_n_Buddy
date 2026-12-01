@@ -6,6 +6,7 @@ import '../../../../core/constants/app_routes.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
+import '../../../../core/widgets/data_status_line.dart';
 import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/landscape/landscape_time_controller.dart';
 import '../../../../core/widgets/finance_chart_panel.dart';
@@ -359,24 +360,20 @@ class _DashboardPageState extends State<DashboardPage> {
     // Build chart data from real controller state
     final List<PeriodBarPoint> chartPoints;
     if (_isMonthlyPeriod) {
-      final trend = dashCtrl.monthlyTrend;
-      chartPoints = trend.map((m) {
-        final monthNum = (m['month'] as num?)?.toInt() ?? 1;
-        final exp = (m['total'] as num?)?.toDouble() ?? 0;
-        final refBudget = (budgetLimit ?? 5000000).toDouble();
-        return PeriodBarPoint(
-          label: 'T$monthNum',
-          income: refBudget,
-          expense: exp,
-        );
-      }).toList();
+      chartPoints = dashCtrl.monthlyTrend
+          .map(
+            (m) => PeriodBarPoint(
+              label: 'T${m.month}',
+              expense: m.spending.toDouble(),
+              budget: m.budgetLimit?.toDouble(),
+            ),
+          )
+          .toList();
     } else {
       final weekly = summary?.weeklyData ?? [];
-      final weeklyCap = ((budgetLimit ?? 5000000) / 4).roundToDouble();
       chartPoints = List.generate(weekly.length, (i) {
         return PeriodBarPoint(
           label: 'Tuần ${i + 1}',
-          income: weeklyCap,
           expense: weekly[i].total.toDouble(),
         );
       });
@@ -385,13 +382,9 @@ class _DashboardPageState extends State<DashboardPage> {
     // Period change calculation from real trend
     String changeText = 'Ổn định';
     if (dashCtrl.monthlyTrend.length >= 2) {
-      final prev =
-          (dashCtrl.monthlyTrend[dashCtrl.monthlyTrend.length - 2]['total']
-                  as num?)
-              ?.toDouble() ??
-          0;
-      final curr =
-          (dashCtrl.monthlyTrend.last['total'] as num?)?.toDouble() ?? 0;
+      final prev = dashCtrl.monthlyTrend[dashCtrl.monthlyTrend.length - 2].spending
+          .toDouble();
+      final curr = dashCtrl.monthlyTrend.last.spending.toDouble();
       if (prev > 0) {
         final pct = (((curr - prev) / prev) * 100).round();
         changeText = pct >= 0 ? '+$pct% so kỳ trước' : '$pct% so kỳ trước';
@@ -556,7 +549,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     children: [
                       Expanded(
                         child: _HeroMetricCol(
-                          icon: Icons.south_west_rounded,
+                          icon: hasBudget
+                              ? Icons.flag_outlined
+                              : Icons.account_balance_wallet_outlined,
                           iconColor: BbColors.emeraldPositive,
                           label: hasBudget ? 'Hạn mức tháng' : 'Tổng ví',
                           amount: Formatters.formatVND(inflowDisplay),
@@ -675,7 +670,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Biểu đồ thu chi định kỳ',
+                                    'Biểu đồ chi tiêu định kỳ',
                                     style: BbTypography.metadata(
                                       size: 12,
                                       color: BbColors.mutedStrong,
@@ -698,6 +693,13 @@ class _DashboardPageState extends State<DashboardPage> {
                     },
                   ),
                   const SizedBox(height: 10),
+                  DataStatusLine(
+                    failed: dashCtrl.state == LoadState.error,
+                    message: summary == null
+                        ? 'Chưa tải được số liệu tháng này; các số 0 bên trên chỉ là chưa có dữ liệu.'
+                        : 'Làm mới thất bại, số liệu có thể đã cũ.',
+                    onRetry: () => dashCtrl.load(user.id),
+                  ),
                   SupportingGlassSurface(
                     recipe: BbPageRecipe.home,
                     key: const Key('personal_finance_card'),

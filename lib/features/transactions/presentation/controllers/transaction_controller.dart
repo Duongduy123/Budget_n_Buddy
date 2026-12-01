@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/utils/api_fields.dart';
+import '../../../../core/utils/write_outcome.dart';
+import '../../../../domain/entities/expense_allocation.dart';
 import '../../../../domain/entities/transaction.dart';
 import '../../../../domain/usecases/transaction_usecases.dart';
 
@@ -12,13 +14,29 @@ class TransactionController extends ChangeNotifier {
   final DeleteTransaction _deleteTransaction;
   final SearchAndFilterTransactions _searchFilter;
 
+  // ignore: prefer_initializing_formals
+  final GetTransactionById? _getById;
+
   TransactionController(
     this._getTransactions,
     this._addTransaction,
     this._updateTransaction,
     this._deleteTransaction,
-    this._searchFilter,
-  );
+    this._searchFilter, {
+    GetTransactionById? getById,
+  }) : _getById = getById; // ignore: prefer_initializing_formals
+
+  /// The CURRENT server record of one expense (edit review starts from it, not
+  /// from a cached list row). Throws when it cannot be read; null = not found.
+  Future<Transaction?> fetchCurrent(int id) async {
+    if (_closed) return null;
+    final byId = _getById;
+    if (byId != null) return byId(id);
+    for (final t in await _getTransactions(_currentUserId ?? 0)) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
 
   TransactionLoadState _state = TransactionLoadState.initial;
   List<Transaction> _allTransactions = [];
@@ -31,14 +49,24 @@ class TransactionController extends ChangeNotifier {
   String _sortBy = 'date_desc';
   bool _isSubmitting = false;
 
-  /// A create answered with an unusable 2xx: the server may have committed it.
-  /// Repeating the create is refused until a successful reload (T07 reconciles).
-  bool _writeOutcomeUnknown = false;
+  /// A create whose outcome is unknown (timeout, dropped connection, 5xx or an
+  /// unusable 2xx): the server may have committed it. A NEW create is refused
+  /// until the user acknowledges that they inspected the list; a later GET
+  /// never decides it (a similar-looking row proves nothing either way).
+  final WriteOutcomeGuard _unknownWrite = WriteOutcomeGuard();
+  bool get writeOutcomeUnknown => _unknownWrite.isUnknown;
 
-  /// Latest read ticket at the moment the uncertainty was recorded: only a read
-  /// STARTED after it (a ticket above this) may clear the barrier.
-  int _unknownBarrier = 0;
-  bool get writeOutcomeUnknown => _writeOutcomeUnknown;
+  /// Id of the expense created by the latest CONFIRMED [addTransaction].
+  int? _lastCreatedId;
+  int? get lastCreatedId => _lastCreatedId;
+
+  /// The user inspected the list after an uncertain create and allows a NEW,
+  /// separately reviewed submission. It is not a retry of the unknown one.
+  void acknowledgeUnknownWrite() {
+    _unknownWrite.acknowledge();
+    _errorMessage = null;
+    notifyListeners();
+  }
 
   TransactionLoadState get state => _state;
   List<Transaction> get transactions => _filteredTransactions;
@@ -93,7 +121,7 @@ class TransactionController extends ChangeNotifier {
     _filterEndDate = null;
     _sortBy = 'date_desc';
     _isSubmitting = false;
-    _writeOutcomeUnknown = false;
+    _unknownWrite.reset();
     notifyListeners();
   }
 
@@ -123,9 +151,6 @@ class TransactionController extends ChangeNotifier {
         _allTransactions = fetched;
         _applyFilters();
         _state = TransactionLoadState.loaded;
-        if (seq > _unknownBarrier) {
-          _writeOutcomeUnknown = false; // a read begun after the uncertain write
-        }
       } catch (e) {
         if (epoch != _epoch || seq != _readSeq) return;
         _errorMessage = 'Không thể tải giao dịch. Vui lòng thử lại.';
@@ -147,11 +172,13 @@ class TransactionController extends ChangeNotifier {
     int? walletId,
     int? tripId,
     int? paidByUserId,
+    String? inputSource,
+    ExpenseAllocation? allocation,
   }) async {
     if (_closed || _isSubmitting) return false;
-    if (_writeOutcomeUnknown) {
+    if (_unknownWrite.isUnknown) {
       _errorMessage =
-          'Kết quả lần lưu trước chưa xác định. Hãy tải lại danh sách giao dịch để kiểm tra trước khi lưu lại.';
+          'Kết quả lần lưu trước chưa xác định. Hãy kiểm tra danh sách giao dịch rồi xác nhận trước khi lưu một khoản mới.';
       notifyListeners();
       return false;
     }
@@ -171,11 +198,14 @@ class TransactionController extends ChangeNotifier {
         walletId: walletId,
         tripId: tripId,
         paidByUserId: paidByUserId,
+        inputSource: inputSource,
+        allocation: allocation,
         createdAt: DateTime.now(),
       );
       final added = await _addTransaction(tx);
       if (epoch != _epoch) return true; // account changed: caller only
       _writeSeq++;
+      _lastCreatedId = added.id;
       _allTransactions.insert(0, added);
       _applyFilters();
       _isSubmitting = false;
@@ -183,12 +213,14 @@ class TransactionController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
-      if (e is ApiDataException && e.writeOutcomeUnknown) {
-        _writeOutcomeUnknown = true;
-        _unknownBarrier = _readSeq;
-        _errorMessage = e.toString();
-      } else {
+      if (WriteOutcome.isDefinitiveRejection(e)) {
         _errorMessage = 'Không thể thêm giao dịch. Vui lòng thử lại.';
+      } else {
+        _unknownWrite.markUnknown();
+        _errorMessage = e is ApiDataException
+            ? e.toString()
+            : 'Chưa xác định giao dịch đã được lưu hay chưa (mất kết nối hoặc quá thời gian). '
+                  'Hãy kiểm tra danh sách giao dịch trước khi lưu lại.';
       }
       _isSubmitting = false;
       notifyListeners();
@@ -213,13 +245,24 @@ class TransactionController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
-      _errorMessage = (e is ApiDataException && e.writeOutcomeUnknown)
-          ? e.toString()
-          : 'Không thể cập nhật giao dịch. Vui lòng thử lại.';
+      _errorMessage = WriteOutcome.isDefinitiveRejection(e)
+          ? _rejectionText(e, 'Không thể cập nhật giao dịch. Vui lòng thử lại.')
+          : (e is ApiDataException
+                ? e.toString()
+                : 'Chưa xác định bản chỉnh sửa đã được lưu hay chưa. Hãy tải lại giao dịch để kiểm tra rồi mở lại để sửa tiếp.');
       _isSubmitting = false;
       notifyListeners();
       return false;
     }
+  }
+
+  /// The server's own refusal (settled, forbidden, not found ...), shown as-is.
+  static String _rejectionText(Object e, String fallback) {
+    final m = RegExp(r'API Error \[\d{3}\]:\s*(.*)$', dotAll: true)
+        .firstMatch(e.toString());
+    final body = m?.group(1)?.trim() ?? '';
+    final msg = RegExp(r'"message"\s*:\s*"([^"]+)"').firstMatch(body)?.group(1);
+    return msg == null || msg.isEmpty ? fallback : '$fallback ($msg)';
   }
 
   Future<bool> deleteTransaction(int id) async {
@@ -235,7 +278,9 @@ class TransactionController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
-      _errorMessage = 'Không thể xóa giao dịch.';
+      _errorMessage = WriteOutcome.isDefinitiveRejection(e)
+          ? _rejectionText(e, 'Không thể xóa giao dịch.')
+          : 'Chưa xác định giao dịch đã được xóa hay chưa. Hãy tải lại danh sách để kiểm tra.';
       notifyListeners();
       return false;
     }

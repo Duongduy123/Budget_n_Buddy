@@ -88,6 +88,23 @@ class MockTransactionRepo implements TransactionRepo {
   }
 
   @override
+  Future<List<MonthlyPoint>> getMonthlyTrend(int userId, {int months = 6}) async {
+    final now = DateTime.now();
+    final out = <MonthlyPoint>[];
+    for (var i = months - 1; i >= 0; i--) {
+      final d = DateTime(now.year, now.month - i, 1);
+      out.add(
+        MonthlyPoint(
+          year: d.year,
+          month: d.month,
+          spending: await getTotalSpendingForMonth(userId, d.year, d.month),
+        ),
+      );
+    }
+    return out;
+  }
+
+  @override
   Future<Map<int, int>> getSpendingByCategory(
       int userId, int year, int month) async {
     final result = <int, int>{};

@@ -273,3 +273,54 @@ class EventMemberSummary {
     );
   }
 }
+
+
+/// Authoritative Event spending summary from
+/// `GET /api/group-budgets/{groupBudgetId}/summary` (the Event's own
+/// `groupBudgetId`; the Event id and the GroupBudget id are different
+/// namespaces). Every member's expenses are included.
+class EventSummary {
+  final int groupBudgetId;
+
+  /// Tracking-only Events have no limit (null).
+  final int? totalLimit;
+  final int totalSpent;
+
+  /// Null for tracking-only; negative when over the limit.
+  final int? remainingBudget;
+  final int activeMemberCount;
+
+  /// Group-wide unpaid debt (not the actor's own obligation).
+  final int totalOutstandingDebt;
+  final int unallocatedAmount;
+
+  const EventSummary({
+    required this.groupBudgetId,
+    this.totalLimit,
+    required this.totalSpent,
+    this.remainingBudget,
+    required this.activeMemberCount,
+    required this.totalOutstandingDebt,
+    required this.unallocatedAmount,
+  });
+
+  factory EventSummary.fromJson(Map<String, dynamic> j) {
+    final members = j['activeMemberCount'];
+    if (members is! int || members < 0) {
+      throw const ApiDataException('activeMemberCount: not a count');
+    }
+    return EventSummary(
+      groupBudgetId: ApiFields.id(j, 'groupBudgetId'),
+      totalLimit: ApiFields.optionalMoney(j, 'totalLimit'),
+      totalSpent: ApiFields.money(j, 'totalSpent'),
+      remainingBudget: ApiFields.optionalMoney(
+        j,
+        'remainingBudget',
+        allowNegative: true,
+      ),
+      activeMemberCount: members,
+      totalOutstandingDebt: ApiFields.money(j, 'totalOutstandingDebt'),
+      unallocatedAmount: ApiFields.money(j, 'unallocatedAmount'),
+    );
+  }
+}

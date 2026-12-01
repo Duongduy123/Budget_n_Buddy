@@ -1,3 +1,4 @@
+import 'package:budget_buddy/domain/entities/expense_allocation.dart';
 import 'mock_data.dart';
 import 'package:budget_buddy/domain/entities/budget.dart';
 import 'package:budget_buddy/domain/entities/transaction.dart';
@@ -81,6 +82,11 @@ class MockTripRepo implements TripRepo {
   }
 
   @override
+  Future<void> addMemberByEmail(int tripId, String email) async {
+    throw UnsupportedError('test fake: no account directory');
+  }
+
+  @override
   Future<List<TripMember>> getMembers(int tripId) async {
     final idx = _trips.indexWhere((t) => t.id == tripId);
     if (idx == -1) throw Exception('Trip not found: $tripId');
@@ -135,5 +141,12 @@ class MockTripRepo implements TripRepo {
 
   @override
   Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async =>
+      null;
+
+  @override
+  Future<EventSummary?> getEventSummary(int groupBudgetId) async => null;
+
+  @override
+  Future<List<ExpenseSplitShare>?> getTransactionSplits(int g, int t) async =>
       null;
 }

@@ -160,3 +160,18 @@ Independently accepted (PASS scoped, 2026-12-01): `docs/FDI-BATCH-02-INDEPENDENT
 - **Input:** `VndAmount` validates the original text (plain digits, 0..9007199254740991, endpoint-specific zero/null); lossy digit filters removed from money fields; repository submission guards send zero requests for invalid amounts.
 - **Responses:** `ApiFields` strict readers; `ApiClient` opt-in `financial` mode (via `FinancialApi`) with `ExactJson` keeping non-exact numeric tokens; 204 is the only absence; unknown write outcomes (`ApiDataException.writeOutcomeUnknown`) with repeat guards; field-specific dates; nullable UTC audit timestamps never sent or invented; event identity and limits validated before further mutations.
 - **Limitations:** other endpoints keep the ordinary decoder; no live-backend or full-app browser verification; T03/T04/T05/T07 pending.
+
+## 13. FRONTEND-FINAL-DELIVERY (P1-P5): offline MVP implementation complete (local checkpoint, NOT accepted)
+
+**Status (2026-12-01):** offline implementation checkpoint only. It is neither independent acceptance nor release acceptance. Full detail: `docs/FRONTEND_FINAL_IMPLEMENTATION_REPORT.md`; evidence `docs/evidence/FDI/FINAL/`.
+
+- **Results (final source, executed in one run):** native 660 passed, 2 documented baseline failures (`persistent_header_test` "Personal Finance", `unit_test` "GetDashboardSummary ... demo user"; both fail identically at HEAD `6571d3b` in a clean worktree); compiled Web 17/17 (no foreign requests, no page errors); `flutter analyze` no issues; 79 execution-time hashes rechecked, 0 mismatches.
+- **Final FDI dispositions:** the 32-row matrix is in the report, section 5. FDI-010 is a partial MVP subset.
+- **Live integration: NOT RUN** (needs a separately authorized isolated runtime). **Release readiness: NOT CLAIMED.** No browser run of the full app; layout checked by widget tests only.
+- **Deferred MVP features:** offsets, templates, SAVE_PLAN (disabled), bank link/sync (unavailable), standalone GroupBudget UI, historical income, image attachment storage, synced savings, Event description.
+- **Known limitations:**
+  - A transfer or payment whose recovery is repeatedly rejected cannot be dismissed (owner decision).
+  - Unknown-outcome acknowledgement methods exist on the transaction, wallet and Event controllers, but no screen calls them yet. The barrier therefore stays armed until sign-out; this is safe but not convenient. Acknowledgement only permits a NEW, separately reviewed submission and never proves non-execution.
+  - Event category limits are sent as one PUT/DELETE per category. A timeout is shown as "rejected or outcome unknown" and only the failed items are re-sent on request; the retry targets an absolute per-category value or a delete, so it cannot double-apply, but a repeated DELETE may answer 404.
+  - Event Details reloads only when opened after an edit from Activity; `AiExpenseSheet` is unreachable and would save without AI provenance if re-enabled.
+- **Next:** P3-INT-01 (live integration) once a runtime is authorized.

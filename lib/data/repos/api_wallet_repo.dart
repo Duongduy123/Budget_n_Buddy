@@ -9,7 +9,8 @@ import '../../domain/repos/wallet_repo.dart';
 class ApiWalletRepo implements WalletRepo {
   final FinancialApi _client;
 
-  ApiWalletRepo({ApiClient? client}) : _client = FinancialApi(client ?? ApiClient());
+  ApiWalletRepo({ApiClient? client})
+    : _client = FinancialApi(client ?? ApiClient());
 
   @override
   Future<List<Wallet>> getWallets(int userId) async {
@@ -29,7 +30,10 @@ class ApiWalletRepo implements WalletRepo {
       body: wallet.toJson(),
     );
     return ApiFields.decodeWrite(
-      () => Wallet.fromJson(ApiFields.map(data, 'wallet', write: true), write: true),
+      () => Wallet.fromJson(
+        ApiFields.map(data, 'wallet', write: true),
+        write: true,
+      ),
     );
   }
 
@@ -40,10 +44,13 @@ class ApiWalletRepo implements WalletRepo {
     }
     final data = await _client.put(
       '${ApiConstants.wallet(wallet.id!)}?userId=${wallet.userId}',
-      body: wallet.toJson(),
+      body: wallet.toMetadataJson(),
     );
     return ApiFields.decodeWrite(
-      () => Wallet.fromJson(ApiFields.map(data, 'wallet', write: true), write: true),
+      () => Wallet.fromJson(
+        ApiFields.map(data, 'wallet', write: true),
+        write: true,
+      ),
     );
   }
 
@@ -53,15 +60,16 @@ class ApiWalletRepo implements WalletRepo {
       '${ApiConstants.walletSync(walletId)}?userId=$userId',
     );
     return ApiFields.decodeWrite(
-      () => Wallet.fromJson(ApiFields.map(data, 'wallet', write: true), write: true),
+      () => Wallet.fromJson(
+        ApiFields.map(data, 'wallet', write: true),
+        write: true,
+      ),
     );
   }
 
   @override
   Future<void> deleteWallet(int userId, int walletId) async {
-    await _client.delete(
-      '${ApiConstants.wallet(walletId)}?userId=$userId',
-    );
+    await _client.delete('${ApiConstants.wallet(walletId)}?userId=$userId');
   }
 
   @override
@@ -70,14 +78,35 @@ class ApiWalletRepo implements WalletRepo {
     required int fromWalletId,
     required int toWalletId,
     required int amount,
+    String? idempotencyKey,
   }) async {
     VndAmount.requireValid(amount, name: 'amount'); // positive, JS-safe
+    if (userId <= 0 ||
+        userId > VndAmount.maxSafe ||
+        fromWalletId <= 0 ||
+        toWalletId <= 0 ||
+        fromWalletId > VndAmount.maxSafe ||
+        toWalletId > VndAmount.maxSafe ||
+        fromWalletId == toWalletId) {
+      throw ArgumentError(
+        'transfer needs a positive owner and two distinct wallet ids',
+      );
+    }
+    if (idempotencyKey != null &&
+        (idempotencyKey.trim().isEmpty || idempotencyKey.length > 100)) {
+      throw ArgumentError.value(
+        idempotencyKey,
+        'idempotencyKey',
+        'must be 1-100 characters',
+      );
+    }
     final data = await _client.post(
       '${ApiConstants.walletTransfer}?userId=$userId',
       body: {
         'fromWalletId': fromWalletId,
         'toWalletId': toWalletId,
         'amount': amount,
+        'idempotencyKey': ?idempotencyKey,
       },
     );
     // Contract: 200 with the two WalletDto objects. A 2xx that does not match is
@@ -94,9 +123,10 @@ class ApiWalletRepo implements WalletRepo {
 
   List<Wallet> _transferWallets(Object? data) {
     return ApiFields.decodeWrite(
-      () => ApiFields.mapList(data, 'transfer response')
-          .map((j) => Wallet.fromJson(j, write: true))
-          .toList(),
+      () => ApiFields.mapList(
+        data,
+        'transfer response',
+      ).map((j) => Wallet.fromJson(j, write: true)).toList(),
     );
   }
 }

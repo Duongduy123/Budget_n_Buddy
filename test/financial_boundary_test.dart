@@ -212,7 +212,7 @@ void main() {
     );
 
     test(
-      'event limits: unsafe values are refused, zero category limit allowed',
+      'event limits: unsafe values and a zero category limit are refused before any request',
       () async {
         final net = _Net((r) => http.Response('', 204));
         final repo = ApiTripRepo(client: net.client);
@@ -225,8 +225,14 @@ void main() {
           repo.setGroupCategoryLimit(5, 3, maxSafe + 1),
           throwsArgumentError,
         );
+        // Final delivery P3: submitted category limits are positive (the backend
+        // rejects zero), so zero is refused locally for the newly enabled editor.
+        await expectLater(
+          repo.setGroupCategoryLimit(5, 3, 0),
+          throwsArgumentError,
+        );
         expect(net.count, 0);
-        await repo.setGroupCategoryLimit(5, 3, 0);
+        await repo.setGroupCategoryLimit(5, 3, 1);
         await repo.updateBudgetLimit(
           5,
           null,

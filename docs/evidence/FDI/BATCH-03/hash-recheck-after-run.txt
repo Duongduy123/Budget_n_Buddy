@@ -1,0 +1,23 @@
+lib/app.dart: OK
+lib/data/local/transfer_operation_store.dart: OK
+lib/data/repos/api_trip_repo.dart: OK
+lib/data/repos/api_wallet_repo.dart: OK
+lib/domain/entities/wallet.dart: OK
+lib/domain/entities/wallet_transfer_operation.dart: OK
+lib/domain/repos/trip_repo.dart: OK
+lib/domain/repos/wallet_repo.dart: OK
+lib/features/trips/presentation/controllers/trip_controller.dart: OK
+lib/features/trips/presentation/pages/trip_detail_page.dart: OK
+lib/features/trips/presentation/widgets/add_trip_member_dialog.dart: OK
+lib/features/wallets/presentation/controllers/wallet_controller.dart: OK
+lib/features/wallets/presentation/pages/wallets_page.dart: OK
+test/account_state_isolation_test.dart: OK
+test/financial_boundary_closure_test.dart: OK
+test/financial_form_validation_test.dart: OK
+test/financial_mutation_safety_test.dart: OK
+test/financial_response_boundary_test.dart: OK
+test/support/mock_trip_repo.dart: OK
+test/support/mock_wallet_repo.dart: OK
+test/trip_api_test.dart: OK
+test/web/transfer_operation_web_entry.dart: OK
+mismatches=0

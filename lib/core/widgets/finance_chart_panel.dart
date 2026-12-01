@@ -7,19 +7,25 @@ import '../constants/formatters.dart';
 import '../design/app_typography.dart';
 import '../design/design_tokens.dart';
 
+/// One chart period: ACTUAL expenses and, only when the backend has a budget
+/// for that same period, that budget. There is no income series.
 class PeriodBarPoint {
   final String label;
-  final double income;
   final double expense;
+
+  /// The budget set for the SAME month (never today's budget repeated for
+  /// other months); null when none was set.
+  final double? budget;
 
   const PeriodBarPoint({
     required this.label,
-    required this.income,
     required this.expense,
+    this.budget,
   });
 }
 
-/// Grouped vertical bar chart comparing independent Income (sage) and Expense (lavenderStrong).
+/// Vertical bar chart of expenses (lavenderStrong) per period, with the
+/// matching-month budget (sage) beside it where one exists.
 class FinanceComparisonChart extends StatelessWidget {
   final List<PeriodBarPoint> points;
   final double height;
@@ -45,8 +51,13 @@ class FinanceComparisonChart extends StatelessWidget {
     }
 
     double maxVal = 0;
+    var anyBudget = false;
     for (final p in points) {
-      if (p.income > maxVal) maxVal = p.income;
+      final b = p.budget;
+      if (b != null) {
+        anyBudget = true;
+        if (b > maxVal) maxVal = b;
+      }
       if (p.expense > maxVal) maxVal = p.expense;
     }
     final safeMax = maxVal <= 0 ? 1000000.0 : maxVal * 1.24;
@@ -128,7 +139,7 @@ class FinanceComparisonChart extends StatelessWidget {
                       fitInsideVertically: true,
                       direction: TooltipDirection.auto,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                        final label = rodIndex == 0 ? 'Thu' : 'Chi';
+                        final label = rodIndex == 0 ? 'Chi' : 'Hạn mức';
                         return BarTooltipItem(
                           '$label: ${Formatters.formatVND(rod.toY.round())}',
                           BbTypography.metadata(
@@ -148,14 +159,6 @@ class FinanceComparisonChart extends StatelessWidget {
                       barsSpace: 3,
                       barRods: [
                         BarChartRodData(
-                          toY: pt.income,
-                          width: 7,
-                          color: BbColors.sage,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
-                          ),
-                        ),
-                        BarChartRodData(
                           toY: pt.expense,
                           width: 7,
                           color: BbColors.lavenderStrong,
@@ -163,6 +166,15 @@ class FinanceComparisonChart extends StatelessWidget {
                             top: Radius.circular(4),
                           ),
                         ),
+                        if (pt.budget != null)
+                          BarChartRodData(
+                            toY: pt.budget!,
+                            width: 7,
+                            color: BbColors.sage,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                          ),
                       ],
                     );
                   }),
@@ -176,11 +188,15 @@ class FinanceComparisonChart extends StatelessWidget {
               spacing: 12,
               runSpacing: 4,
               children: [
-                _LegendDot(color: BbColors.sage, label: 'Thu nhập (₫)'),
                 _LegendDot(
                   color: BbColors.lavenderStrong,
                   label: 'Chi tiêu (₫)',
                 ),
+                if (anyBudget)
+                  _LegendDot(
+                    color: BbColors.sage,
+                    label: 'Hạn mức (₫)',
+                  ),
               ],
             ),
           ],

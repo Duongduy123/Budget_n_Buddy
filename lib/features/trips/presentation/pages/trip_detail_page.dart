@@ -1,3 +1,6 @@
+import '../../../budgets/presentation/widgets/category_limits_dialog.dart';
+import '../../../payments/presentation/pages/debts_page.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -328,6 +331,10 @@ class _TripDetailPageState extends State<TripDetailPage> {
             ),
           ),
         ],
+        Align(
+          alignment: Alignment.centerRight,
+          child: MyDebtsEntryButton(eventId: trip.id),
+        ),
         _Note(
           f.hasLimit
               ? 'Dự kiến/người là phép chia ngân sách theo số thành viên hiện tại, không phải công nợ hay số tiền phải tất toán.'
@@ -571,6 +578,25 @@ class _TripDetailPageState extends State<TripDetailPage> {
               ],
             ),
           ),
+        if (canEditBudget)
+          PopupMenuItem<String>(
+            value: 'limits',
+            height: 44,
+            child: Row(
+              children: [
+                const Icon(Icons.tune_rounded, size: 18, color: BbColors.brand),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Giới hạn theo danh mục',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BbTypography.label(size: 12.5, color: BbColors.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
         PopupMenuItem<String>(
           value: 'delete',
           height: 44,
@@ -601,8 +627,82 @@ class _TripDetailPageState extends State<TripDetailPage> {
     if (!context.mounted) return;
     if (choice == 'budget') {
       await _editBudget(context, trip, tripCtrl);
+    } else if (choice == 'limits') {
+      await _editCategoryLimits(context, trip, tripCtrl);
     } else if (choice == 'delete') {
       await _confirmDelete(context, trip, tripCtrl);
+    }
+  }
+
+  Future<void> _editCategoryLimits(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+  ) async {
+    final id = trip.id ?? widget.tripId;
+    final messenger = ScaffoldMessenger.of(context);
+    final categories = context.read<CategoryController>().visibleCategories;
+    Map<int, int> current;
+    try {
+      current = await tripCtrl.loadCategoryLimits(id);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Chưa tải được giới hạn danh mục hiện tại; chưa thể sửa.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) return;
+    final desired = await CategoryLimitsDialog.show(
+      context,
+      title: 'Giới hạn theo danh mục',
+      categories: categories,
+      initial: current,
+    );
+    if (desired == null || !context.mounted) return;
+    var results = await tripCtrl.applyCategoryLimits(
+      id,
+      desired: desired,
+      current: current,
+    );
+    // Report each category's own outcome; retry ONLY the rejected ones, and
+    // only when the user asks (successful writes are never repeated).
+    while (context.mounted) {
+      final failed = results.where((r) => !r.ok).toList();
+      if (failed.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Đã cập nhật giới hạn danh mục')),
+        );
+        break;
+      }
+      if (!context.mounted) return;
+      final retry = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Một số giới hạn chưa được lưu'),
+          content: Text(
+            'Đã lưu ${results.length - failed.length}/${results.length} thay đổi. '
+            '${failed.length} danh mục bị từ chối hoặc chưa rõ kết quả. '
+            'Chỉ các mục lỗi sẽ được gửi lại.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Để sau'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Thử lại các mục lỗi'),
+            ),
+          ],
+        ),
+      );
+      if (retry != true || !context.mounted) break;
+      final retried = await tripCtrl.retryCategoryLimits(id, failed);
+      results = [...results.where((r) => r.ok), ...retried];
     }
   }
 
@@ -681,17 +781,17 @@ class _TripDetailPageState extends State<TripDetailPage> {
     TripController tripCtrl,
   ) async {
     final effectiveId = trip.id ?? widget.tripId;
-    final newMember = await AddTripMemberDialog.show(context, effectiveId);
-    if (newMember != null) {
-      final ok = await tripCtrl.addMember(effectiveId, newMember);
+    final email = await AddTripMemberDialog.show(context, effectiveId);
+    if (email != null) {
+      final ok = await tripCtrl.addMemberByEmail(effectiveId, email);
       if (ok) _ws.load(silent: true);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               ok
-                  ? 'Đã thêm ${newMember.name} vào nhóm'
-                  : 'Không thể thêm thành viên',
+                  ? (tripCtrl.errorMessage ?? 'Đã thêm thành viên vào nhóm')
+                  : (tripCtrl.errorMessage ?? 'Không thể thêm thành viên'),
             ),
             backgroundColor: ok ? BbColors.brand : BbColors.negative,
           ),

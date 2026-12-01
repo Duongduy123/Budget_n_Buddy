@@ -1,3 +1,6 @@
+import 'features/notifications/presentation/notification_target.dart';
+import 'data/local/transfer_operation_store.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +16,9 @@ import 'core/theme/app_theme.dart';
 import 'data/repos/api_auth_repo.dart';
 import 'data/repos/api_budget_repo.dart';
 import 'data/repos/api_category_repo.dart';
+import 'data/local/member_payment_store.dart';
 import 'data/repos/api_notification_repo.dart';
+import 'data/repos/api_payment_repo.dart';
 import 'data/repos/api_template_repo.dart';
 import 'data/repos/api_transaction_repo.dart';
 import 'data/repos/api_trip_repo.dart';
@@ -22,6 +27,7 @@ import 'domain/repos/auth_repo.dart';
 import 'domain/repos/budget_repo.dart';
 import 'domain/repos/category_repo.dart';
 import 'domain/repos/notification_repo.dart';
+import 'domain/repos/payment_repo.dart';
 import 'domain/repos/template_repo.dart';
 import 'domain/repos/transaction_repo.dart';
 import 'domain/repos/trip_repo.dart';
@@ -42,6 +48,8 @@ import 'features/dashboard/presentation/pages/home_shell.dart';
 import 'features/finance/presentation/pages/personal_finance_page.dart';
 import 'features/notifications/presentation/controllers/notification_controller.dart';
 import 'features/notifications/presentation/pages/notifications_sheet.dart';
+import 'features/payments/presentation/controllers/payment_controller.dart';
+import 'features/payments/presentation/pages/debts_page.dart';
 import 'features/templates/presentation/controllers/template_controller.dart';
 import 'features/transactions/presentation/controllers/transaction_controller.dart';
 import 'features/transactions/presentation/pages/record_expense_page.dart';
@@ -110,6 +118,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final TripController _tripController;
   late final TemplateController _templateController;
   late final WalletController _walletController;
+  late final PaymentRepo _paymentRepo;
+  late final PaymentController _paymentController;
   late final NotificationController _notificationController;
   late final PushNotificationService _pushService;
   late final BuddyController _buddyController;
@@ -129,6 +139,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final AddTransaction _addTransaction;
   late final UpdateTransaction _updateTransaction;
   late final DeleteTransaction _deleteTransaction;
+  late final GetTransactionById _getTransactionById;
   late final SearchAndFilterTransactions _searchFilter;
 
   @override
@@ -150,13 +161,35 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _templateRepo = widget.templateRepo ?? ApiTemplateRepo(client: client);
     _templateController = TemplateController(_templateRepo);
     _walletRepo = widget.walletRepo ?? ApiWalletRepo(client: client);
-    _walletController = WalletController(_walletRepo);
+    _walletController = WalletController(
+      _walletRepo,
+      store: SharedPrefsTransferOperationStore(),
+    );
+    _paymentRepo = ApiPaymentRepo(client: client);
+    _paymentController =
+        PaymentController(_paymentRepo, store: SharedPrefsMemberPaymentStore())
+          ..onConfirmed = (userId) {
+            if (_walletController.currentUserId == userId) {
+              _walletController.loadWallets(userId);
+            }
+            if (_notificationController.currentUserId == userId) {
+              _notificationController.load(userId);
+            }
+          };
     _buddyRepo = ApiBuddyRepo(client: client);
     _buddyController = BuddyController(
       repo: _buddyRepo,
       getUserId: () =>
           _authController.isAuthenticated ? _authController.user?.id : null,
     );
+    _buddyController.onActionConfirmed = (owner, action, result) {
+      // A confirmed Event creation: re-read the authoritative Event list (the
+      // Event is only shown once the server returns it); never POST again.
+      if (action.actionType == 'CREATE_EVENT_BUDGET' &&
+          _tripController.currentUserId == owner) {
+        _tripController.refresh();
+      }
+    };
     _themeController = ThemeController()..load();
 
     _pushService =
@@ -167,9 +200,27 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
 
     _pushService.onNavigate = (route, args) {
       if (route == AppRoutes.home) {
-        _navigatorKey.currentState?.pushNamed(AppRoutes.home, arguments: args);
+        final ctx = _navigatorKey.currentContext;
+        final bid = args['budgetId'] is int
+            ? args['budgetId'] as int
+            : int.tryParse('${args['budgetId'] ?? ''}');
+        if (ctx != null && bid != null) {
+          openNotificationTarget(ctx, budgetId: bid);
+        } else {
+          _navigatorKey.currentState?.pushNamed(AppRoutes.home, arguments: args);
+        }
       } else if (route == AppRoutes.trips) {
-        _navigatorKey.currentState?.pushNamed(AppRoutes.trips, arguments: args);
+        // A push click is only a prompt to open the real target for the
+        // CURRENT account (ids arrive as text); it never replays a mutation.
+        final ctx = _navigatorKey.currentContext;
+        if (ctx != null) {
+          int? id(Object? v) => v is int ? v : int.tryParse('${v ?? ''}');
+          openNotificationTarget(
+            ctx,
+            tripId: id(args['tripId']),
+            groupBudgetId: id(args['groupBudgetId']),
+          );
+        }
       } else if (route == AppRoutes.notifications) {
         _navigatorKey.currentState?.pushNamed(
           AppRoutes.notifications,
@@ -213,6 +264,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _addTransaction = AddTransaction(_transactionRepo);
     _updateTransaction = UpdateTransaction(_transactionRepo);
     _deleteTransaction = DeleteTransaction(_transactionRepo);
+    _getTransactionById = GetTransactionById(_transactionRepo);
     _searchFilter = SearchAndFilterTransactions();
 
     _dashboardController = DashboardController(
@@ -225,6 +277,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       _updateTransaction,
       _deleteTransaction,
       _searchFilter,
+      getById: _getTransactionById,
     );
     _budgetController = BudgetController(_budgetRepo, _getBudgetProgress);
 
@@ -261,6 +314,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   /// later (end of logout), because the remote logout needs the device token.
   void _clearAccountState() {
     _walletController.clear();
+    _paymentController.clear();
     _templateController.clear();
     _dashboardController.clear();
     _budgetController.clear();
@@ -286,6 +340,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       _activeAccountId = user.id;
       // Re-open the account-scoped controllers (closed by the logout barrier).
       _walletController.activate();
+      _paymentController.activate();
       _templateController.activate();
       _dashboardController.activate();
       _budgetController.activate();
@@ -341,6 +396,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     if (widget.pushService == null) _pushService.dispose();
     _templateController.dispose();
     _walletController.dispose();
+    _paymentController.dispose();
     _dashboardController.dispose();
     _transactionController.dispose();
     _budgetController.dispose();
@@ -370,6 +426,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         ),
         ChangeNotifierProvider<WalletController>.value(
           value: _walletController,
+        ),
+        ChangeNotifierProvider<PaymentController>.value(
+          value: _paymentController,
         ),
         ChangeNotifierProvider<BuddyController>.value(value: _buddyController),
         ChangeNotifierProvider<CategoryController>.value(
@@ -436,6 +495,14 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         return MaterialPageRoute(builder: (_) => const TripsPage());
       case AppRoutes.wallets:
         return MaterialPageRoute(builder: (_) => const WalletsPage());
+      case AppRoutes.debts:
+        {
+          final args = settings.arguments;
+          final eventId = args is Map && args['eventId'] is int
+              ? args['eventId'] as int
+              : null;
+          return MaterialPageRoute(builder: (_) => DebtsPage(eventId: eventId));
+        }
       case AppRoutes.materialPreview:
         return MaterialPageRoute(
           builder: (_) => const MaterialSystemPreviewPage(),

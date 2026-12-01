@@ -79,18 +79,20 @@ class GetDashboardSummary {
 
   List<WeeklySpending> _buildWeeklyData(
       List<Transaction> transactions, int year, int month) {
+    // Half-open calendar buckets [start, nextStart): a transaction at any time
+    // of the last day of a week or month belongs to that bucket.
     final firstDay = DateTime(year, month, 1);
-    final lastDay = DateTime(year, month + 1, 0);
+    final monthEnd = DateTime(year, month + 1, 1);
 
     final weeks = <WeeklySpending>[];
     DateTime weekStart = firstDay;
 
-    while (!weekStart.isAfter(lastDay)) {
-      final weekEnd = weekStart.add(const Duration(days: 6));
-      final effectiveEnd = weekEnd.isAfter(lastDay) ? lastDay : weekEnd;
+    while (weekStart.isBefore(monthEnd)) {
+      final nextWeek = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+      final bucketEnd = nextWeek.isAfter(monthEnd) ? monthEnd : nextWeek;
 
       final weekTxs = transactions.where((t) =>
-          !t.date.isBefore(weekStart) && !t.date.isAfter(effectiveEnd));
+          !t.date.isBefore(weekStart) && t.date.isBefore(bucketEnd));
 
       final total = weekTxs.fold<int>(0, (sum, t) => sum + t.amount);
       final byCategory = <int, int>{};
@@ -104,7 +106,7 @@ class GetDashboardSummary {
         byCategory: byCategory,
       ));
 
-      weekStart = weekStart.add(const Duration(days: 7));
+      weekStart = nextWeek;
     }
 
     return weeks;
@@ -116,22 +118,8 @@ class GetMonthlyTrend {
 
   GetMonthlyTrend(this._transactionRepo);
 
-  /// Returns spending totals for the last [months] months (oldest first).
-  Future<List<Map<String, dynamic>>> call(int userId, {int months = 6}) async {
-    final now = DateTime.now();
-    final result = <Map<String, dynamic>>[];
-
-    for (int i = months - 1; i >= 0; i--) {
-      final date = DateTime(now.year, now.month - i, 1);
-      final total = await _transactionRepo.getTotalSpendingForMonth(
-          userId, date.year, date.month);
-      result.add({
-        'year': date.year,
-        'month': date.month,
-        'total': total,
-      });
-    }
-
-    return result;
-  }
+  /// Expense totals (and each month's own budget, when set) for the last
+  /// [months] months, oldest first. One request; no income series exists.
+  Future<List<MonthlyPoint>> call(int userId, {int months = 6}) =>
+      _transactionRepo.getMonthlyTrend(userId, months: months);
 }

@@ -270,11 +270,15 @@ void main() {
         expect(net.posts(), 1);
 
         await c.loadTransactions(2); // a read begun after the outcome
+        // Final delivery P2: even a later read never releases the barrier; only
+        // the user's explicit acknowledgement does.
+        expect(c.writeOutcomeUnknown, isTrue);
+        c.acknowledgeUnknownWrite();
         expect(c.writeOutcomeUnknown, isFalse);
       },
     );
 
-    test('wallet: an older load does not clear it; the message is not reconciliation', () async {
+    test('wallet: neither an older nor a later load releases an unresolved transfer', () async {
       final heldGet = Completer<http.Response>();
       var gets = 0;
       final net = _Net((r) async {
@@ -305,7 +309,7 @@ void main() {
         ),
         isFalse,
       );
-      expect(c.error, contains('không chứng minh'));
+      expect(c.pendingTransfer, isNotNull);
       expect(net.posts(), 1);
     });
 

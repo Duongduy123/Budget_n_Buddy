@@ -14,7 +14,6 @@ import 'package:budget_buddy/data/repos/api_wallet_repo.dart';
 import 'package:budget_buddy/domain/entities/budget.dart';
 import 'package:budget_buddy/domain/entities/transaction.dart';
 import 'package:budget_buddy/domain/entities/trip.dart';
-import 'package:budget_buddy/domain/entities/wallet.dart';
 import 'package:budget_buddy/domain/entities/user.dart';
 import 'package:budget_buddy/domain/usecases/transaction_usecases.dart';
 import 'package:budget_buddy/features/templates/presentation/controllers/template_controller.dart';
@@ -64,8 +63,6 @@ Map<String, dynamic> _wallet(int id, [Map<String, dynamic>? o]) => {
 
 final Matcher dataError = throwsA(isA<ApiDataException>());
 
-Wallet _walletEntity() =>
-    const Wallet(userId: 2, name: 'W', walletType: 'CASH', balance: 0);
 Transaction _newTx() => Transaction(
   userId: 2,
   categoryId: 3,
@@ -241,11 +238,17 @@ void main() {
 
       expect(await _addTx(c), isFalse); // the repeat is refused
       expect(net.posts(), 1); // exactly one POST
-      expect(c.errorMessage, contains('tải lại'));
+      expect(c.errorMessage, contains('xác nhận'));
 
-      // After the user reloads and sees the real state, a new submission is allowed.
+      // Final delivery P2: a later GET does NOT decide the unknown outcome (a
+      // similar row proves nothing); only the user's explicit acknowledgement
+      // after inspecting the list allows a NEW, separately reviewed submission.
       await c.loadTransactions(2);
       expect(reload, isTrue);
+      expect(c.writeOutcomeUnknown, isTrue);
+      expect(await _addTx(c), isFalse);
+      expect(net.posts(), 1);
+      c.acknowledgeUnknownWrite();
       expect(c.writeOutcomeUnknown, isFalse);
     });
 
@@ -262,50 +265,58 @@ void main() {
       },
     );
 
-    test(
-      'wallet transfer/create: unknown outcome blocks a repeat until a reload',
-      () async {
-        final net = _Net(
-          (r) => r.method == 'POST'
-              ? _json({'wrong': true})
-              : _json([_wallet(1), _wallet(3)]),
-        );
-        final c = WalletController(ApiWalletRepo(client: net.client));
-        await c.loadWallets(2);
-        expect(
-          await c.transfer(
-            userId: 2,
-            fromWalletId: 1,
-            toWalletId: 3,
-            amount: 100,
-          ),
-          isFalse,
-        );
-        expect(c.error, contains('chưa xác định'));
-        expect(
-          await c.transfer(
-            userId: 2,
-            fromWalletId: 1,
-            toWalletId: 3,
-            amount: 100,
-          ),
-          isFalse,
-        );
-        expect(await c.createWallet(_walletEntity()), isFalse);
-        expect(net.posts(), 1); // neither repeat reached the network
-        await c.loadWallets(2);
-        expect(
-          await c.transfer(
-            userId: 2,
-            fromWalletId: 1,
-            toWalletId: 3,
-            amount: 100,
-          ),
-          isFalse,
-        );
-        expect(net.posts(), 2); // allowed again after a successful reload
-      },
-    );
+    test('wallet transfer: an unresolved intent blocks a NEW transfer even after a reload (T05); recovery reuses the original request', () async {
+      final net = _Net(
+        (r) => r.method == 'POST'
+            ? _json({'wrong': true})
+            : _json([_wallet(1), _wallet(3)]),
+      );
+      final c = WalletController(ApiWalletRepo(client: net.client));
+      await c.loadWallets(2);
+      expect(
+        await c.transfer(
+          userId: 2,
+          fromWalletId: 1,
+          toWalletId: 3,
+          amount: 100,
+        ),
+        isFalse,
+      );
+      expect(c.error, contains('chưa xác định'));
+      expect(
+        await c.transfer(
+          userId: 2,
+          fromWalletId: 1,
+          toWalletId: 3,
+          amount: 100,
+        ),
+        isFalse,
+      );
+      expect(net.posts(), 1); // the repeat never reached the network
+      await c.loadWallets(2); // a reload is not proof of the outcome
+      expect(c.pendingTransfer, isNotNull);
+      expect(
+        await c.transfer(
+          userId: 2,
+          fromWalletId: 1,
+          toWalletId: 3,
+          amount: 100,
+        ),
+        isFalse,
+      );
+      expect(net.posts(), 1); // still no NEW intent
+      final key = jsonDecode(
+        net.requests.firstWhere((r) => r.method == 'POST').body,
+      )['idempotencyKey'];
+      expect(await c.recoverTransfer(), isFalse); // still malformed: unresolved
+      expect(net.posts(), 2);
+      final bodies = net.requests
+          .where((r) => r.method == 'POST')
+          .map((r) => r.body)
+          .toSet();
+      expect(bodies.length, 1); // identical body and key resent
+      expect(jsonDecode(bodies.single)['idempotencyKey'], key);
+    });
 
     test(
       'template create: unknown outcome blocks a repeat until a reload',

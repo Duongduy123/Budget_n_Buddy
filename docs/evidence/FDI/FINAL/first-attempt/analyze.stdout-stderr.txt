@@ -1,0 +1,6 @@
+Analyzing fe...                                                 
+
+   info - The imported package 'shared_preferences_platform_interface' isn't a dependency of the importing package. Try adding a dependency for 'shared_preferences_platform_interface' in the 'pubspec.yaml' file - test\financial_mutation_safety_test.dart:25:8 - depend_on_referenced_packages
+warning - Unused import: 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart'. Try removing the import directive - test\financial_mutation_safety_test.dart:25:8 - unused_import
+
+2 issues found. (ran in 11.4s)

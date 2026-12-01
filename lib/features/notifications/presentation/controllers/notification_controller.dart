@@ -42,11 +42,14 @@ class NotificationController extends ChangeNotifier {
 
   /// Load notification history and unread count from repository.
   /// Discards stale asynchronous responses if user switched or logged out in the interim.
-  Future<void> load(int userId) async {
-    // If already loaded for this user and not currently loading, skip redundant reload
-    if (_currentUserId == userId && _isLoaded && !_isLoading) {
+  Future<void> load(int userId, {bool force = false}) async {
+    // If already loaded for this user and not currently loading, skip redundant
+    // reload (an explicit refresh passes [force]).
+    if (!force && _currentUserId == userId && _isLoaded && !_isLoading) {
       return;
     }
+    // One fresh read at a time for the same account (coalesced).
+    if (force && _currentUserId == userId && _isLoading) return;
 
     // Account switch or initial load: wipe immediately to prevent old data visibility
     if (_currentUserId != userId) {
@@ -95,6 +98,11 @@ class NotificationController extends ChangeNotifier {
     }
   }
 
+  /// Bounded fresh fetch of the inbox history and unread count: used when the
+  /// inbox opens and on an explicit refresh. Push is only a prompt to refresh,
+  /// not the only source of history.
+  Future<void> refresh(int userId) => load(userId, force: true);
+
   /// Refresh unread count independently (e.g. after transaction mutation).
   /// Safe against race conditions and account switches.
   Future<void> refreshUnreadCount(int userId) async {
@@ -119,8 +127,12 @@ class NotificationController extends ChangeNotifier {
 
   /// Mark a single notification as read.
   Future<void> markAsRead(int notificationId) async {
+    final actor = _currentUserId;
+    if (actor == null) return; // no current account: no mutation
+    final generation = _activeRequestId;
     try {
       await _repo.markAsRead(notificationId);
+      if (_currentUserId != actor || _activeRequestId != generation) return;
       final idx = _notifications.indexWhere((n) => n.id == notificationId);
       if (idx != -1) {
         _notifications[idx] = _notifications[idx].copyWith(isRead: true);
@@ -128,6 +140,7 @@ class NotificationController extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
+      if (_currentUserId != actor || _activeRequestId != generation) return;
       _errorMessage = 'Không thể đánh dấu đã đọc: $e';
       notifyListeners();
     }
@@ -135,12 +148,16 @@ class NotificationController extends ChangeNotifier {
 
   /// Mark all notifications as read for current user.
   Future<void> markAllAsRead(int userId) async {
+    if (_currentUserId != userId) return;
+    final generation = _activeRequestId;
     try {
       await _repo.markAllAsRead(userId);
+      if (_currentUserId != userId || _activeRequestId != generation) return;
       _notifications = _notifications.map((n) => n.copyWith(isRead: true)).toList();
       _unreadCount = 0;
       notifyListeners();
     } catch (e) {
+      if (_currentUserId != userId || _activeRequestId != generation) return;
       _errorMessage = 'Không thể đánh dấu tất cả: $e';
       notifyListeners();
     }

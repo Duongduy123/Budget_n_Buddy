@@ -1,4 +1,5 @@
 import '../entities/budget.dart';
+import '../entities/expense_allocation.dart';
 import '../entities/transaction.dart';
 import '../entities/trip.dart';
 
@@ -8,7 +9,12 @@ abstract class TripRepo {
   Future<Trip> addTrip(Trip trip);
   Future<Trip> updateTrip(Trip trip);
   Future<void> deleteTrip(int id);
+  /// Adds an existing account by its server-issued [TripMember.userId].
   Future<void> addMember(int tripId, TripMember member);
+
+  /// Adds an existing account by the exact email entered by the user (contract:
+  /// POST /{id}/members accepts userId and/or email). No identity is invented.
+  Future<void> addMemberByEmail(int tripId, String email);
   Future<void> removeMember(int tripId, int userId);
 
   // Group budget, membership & transaction operations
@@ -33,4 +39,15 @@ abstract class TripRepo {
   /// (`active == false`), from `GET /api/events/{id}/members/summary`.
   /// Returns `null` when unsupported by the data source.
   Future<List<EventMemberSummary>?> getMemberSummaries(int tripId);
+
+  /// Authoritative spending summary of an Event, addressed by the Event's own
+  /// `groupBudgetId` (never the Event id). Null when the source has none.
+  Future<EventSummary?> getEventSummary(int groupBudgetId);
+
+  /// Current (non-retired) shares of one Event expense, from the contracted
+  /// group endpoint (the expense response itself carries no splits).
+  Future<List<ExpenseSplitShare>?> getTransactionSplits(
+    int groupBudgetId,
+    int transactionId,
+  );
 }

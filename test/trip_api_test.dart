@@ -1,3 +1,4 @@
+import 'package:budget_buddy/domain/entities/expense_allocation.dart';
 import 'package:budget_buddy/data/repos/api_template_repo.dart';
 import 'package:budget_buddy/data/repos/api_wallet_repo.dart';
 import 'package:budget_buddy/data/repos/api_notification_repo.dart';
@@ -90,6 +91,9 @@ class FakeTripRepo implements TripRepo {
   Future<void> updateBudgetLimit(int tripId, int? totalLimit) async {}
 
   @override
+  Future<void> addMemberByEmail(int tripId, String email) async {}
+
+  @override
   Future<List<TripMember>> getMembers(int tripId) async => const [];
 
   @override
@@ -115,6 +119,13 @@ class FakeTripRepo implements TripRepo {
 
   @override
   Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async =>
+      null;
+
+  @override
+  Future<EventSummary?> getEventSummary(int groupBudgetId) async => null;
+
+  @override
+  Future<List<ExpenseSplitShare>?> getTransactionSplits(int g, int t) async =>
       null;
 }
 

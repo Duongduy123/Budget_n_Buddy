@@ -19,6 +19,12 @@ class DeleteTransaction {
   Future<void> call(int id) => _repo.deleteTransaction(id);
 }
 
+class GetTransactionById {
+  final TransactionRepo _repo;
+  GetTransactionById(this._repo);
+  Future<Transaction?> call(int id) => _repo.getTransactionById(id);
+}
+
 class GetTransactions {
   final TransactionRepo _repo;
   GetTransactions(this._repo);

@@ -151,7 +151,9 @@ void main() {
       expect(find.text('Sức khỏe tài chính'), findsOneWidget);
 
       // Toggle Theme Mode Sáng -> Tối -> Sáng with mid-transition frames
-      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -600));
+      // The profile grid gained a "Khoản nợ của tôi" tile, so scroll a little
+      // further before reaching the theme toggle.
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -900));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tối'));
       for (int i = 0; i < 6; i++) {
@@ -161,7 +163,7 @@ void main() {
       for (int i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, 600));
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, 900));
       await tester.pumpAndSettle();
 
       // Navigate to Event Budgets (R03)
@@ -738,9 +740,9 @@ void main() {
     'FinanceComparisonChart keeps tooltips bounded for first, highest, and last bars',
     (tester) async {
       final points = [
-        const PeriodBarPoint(label: 'T1', income: 125000000, expense: 64000000),
-        const PeriodBarPoint(label: 'T2', income: 95000000, expense: 142500000),
-        const PeriodBarPoint(label: 'T3', income: 110000000, expense: 88000000),
+        const PeriodBarPoint(label: 'T1', budget: 125000000, expense: 64000000),
+        const PeriodBarPoint(label: 'T2', budget: 95000000, expense: 142500000),
+        const PeriodBarPoint(label: 'T3', budget: 110000000, expense: 88000000),
       ];
 
       for (final width in [220.0, 440.0]) {

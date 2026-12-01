@@ -1,5 +1,6 @@
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/services/api_client.dart';
+import '../../../../core/utils/api_fields.dart';
 import '../../domain/repos/buddy_repo.dart';
 import '../models/buddy_chat_message.dart';
 
@@ -44,6 +45,7 @@ class ApiBuddyRepo implements BuddyRepo {
       ApiConstants.aiBuddyChat,
       body: body,
       timeout: const Duration(seconds: 60),
+      financial: true,
     );
     return _parseBuddyResponse(res);
   }
@@ -67,6 +69,7 @@ class ApiBuddyRepo implements BuddyRepo {
           'preferences': preferences.trim(),
       },
       timeout: const Duration(seconds: 60),
+      financial: true,
     );
     return _parseBuddyResponse(res);
   }
@@ -116,16 +119,37 @@ class ApiBuddyRepo implements BuddyRepo {
     required String actionType,
     required Map<String, dynamic> payload,
   }) async {
+    if (!BuddyActionData.directExecuteTypes.contains(actionType)) {
+      // Entry guard for bypass callers: nothing is sent for unsupported types.
+      throw UnsupportedError('Action type is not executable: $actionType');
+    }
     final body = {
       'userId': userId,
       'actionType': actionType,
       'payload': payload,
     };
 
-    final res = await _client.post(ApiConstants.aiBuddyExecuteAction, body: body);
-    if (res is Map<String, dynamic>) {
-      return res;
-    }
-    return {'success': false, 'message': 'Lỗi thực thi action'};
+    // Strict boundary: exact numeric tokens, and a result that cannot be read
+    // as a definite answer is an UNKNOWN outcome (the action may have run).
+    final res = await _client.post(
+      ApiConstants.aiBuddyExecuteAction,
+      body: body,
+      financial: true,
+    );
+    return ApiFields.decodeWrite(() {
+      final m = ApiFields.map(res, 'action result', write: true);
+      final success = m['success'];
+      if (success is! bool) {
+        throw const ApiDataException(
+          'action result: success is missing',
+          writeOutcomeUnknown: true,
+        );
+      }
+      if (success) {
+        // A claimed success must carry the real resource id.
+        ApiFields.id(m, 'eventId', write: true);
+      }
+      return m;
+    });
   }
 }

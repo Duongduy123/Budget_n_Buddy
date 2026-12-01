@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/constants/formatters.dart';
@@ -111,9 +112,8 @@ class _AddTripSheetState extends State<AddTripSheet> {
     // plain digits > 0 within the safe bound (never stripped into another amount).
     final budgetResult = VndAmount.parse(_budgetCtrl.text, required: false);
     if (!budgetResult.isValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(budgetResult.message!)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(budgetResult.message!)));
       return;
     }
     final int? budgetLimit = budgetResult.value;
@@ -126,7 +126,6 @@ class _AddTripSheetState extends State<AddTripSheet> {
       startDate: _startDate,
       endDate: _endDate,
       budgetLimit: budgetLimit,
-      description: _descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim(),
     );
 
     if (mounted) {
@@ -154,7 +153,9 @@ class _AddTripSheetState extends State<AddTripSheet> {
     final tripCtrl = context.watch<TripController>();
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    final durationDays = _endDate != null ? _endDate!.difference(_startDate).inDays + 1 : 1;
+    final durationDays = _endDate != null
+        ? _endDate!.difference(_startDate).inDays + 1
+        : 1;
 
     return Container(
       decoration: const BoxDecoration(
@@ -197,7 +198,11 @@ class _AddTripSheetState extends State<AddTripSheet> {
                           color: AppColors.primaryLight,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.flight_takeoff_rounded, color: AppColors.primary, size: 20),
+                        child: const Icon(
+                          Icons.flight_takeoff_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       const Text(
@@ -211,14 +216,20 @@ class _AddTripSheetState extends State<AddTripSheet> {
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                    icon: const Icon(
+                      Icons.close,
+                      color: AppColors.textSecondary,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.blue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -254,7 +265,10 @@ class _AddTripSheetState extends State<AddTripSheet> {
                 onTap: _pickDateRange,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(12),
@@ -262,7 +276,11 @@ class _AddTripSheetState extends State<AddTripSheet> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.date_range_outlined, size: 22, color: AppColors.primary),
+                      const Icon(
+                        Icons.date_range_outlined,
+                        size: 22,
+                        color: AppColors.primary,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -270,7 +288,10 @@ class _AddTripSheetState extends State<AddTripSheet> {
                           children: [
                             const Text(
                               'Thời gian chuyến đi',
-                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -286,7 +307,11 @@ class _AddTripSheetState extends State<AddTripSheet> {
                           ],
                         ),
                       ),
-                      const Icon(Icons.edit_calendar_outlined, size: 18, color: AppColors.textSecondary),
+                      const Icon(
+                        Icons.edit_calendar_outlined,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
                     ],
                   ),
                 ),
@@ -308,16 +333,8 @@ class _AddTripSheetState extends State<AddTripSheet> {
               ),
               const SizedBox(height: 16),
 
-              // Description / Notes
-              TextFormField(
-                controller: _descCtrl,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Mô tả / Ghi chú (không bắt buộc)',
-                  hintText: 'Lịch trình ngắn, kế hoạch chỗ ở...',
-                  prefixIcon: Icon(Icons.description_outlined),
-                ),
-              ),
+              // No description field: the backend does not persist an Event
+              // description, so entering one would only look saved.
               const SizedBox(height: 24),
 
               // Submit Button

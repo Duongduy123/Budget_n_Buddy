@@ -1,3 +1,4 @@
+import 'package:budget_buddy/domain/entities/expense_allocation.dart';
 import 'support/mock_template_repo.dart';
 import 'support/mock_wallet_repo.dart';
 import 'support/test_session.dart';
@@ -43,6 +44,13 @@ class _BigRepo extends MockTripRepo {
   @override
   Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async =>
       const [];
+
+  @override
+  Future<EventSummary?> getEventSummary(int groupBudgetId) async => null;
+
+  @override
+  Future<List<ExpenseSplitShare>?> getTransactionSplits(int g, int t) async =>
+      null;
 }
 
 Trip _trip(int id, {String? name, int members = 10}) => Trip(
