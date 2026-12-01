@@ -1,0 +1,11 @@
+ lib/core/constants/api_constants.dart |  11 +-
+ lib/core/services/api_client.dart     | 310 +++++++++++++++++++++++++++-------
+ 2 files changed, 260 insertions(+), 61 deletions(-)
+ M lib/core/constants/api_constants.dart
+ M lib/core/services/api_client.dart
+?? docs/FE-SEC-02-INTEGRATION-REPORT.md
+?? docs/FE_SEC_01_IMPLEMENTATION_REPORT.md
+?? docs/backend-reference/
+?? docs/evidence/
+?? test/api_client_session_test.dart
+?? test/live/

@@ -1,5 +1,8 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:http/http.dart' as http;
+
 import '../constants/api_constants.dart';
 import 'http_client_factory.dart'
     if (dart.library.js_interop) 'http_client_factory_web.dart'
@@ -12,33 +15,258 @@ class ApiClient {
   /// Callback triggered when server returns HTTP 401 Unauthorized (session expired or token invalid).
   void Function()? onUnauthorized;
 
-  ApiClient({http.Client? client}) : _client = client ?? createHttpClient();
+  /// CSRF bootstrap (`/auth/csrf` + `X-XSRF-TOKEN`) for unauthenticated writes.
+  /// On by default when no HTTP client is injected (all production wiring);
+  /// off for injected clients unless explicitly enabled (tests, live probes).
+  final bool _csrfEnabled;
 
-  /// Set or clear the active session bearer token
+  /// Manual cookie jar. Native only: browsers manage cookies themselves
+  /// (`withCredentials`) and forbid setting the Cookie header.
+  final bool _manualCookies;
+  final String? _csrfUrlOverride;
+  final Map<String, String> _cookies = {};
+  String? _csrfToken;
+  String _csrfHeaderName = 'X-XSRF-TOKEN';
+
+  /// Incremented on every credential change. A response that was requested
+  /// under an older generation is discarded and never stores state.
+  int _generation = 0;
+
+  ApiClient({
+    http.Client? client,
+    bool? manageSession,
+    bool? manualCookies,
+    String? csrfUrl,
+  }) : _client = client ?? createHttpClient(),
+       _csrfEnabled = manageSession ?? (client == null),
+       _manualCookies =
+           (manageSession ?? (client == null)) && (manualCookies ?? !kIsWeb),
+       _csrfUrlOverride = csrfUrl;
+
+  @visibleForTesting
+  bool get csrfEnabled => _csrfEnabled;
+  @visibleForTesting
+  bool get manualCookies => _manualCookies;
+
+  String get _csrfUrl =>
+      _csrfUrlOverride ?? '${ApiConstants.baseUrl}/auth/csrf';
+
+  /// Cookies belong to the API origin only.
+  bool _sameOrigin(Uri uri) {
+    final a = _originKey(uri);
+    return a != null && a == _originKey(Uri.parse(_csrfUrl));
+  }
+
+  /// scheme + host + effective port (default 80/443 filled in). Only absolute
+  /// http(s) URLs with a host have an origin; anything else is "no origin" and
+  /// never matches. (`Uri.origin` throws for such URLs, so it is not used.)
+  static String? _originKey(Uri u) {
+    final scheme = u.scheme.toLowerCase();
+    if ((scheme != 'http' && scheme != 'https') || u.host.isEmpty) return null;
+    return '$scheme://${u.host.toLowerCase()}:${u.port}';
+  }
+
+  /// Set or clear the active session bearer token. Every call starts a new
+  /// authentication generation. Clearing the credential (logout, 401) also
+  /// drops the cookie jar and CSRF token.
   void setAuthToken(String? token) {
+    _generation++;
     _authToken = token;
+    _csrfToken = null;
+    if (token == null || token.isEmpty) _cookies.clear();
   }
 
   String? get authToken => _authToken;
 
-  Map<String, String> _buildHeaders([Map<String, String>? extra]) {
-    final headers = <String, String>{
-      'Accept': 'application/json',
-    };
-    if (_authToken != null && _authToken!.isNotEmpty) {
+  bool get _hasBearer => _authToken != null && _authToken!.isNotEmpty;
+
+  /// The only unauthenticated mutations: they never carry a Bearer token and
+  /// always carry CSRF.
+  static bool _isAuthBootstrap(Uri uri) {
+    final p = uri.path;
+    return p.endsWith('/auth/login') || p.endsWith('/auth/register');
+  }
+
+  /// Parses comma-joined Set-Cookie header(s). A boundary is a comma followed
+  /// by `name=`; `Expires=Wed, 21 Oct ...` has none. Values are never logged.
+  void _captureCookies(http.BaseResponse r, Uri uri) {
+    if (!_manualCookies || !_sameOrigin(uri)) return;
+    final raw = r.headers['set-cookie'];
+    if (raw == null || raw.isEmpty) return;
+    var changed = false;
+    for (final cookie in raw.split(RegExp(r',\s*(?=[^=;,\s]+=)'))) {
+      final parts = cookie.split(';');
+      final eq = parts.first.indexOf('=');
+      if (eq <= 0) continue;
+      final name = parts.first.substring(0, eq).trim();
+      final value = parts.first.substring(eq + 1).trim();
+      final expired = parts.skip(1).any((a) {
+        final t = a.trim().toLowerCase();
+        if (!t.startsWith('max-age=')) return false;
+        final n = int.tryParse(t.substring(8));
+        return n != null && n <= 0;
+      });
+      if (value.isEmpty || expired) {
+        changed |= _cookies.remove(name) != null;
+      } else if (_cookies[name] != value) {
+        _cookies[name] = value;
+        changed = true;
+      }
+    }
+    // A new session invalidates the CSRF token bound to the old one.
+    if (changed) _csrfToken = null;
+  }
+
+  Map<String, String> _buildHeaders(
+    Uri uri, {
+    Map<String, String>? extra,
+    bool withBearer = true,
+  }) {
+    final headers = <String, String>{'Accept': 'application/json'};
+    if (withBearer && _hasBearer) {
       headers['Authorization'] = 'Bearer $_authToken';
     }
-    if (extra != null) {
-      headers.addAll(extra);
+    if (_manualCookies && _cookies.isNotEmpty && _sameOrigin(uri)) {
+      headers['Cookie'] = _cookies.entries
+          .map((e) => '${e.key}=${e.value}')
+          .join('; ');
     }
+    if (extra != null) headers.addAll(extra);
     return headers;
+  }
+
+  /// Single-flight: concurrent bootstraps in one generation share one fetch, so
+  /// the cookie and token always come from the same response.
+  Future<void>? _csrfInFlight;
+  int _csrfInFlightGeneration = -1;
+
+  Future<void> _ensureCsrf(int generation) {
+    if (_csrfToken != null) return Future.value();
+    if (_csrfInFlight != null && _csrfInFlightGeneration == generation) {
+      return _csrfInFlight!;
+    }
+    final f = _fetchCsrf(generation);
+    _csrfInFlight = f;
+    _csrfInFlightGeneration = generation;
+    f.then<void>((_) {}, onError: (_) {}).whenComplete(() {
+      if (identical(_csrfInFlight, f)) _csrfInFlight = null;
+    });
+    return f;
+  }
+
+  Future<void> _fetchCsrf(int generation) async {
+    final uri = Uri.parse(_csrfUrl);
+    // Same transport policy as every session-managed request: no redirects.
+    final res = await _sendNoRedirect(
+      'GET',
+      uri,
+      _buildHeaders(uri, withBearer: false),
+      null,
+    ).timeout(ApiConstants.timeout);
+    if (generation != _generation) throw StateError('Account changed');
+    // Credentials are accepted only from a successful, valid response: a 3xx
+    // (never followed) or any non-2xx is rejected before cookies or the token
+    // are imported.
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('API Error [${res.statusCode}]: CSRF bootstrap failed');
+    }
+    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    final token = decoded is Map ? decoded['token'] : null;
+    if (token is! String || token.isEmpty) {
+      throw Exception('API Error [csrf]: CSRF bootstrap response is invalid');
+    }
+    final headerName = decoded['headerName'];
+    _captureCookies(res, uri); // may clear the cached token; assigned below
+    _csrfToken = token;
+    if (headerName is String && headerName.isNotEmpty) {
+      _csrfHeaderName = headerName;
+    }
+  }
+
+  /// Runs one request exactly once. There is no automatic replay: the backend
+  /// has no stable CSRF error body, so a 403 cannot be told apart from a
+  /// business/permission 403. After a 403 on an unauthenticated write the CSRF
+  /// token and cookies are cleared so the NEXT user-initiated attempt starts a
+  /// fresh session; the error is returned to the caller unchanged.
+  Future<dynamic> _send(
+    String method,
+    Uri uri,
+    Duration timeout, {
+    Map<String, dynamic>? body,
+    bool json = false,
+  }) async {
+    // Origin confinement (before any CSRF fetch or credential attachment): a
+    // session-managed client only talks to its configured API origin.
+    if (_csrfEnabled && !_sameOrigin(uri)) {
+      throw Exception(
+        'API Error [origin]: request target is outside the configured API origin',
+      );
+    }
+    final generation = _generation;
+    final bootstrap = _isAuthBootstrap(uri);
+    final needsCsrf =
+        _csrfEnabled && method != 'GET' && (bootstrap || !_hasBearer);
+    final extra = <String, String>{
+      if (json) 'Content-Type': 'application/json',
+    };
+    if (needsCsrf) {
+      await _ensureCsrf(generation);
+      if (generation != _generation) throw StateError('Account changed');
+      if (_csrfToken != null) extra[_csrfHeaderName] = _csrfToken!;
+    }
+    final headers = _buildHeaders(
+      uri,
+      extra: extra,
+      withBearer: !(needsCsrf && bootstrap),
+    );
+    final payload = body != null ? jsonEncode(body) : null;
+    // Session-managed clients never auto-follow redirects: IOClient would
+    // forward managed headers (e.g. X-XSRF-TOKEN) to the redirect target, which
+    // may be another origin. A 3xx surfaces as an API error instead.
+    final Future<http.Response> pending = _csrfEnabled
+        ? _sendNoRedirect(method, uri, headers, payload)
+        : switch (method) {
+            'POST' => _client.post(uri, headers: headers, body: payload),
+            'PUT' => _client.put(uri, headers: headers, body: payload),
+            'PATCH' => _client.patch(uri, headers: headers, body: payload),
+            'DELETE' => _client.delete(uri, headers: headers),
+            _ => _client.get(uri, headers: headers),
+          };
+    final res = await pending.timeout(timeout);
+    if (generation != _generation) throw StateError('Account changed');
+    _captureCookies(res, uri);
+    if (needsCsrf && res.statusCode == 403) {
+      _csrfToken = null;
+      _cookies.clear();
+    }
+    return _handleResponse(res);
+  }
+
+  Future<http.Response> _sendNoRedirect(
+    String method,
+    Uri uri,
+    Map<String, String> headers,
+    String? payload,
+  ) async {
+    final req = http.Request(method, uri)
+      ..followRedirects = false
+      ..headers.addAll(headers);
+    if (payload != null) req.body = payload;
+    return http.Response.fromStream(await _client.send(req));
   }
 
   /// Check if the backend is reachable
   Future<bool> isBackendAvailable() async {
     try {
       final uri = Uri.parse(ApiConstants.health);
-      final response = await _client.get(uri).timeout(const Duration(seconds: 2));
+      // Carries no credentials and imports no state; session-managed clients
+      // still apply the origin and no-redirect policy for consistency.
+      if (_csrfEnabled && !_sameOrigin(uri)) return false;
+      final response =
+          await (_csrfEnabled
+                  ? _sendNoRedirect('GET', uri, const {}, null)
+                  : _client.get(uri))
+              .timeout(const Duration(seconds: 2));
       return response.statusCode == 200;
     } catch (_) {
       return false;
@@ -46,66 +274,48 @@ class ApiClient {
   }
 
   /// GET request
-  Future<dynamic> get(String url, {Map<String, String>? queryParams}) async {
+  Future<dynamic> get(String url, {Map<String, String>? queryParams}) {
     Uri uri = Uri.parse(url);
     if (queryParams != null && queryParams.isNotEmpty) {
       uri = uri.replace(queryParameters: queryParams);
     }
-
-    final response = await _client.get(
-      uri,
-      headers: _buildHeaders(),
-    ).timeout(ApiConstants.timeout);
-
-    return _handleResponse(response);
+    return _send('GET', uri, ApiConstants.timeout);
   }
 
   /// POST request with optional custom timeout (overrides ApiConstants.timeout)
-  Future<dynamic> post(String url, {Map<String, dynamic>? body, Duration? timeout}) async {
-    final uri = Uri.parse(url);
-    final response = await _client.post(
-      uri,
-      headers: _buildHeaders({'Content-Type': 'application/json'}),
-      body: body != null ? jsonEncode(body) : null,
-    ).timeout(timeout ?? ApiConstants.timeout);
-
-    return _handleResponse(response);
-  }
+  Future<dynamic> post(
+    String url, {
+    Map<String, dynamic>? body,
+    Duration? timeout,
+  }) => _send(
+    'POST',
+    Uri.parse(url),
+    timeout ?? ApiConstants.timeout,
+    body: body,
+    json: true,
+  );
 
   /// PUT request
-  Future<dynamic> put(String url, {Map<String, dynamic>? body}) async {
-    final uri = Uri.parse(url);
-    final response = await _client.put(
-      uri,
-      headers: _buildHeaders({'Content-Type': 'application/json'}),
-      body: body != null ? jsonEncode(body) : null,
-    ).timeout(ApiConstants.timeout);
-
-    return _handleResponse(response);
-  }
+  Future<dynamic> put(String url, {Map<String, dynamic>? body}) => _send(
+    'PUT',
+    Uri.parse(url),
+    ApiConstants.timeout,
+    body: body,
+    json: true,
+  );
 
   /// PATCH request
-  Future<dynamic> patch(String url, {Map<String, dynamic>? body}) async {
-    final uri = Uri.parse(url);
-    final response = await _client.patch(
-      uri,
-      headers: _buildHeaders({'Content-Type': 'application/json'}),
-      body: body != null ? jsonEncode(body) : null,
-    ).timeout(ApiConstants.timeout);
-
-    return _handleResponse(response);
-  }
+  Future<dynamic> patch(String url, {Map<String, dynamic>? body}) => _send(
+    'PATCH',
+    Uri.parse(url),
+    ApiConstants.timeout,
+    body: body,
+    json: true,
+  );
 
   /// DELETE request
-  Future<dynamic> delete(String url) async {
-    final uri = Uri.parse(url);
-    final response = await _client.delete(
-      uri,
-      headers: _buildHeaders(),
-    ).timeout(ApiConstants.timeout);
-
-    return _handleResponse(response);
-  }
+  Future<dynamic> delete(String url) =>
+      _send('DELETE', Uri.parse(url), ApiConstants.timeout);
 
   dynamic _handleResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -113,10 +323,11 @@ class ApiClient {
       return jsonDecode(utf8.decode(response.bodyBytes));
     } else if (response.statusCode == 401) {
       onUnauthorized?.call();
-      throw Exception('API Error [401]: Phiên đăng nhập đã hết hạn hoặc không hợp lệ.');
+      throw Exception(
+        'API Error [401]: Phiên đăng nhập đã hết hạn hoặc không hợp lệ.',
+      );
     } else {
       throw Exception('API Error [${response.statusCode}]: ${response.body}');
     }
   }
 }
-

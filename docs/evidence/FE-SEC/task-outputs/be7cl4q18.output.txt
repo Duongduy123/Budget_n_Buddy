@@ -1,0 +1,4 @@
+Error: Unable to find suitable Visual Studio toolchain. Please run `flutter doctor` for more details.
+exit=1
+
+[exited with code 0]

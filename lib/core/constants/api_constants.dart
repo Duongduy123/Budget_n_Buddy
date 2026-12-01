@@ -25,7 +25,13 @@ class ApiConstants {
   }
 
   /// Base URL of the Budget&Buddy Java Backend API
-  static String get baseUrl => 'http://$defaultHost:$port/api';
+  /// Optional build-time override, e.g.
+  /// `--dart-define=API_BASE_URL=http://127.0.0.1:53784/api`.
+  static const String _baseUrlOverride = String.fromEnvironment('API_BASE_URL');
+
+  static String get baseUrl => _baseUrlOverride.isNotEmpty
+      ? _baseUrlOverride.replaceAll(RegExp(r'/+$'), '')
+      : 'http://$defaultHost:$port/api';
 
   /// Endpoints
   static String get health => '$baseUrl/health';
@@ -39,7 +45,8 @@ class ApiConstants {
   static String get categories => '$baseUrl/categories';
   static String get trips => '$baseUrl/trips';
   static String get events => '$baseUrl/events';
-  static String eventMemberSummary(int id) => '$baseUrl/events/$id/members/summary';
+  static String eventMemberSummary(int id) =>
+      '$baseUrl/events/$id/members/summary';
   static String eventTransactions(int id) => '$baseUrl/events/$id/transactions';
   static String eventSettle(int id) => '$baseUrl/events/$id/settle';
   static String get wallets => '$baseUrl/wallets';

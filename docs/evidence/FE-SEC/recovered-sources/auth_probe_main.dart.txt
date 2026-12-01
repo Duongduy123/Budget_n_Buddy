@@ -1,0 +1,74 @@
+// TEMPORARY native/web auth probe entry (git-ignored, deleted after use).
+import 'dart:io' show exit;
+import 'dart:math';
+
+import 'package:budget_buddy/core/constants/api_constants.dart';
+import 'package:budget_buddy/core/services/api_client.dart';
+import 'package:budget_buddy/data/repos/api_auth_repo.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+void p(String s) => debugPrint('[probe] $s');
+
+Future<void> run() async {
+  var fails = 0;
+  Future<void> step(String name, Future<void> Function() f) async {
+    try {
+      await f();
+      p('PASS $name');
+    } catch (e) {
+      fails++;
+      final m = e.toString().replaceAll(RegExp(r'\s+'), ' ');
+      p('FAIL $name :: ${m.substring(0, m.length.clamp(0, 140))}');
+    }
+  }
+
+  final r = Random.secure();
+  const ch = 'abcdefghijkmnpqrstuvwxyz23456789';
+  final id = List.generate(8, (_) => ch[r.nextInt(ch.length)]).join();
+  final email = 'fe-sec-02-$id@example.invalid';
+  final pw = 'Aa1-${List.generate(18, (_) => ch[r.nextInt(ch.length)]).join()}';
+  final api = ApiClient(); // production default wiring
+  final repo = ApiAuthRepo(client: api);
+  p('platform kIsWeb=$kIsWeb csrfEnabled=${api.csrfEnabled} manualCookies=${api.manualCookies} base=${ApiConstants.baseUrl}');
+
+  await step('health', () async {
+    if (!await api.isBackendAvailable()) throw 'unreachable';
+  });
+  await step('register (csrf+session bootstrap)', () async {
+    if (await repo.register('FE SEC 02', email, pw) == null) throw 'null user';
+    if (api.authToken == null) throw 'no token';
+  });
+  await step('bearer GET /auth/me', () async {
+    final me = await api.get(ApiConstants.authMe);
+    if (me is! Map || me['id'] == null) throw 'bad body';
+  });
+  await step('bearer write PUT profile', () async {
+    final u = await repo.getCurrentUser();
+    await repo.updateProfile(u!);
+  });
+  await step('financial POST invalid payload rejected (sent once)', () async {
+    try {
+      await api.post(ApiConstants.transactions, body: <String, dynamic>{});
+      throw 'unexpectedly accepted';
+    } catch (e) {
+      if (!e.toString().contains('[400]')) rethrow;
+    }
+  });
+  await step('logout clears credentials', () async {
+    await repo.logout();
+    if (api.authToken != null) throw 'token still set';
+  });
+  await step('fresh login', () async {
+    if (await repo.login(email, pw) == null) throw 'null user';
+  });
+  await step('final logout', () => repo.logout());
+  p('RESULT ${fails == 0 ? "ALL PASS" : "$fails FAILED"}');
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const SizedBox.shrink());
+  await run();
+  if (!kIsWeb) exit(0);
+}

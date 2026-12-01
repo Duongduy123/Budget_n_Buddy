@@ -1,0 +1,42 @@
+00:00 +0: loading d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart
+00:00 +0: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: production wiring policy default ApiClient() (all app wiring) enables session support
+00:00 +1: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: production wiring policy injected client keeps legacy behaviour unless enabled
+00:00 +2: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: production wiring policy web mode: CSRF header yes, manual Cookie header never
+00:00 +3: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: real HTTP happy path register then Bearer GET/POST; Bearer write needs no CSRF
+00:00 +4: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_unauthorized_test.dart: ApiClient 401 Unauthorized Interceptor Tests calls onUnauthorized callback when API returns 401
+00:00 +5: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_unauthorized_test.dart: ApiClient 401 Unauthorized Interceptor Tests calls onUnauthorized callback when API returns 401
+00:00 +6: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: real HTTP happy path login with a stale Bearer present sends no Bearer
+00:00 +7: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: real HTTP happy path login with a stale Bearer present sends no Bearer
+00:00 +8: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: retry safety (no automatic replay) stale CSRF: error once, state cleared, next attempt works
+00:00 +9: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: retry safety (no automatic replay) business 403 on login surfaces once and is not replayed
+00:00 +10: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: retry safety (no automatic replay) Bearer financial mutation 403 is not replayed or bootstrapped
+00:00 +11: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: retry safety (no automatic replay) unauthenticated non-auth write 403 is not replayed
+00:00 +12: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: authentication generations delayed CSRF response from an old generation is discarded
+00:00 +13: d:/HCMUT/K261/dath-cnpm/ass/fe/test/auth_persistence_test.dart: Auth Session Persistence (F5 Refresh) Login saves auth_token into SharedPreferences
+00:00 +14: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: authentication generations delayed Bearer response after account change is dropped
+00:00 +15: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: authentication generations delayed Bearer response after account change is dropped
+00:00 +16: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: authentication generations concurrent bootstraps share one CSRF fetch and one token
+00:00 +17: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: authentication generations concurrent bootstraps share one CSRF fetch and one token
+00:00 +18: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: authentication generations logout drops the cookie jar
+00:00 +19: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: authentication generations cookies are never sent to another origin
+00:00 +20: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) off-origin POST: no API cookie, no CSRF header, no bootstrap
+00:00 +21: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) off-origin POST with an established session leaks nothing
+00:00 +22: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) Bearer-authenticated off-origin request is also not sent
+00:00 +23: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) same-origin register/login still pair the session cookie and token
+00:00 +24: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 301 on GET does not forward API credentials
+00:00 +25: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 301 on POST does not forward API credentials
+00:00 +26: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 302 on GET does not forward API credentials
+00:00 +27: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 302 on POST does not forward API credentials
+00:00 +28: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 303 on GET does not forward API credentials
+00:00 +29: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 303 on POST does not forward API credentials
+00:00 +30: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 307 on GET does not forward API credentials
+00:00 +31: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 307 on POST does not forward API credentials
+00:00 +32: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 308 on GET does not forward API credentials
+00:00 +33: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect 308 on POST does not forward API credentials
+00:00 +34: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) redirect is one send, surfaced as an error, never followed
+00:00 +35: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) origin match is exact on scheme, host and effective port
+00:00 +36: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: origin confinement (FE-SEC-03 / R-01) https default port is normalised too
+00:00 +37: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: Set-Cookie parsing multiple cookies, Expires comma, attributes not captured
+00:00 +38: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: Set-Cookie parsing Max-Age=0 deletes a cookie set earlier in the same header
+00:00 +39: d:/HCMUT/K261/dath-cnpm/ass/fe/test/api_client_session_test.dart: bearer 401 still triggers onUnauthorized
+00:00 +40: All tests passed!
