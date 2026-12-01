@@ -1,0 +1,14 @@
+ lib/app.dart                                       |  96 +++--
+ lib/data/repos/api_auth_repo.dart                  | 160 +++++---
+ lib/data/repos/mock_auth_repo.dart                 |   6 +-
+ lib/domain/repos/auth_repo.dart                    |  32 +-
+ .../ai_buddy/data/models/buddy_chat_message.dart   |  27 +-
+ .../presentation/controllers/buddy_controller.dart | 401 +++++++++++++++++----
+ .../presentation/widgets/buddy_action_card.dart    |  10 +-
+ .../presentation/controllers/auth_controller.dart  | 195 ++++++++--
+ .../controllers/budget_controller.dart             | 200 +++++++---
+ .../controllers/dashboard_controller.dart          |  44 +++
+ .../controllers/template_controller.dart           |  82 ++++-
+ .../controllers/transaction_controller.dart        |  93 ++++-
+ .../controllers/wallet_controller.dart             | 130 ++++---
+ 13 files changed, 1169 insertions(+), 307 deletions(-)

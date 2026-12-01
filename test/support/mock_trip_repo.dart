@@ -1,8 +1,8 @@
-import '../../core/mock_data.dart';
-import '../../domain/entities/budget.dart';
-import '../../domain/entities/transaction.dart';
-import '../../domain/entities/trip.dart';
-import '../../domain/repos/trip_repo.dart';
+import 'mock_data.dart';
+import 'package:budget_buddy/domain/entities/budget.dart';
+import 'package:budget_buddy/domain/entities/transaction.dart';
+import 'package:budget_buddy/domain/entities/trip.dart';
+import 'package:budget_buddy/domain/repos/trip_repo.dart';
 
 /// Mock implementation of TripRepo.
 /// [MOCK] Prototype only. No real backend or collaboration.

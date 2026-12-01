@@ -1,0 +1,13 @@
+MUTATION M1a (R1): repository installs a stale operation (no revision check at install) | failing-test-lines=2 | restored sha256 matches original: True
+MUTATION M1b (R1): token storage not serialized (old write can overtake a newer one) | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M1c (R1): a stale restore failure clears the newer account's token | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M2a (R2): existing user != null form guards still authorize during logout | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M2b (R2): controller accepts updateProfile during logout (repository guard also removed in M2c) | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M2c (R2): repository accepts profile writes during logout | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M2d (R2): cleared wallet controller still accepts writes | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M3a (R3): a submitted/restored action can be dispatched again | failing-test-lines=5 | restored sha256 matches original: True
+MUTATION M3b (R3): dispatch proceeds even if the submitted marker was not persisted | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M4a (R4): an older refresh can overwrite newer progress | failing-test-lines=2 | restored sha256 matches original: True
+MUTATION M4b (R4): a save's progress read overwrites a newer refresh | failing-test-lines=1 | restored sha256 matches original: True
+MUTATION M5a (R5): Buddy storage operations not ordered per key | failing-test-lines=2 | restored sha256 matches original: True
+MUTATION M5b (R5): expiry cleanup removes unconditionally (can erase a newer save) | failing-test-lines=1 | restored sha256 matches original: True

@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:budget_buddy/core/constants/formatters.dart';
-import 'package:budget_buddy/core/services/ai_parser_service.dart';
-import 'package:budget_buddy/data/repos/mock_transaction_repo.dart';
-import 'package:budget_buddy/data/repos/mock_budget_repo.dart';
+import 'support/mock_ai_parser_service.dart';
+import 'support/mock_transaction_repo.dart';
+import 'support/mock_budget_repo.dart';
 import 'package:budget_buddy/domain/entities/category.dart';
 import 'package:budget_buddy/domain/entities/transaction.dart';
 import 'package:budget_buddy/domain/usecases/dashboard_usecases.dart';
 import 'package:budget_buddy/domain/usecases/budget_usecases.dart';
 import 'package:budget_buddy/domain/usecases/transaction_usecases.dart';
-import 'package:budget_buddy/data/repos/mock_trip_repo.dart';
+import 'support/mock_trip_repo.dart';
 import 'package:budget_buddy/domain/entities/trip.dart';
 import 'package:budget_buddy/features/trips/presentation/controllers/trip_controller.dart';
 

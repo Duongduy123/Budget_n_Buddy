@@ -1,3 +1,6 @@
+import 'support/mock_template_repo.dart';
+import 'support/mock_wallet_repo.dart';
+import 'support/test_session.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -5,7 +8,7 @@ import 'package:budget_buddy/app.dart';
 import 'package:budget_buddy/core/constants/app_routes.dart';
 import 'package:budget_buddy/core/design/app_typography.dart';
 import 'package:budget_buddy/core/design/design_tokens.dart';
-import 'package:budget_buddy/core/services/ai_parser_service.dart';
+import 'support/mock_ai_parser_service.dart';
 import 'package:budget_buddy/core/theme/app_theme.dart';
 import 'package:budget_buddy/core/widgets/amount_text.dart';
 import 'package:budget_buddy/core/widgets/finance_chart_panel.dart';
@@ -16,12 +19,12 @@ import 'package:budget_buddy/core/widgets/luminous_surfaces.dart';
 import 'package:budget_buddy/core/widgets/material_system_preview_page.dart';
 import 'package:budget_buddy/domain/entities/wallet.dart';
 import 'package:budget_buddy/features/wallets/presentation/widgets/wallet_card_stack.dart';
-import 'package:budget_buddy/data/repos/mock_auth_repo.dart';
-import 'package:budget_buddy/data/repos/mock_budget_repo.dart';
-import 'package:budget_buddy/data/repos/mock_category_repo.dart';
-import 'package:budget_buddy/data/repos/mock_notification_repo.dart';
-import 'package:budget_buddy/data/repos/mock_transaction_repo.dart';
-import 'package:budget_buddy/data/repos/mock_trip_repo.dart';
+import 'support/mock_auth_repo.dart';
+import 'support/mock_budget_repo.dart';
+import 'support/mock_category_repo.dart';
+import 'support/mock_notification_repo.dart';
+import 'support/mock_transaction_repo.dart';
+import 'support/mock_trip_repo.dart';
 import 'package:budget_buddy/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:budget_buddy/features/transactions/presentation/widgets/activity_signature_chart.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +40,8 @@ Widget _buildDemoApp({Key? key}) {
     tripRepo: MockTripRepo(),
     notificationRepo: MockNotificationRepo(),
     aiParser: MockAiParserService(),
-    isDemo: true,
+    walletRepo: MockWalletRepo(),
+    templateRepo: MockTemplateRepo(),
   );
 }
 
@@ -177,8 +181,7 @@ void main() {
 
         await tester.pumpWidget(_buildDemoApp(key: ValueKey(size)));
         await tester.pump(const Duration(milliseconds: 1100));
-        await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
-        await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+        await signInSeededUser(tester);
         await tester.pumpAndSettle();
 
         await tester.tap(find.text('Hoạt động'));
@@ -278,8 +281,7 @@ void main() {
 
         await tester.pumpWidget(_buildDemoApp(key: ValueKey('shell_$size')));
         await tester.pump(const Duration(milliseconds: 1100));
-        await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
-        await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+        await signInSeededUser(tester);
         await tester.pumpAndSettle();
 
         final dockFinder = find.byType(FloatingNavigationDock);
@@ -327,8 +329,7 @@ void main() {
 
         await tester.pumpWidget(_buildDemoApp(key: ValueKey('home_$size')));
         await tester.pump(const Duration(milliseconds: 1100));
-        await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
-        await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+        await signInSeededUser(tester);
         await tester.pumpAndSettle();
 
         final homeScope = find.byType(DashboardPage);
@@ -430,7 +431,7 @@ void main() {
         expect(find.text('Email'), findsOneWidget);
         expect(find.text('Mật khẩu'), findsOneWidget);
         expect(find.text('Đăng nhập'), findsOneWidget);
-        expect(find.text('Dùng thử ứng dụng · Demo'), findsOneWidget);
+        expect(find.text('Dùng thử ứng dụng · Demo'), findsNothing); // runtime demo entry removed (FDI-CLEAN-01)
         expect(find.text('Đăng ký tài khoản'), findsOneWidget);
         expect(find.byType(BackdropFilter), findsNothing);
         expect(tester.takeException(), isNull);
@@ -779,8 +780,7 @@ void main() {
         await tester.binding.setSurfaceSize(size);
         await tester.pumpWidget(_buildDemoApp(key: ValueKey('p32_$size')));
         await tester.pump(const Duration(milliseconds: 1100));
-        await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
-        await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+        await signInSeededUser(tester);
         await tester.pumpAndSettle();
 
         final navContext = tester.element(find.text('Số dư khả dụng'));

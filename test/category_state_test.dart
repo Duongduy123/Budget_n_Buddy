@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:budget_buddy/core/services/api_client.dart';
 import 'package:budget_buddy/domain/entities/category.dart';
 import 'package:budget_buddy/domain/repos/category_repo.dart';
-import 'package:budget_buddy/data/repos/mock_category_repo.dart';
+import 'support/mock_category_repo.dart';
 import 'package:budget_buddy/features/categories/presentation/controllers/category_controller.dart';
 
 class SwitchableMockRepo implements CategoryRepo {

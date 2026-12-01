@@ -4,9 +4,6 @@ class AppConstants {
   static const String appName = 'Budget&Buddy';
   static const String defaultCurrency = 'VND';
   static const String currencySymbol = '₫';
-  static const String demoUserId = 'demo_user_001';
-  static const String demoUserEmail = 'demo@budgetbuddy.vn';
-  static const String demoUserName = 'Nguyễn Văn A';
 
   static const int nearLimitThresholdPercent = 80; // warn at 80%
 

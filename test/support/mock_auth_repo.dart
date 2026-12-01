@@ -1,6 +1,6 @@
-import '../../core/mock_data.dart';
-import '../../domain/entities/user.dart';
-import '../../domain/repos/auth_repo.dart';
+import 'mock_data.dart';
+import 'package:budget_buddy/domain/entities/user.dart';
+import 'package:budget_buddy/domain/repos/auth_repo.dart';
 
 /// Mock implementation of AuthRepo.
 /// [MOCK] No real authentication. Not for production use.
@@ -46,16 +46,13 @@ class MockAuthRepo implements AuthRepo {
   }
 
   @override
-  Future<User> loginDemo() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    _currentUser = MockData.demoUser;
-    return _currentUser!;
+  Future<LogoutRemoteOutcome> logout({String? deviceToken}) async {
+    _currentUser = null;
+    return LogoutRemoteOutcome.notAttempted;
   }
 
   @override
-  Future<void> logout({String? deviceToken}) async {
-    _currentUser = null;
-  }
+  void invalidatePendingAuth() {}
 
   @override
   Future<User> updateProfile(User user) async {

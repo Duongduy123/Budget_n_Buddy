@@ -1,14 +1,17 @@
+import 'support/mock_template_repo.dart';
+import 'support/mock_wallet_repo.dart';
+import 'support/test_session.dart';
 import 'package:budget_buddy/app.dart';
 import 'package:budget_buddy/core/constants/app_routes.dart';
 import 'package:budget_buddy/core/design/design_tokens.dart';
-import 'package:budget_buddy/core/services/ai_parser_service.dart';
+import 'support/mock_ai_parser_service.dart';
 import 'package:budget_buddy/core/widgets/floating_dock.dart';
-import 'package:budget_buddy/data/repos/mock_auth_repo.dart';
-import 'package:budget_buddy/data/repos/mock_budget_repo.dart';
-import 'package:budget_buddy/data/repos/mock_category_repo.dart';
-import 'package:budget_buddy/data/repos/mock_notification_repo.dart';
-import 'package:budget_buddy/data/repos/mock_transaction_repo.dart';
-import 'package:budget_buddy/data/repos/mock_trip_repo.dart';
+import 'support/mock_auth_repo.dart';
+import 'support/mock_budget_repo.dart';
+import 'support/mock_category_repo.dart';
+import 'support/mock_notification_repo.dart';
+import 'support/mock_transaction_repo.dart';
+import 'support/mock_trip_repo.dart';
 import 'package:budget_buddy/domain/entities/transaction.dart';
 import 'package:budget_buddy/domain/entities/trip.dart';
 import 'package:budget_buddy/features/dashboard/presentation/pages/home_shell.dart';
@@ -100,12 +103,12 @@ Future<void> _boot(
       tripRepo: repo ?? _bigRepo(),
       notificationRepo: MockNotificationRepo(),
       aiParser: MockAiParserService(),
-      isDemo: true,
+      walletRepo: MockWalletRepo(),
+      templateRepo: MockTemplateRepo(),
     ),
   );
   await tester.pump(const Duration(milliseconds: 1100));
-  await tester.ensureVisible(find.text('Dùng thử ứng dụng · Demo'));
-  await tester.tap(find.text('Dùng thử ứng dụng · Demo'));
+  await signInSeededUser(tester);
   await tester.pumpAndSettle();
 }
 

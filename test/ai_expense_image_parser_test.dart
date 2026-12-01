@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:budget_buddy/core/services/ai_parser_service.dart';
+import 'support/mock_ai_parser_service.dart';
 import 'package:budget_buddy/core/services/api_ai_parser_service.dart';
 import 'package:budget_buddy/core/services/api_client.dart';
 

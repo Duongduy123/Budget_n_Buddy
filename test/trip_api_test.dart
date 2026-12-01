@@ -1,3 +1,15 @@
+import 'package:budget_buddy/data/repos/api_template_repo.dart';
+import 'package:budget_buddy/data/repos/api_wallet_repo.dart';
+import 'package:budget_buddy/data/repos/api_notification_repo.dart';
+import 'package:budget_buddy/data/repos/api_category_repo.dart';
+import 'package:budget_buddy/data/repos/api_budget_repo.dart';
+import 'package:budget_buddy/data/repos/api_transaction_repo.dart';
+import 'package:budget_buddy/domain/repos/template_repo.dart';
+import 'package:budget_buddy/domain/repos/wallet_repo.dart';
+import 'package:budget_buddy/domain/repos/notification_repo.dart';
+import 'package:budget_buddy/domain/repos/category_repo.dart';
+import 'package:budget_buddy/domain/repos/budget_repo.dart';
+import 'package:budget_buddy/domain/repos/transaction_repo.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,8 +17,7 @@ import 'package:http/http.dart' as http;
 import 'package:budget_buddy/app.dart';
 import 'package:budget_buddy/core/services/api_client.dart';
 import 'package:budget_buddy/data/repos/api_trip_repo.dart';
-import 'package:budget_buddy/data/repos/mock_auth_repo.dart';
-import 'package:budget_buddy/data/repos/mock_trip_repo.dart';
+import 'support/mock_auth_repo.dart';
 import 'package:budget_buddy/domain/entities/budget.dart';
 import 'package:budget_buddy/domain/entities/transaction.dart';
 import 'package:budget_buddy/domain/entities/trip.dart';
@@ -983,17 +994,26 @@ void main() {
     });
   });
 
-  group('Demo Mode vs API Mode Repository Wiring in BudgetBuddyApp', () {
-    testWidgets('MockAuthRepo activates MockTripRepo in Demo Mode', (tester) async {
+  group('API-only repository wiring in BudgetBuddyApp', () {
+    testWidgets('every repository not injected by the test is the real API implementation', (tester) async {
+      final client = ApiClient(
+        client: MockHttpClient((req) async => http.Response('[]', 200)),
+      );
+      // Only the auth repository is a test fake (no network sign-in needed).
       await tester.pumpWidget(BudgetBuddyApp(
         authRepo: MockAuthRepo(),
+        apiClient: client,
       ));
       await tester.pump();
 
       final context = tester.element(find.byType(MaterialApp));
-      final tripRepo = Provider.of<TripRepo>(context, listen: false);
-
-      expect(tripRepo, isA<MockTripRepo>());
+      expect(Provider.of<TripRepo>(context, listen: false), isA<ApiTripRepo>());
+      expect(Provider.of<TemplateRepo>(context, listen: false), isA<ApiTemplateRepo>());
+      expect(Provider.of<WalletRepo>(context, listen: false), isA<ApiWalletRepo>());
+      expect(Provider.of<NotificationRepo>(context, listen: false), isA<ApiNotificationRepo>());
+      expect(Provider.of<CategoryRepo>(context, listen: false), isA<ApiCategoryRepo>());
+      expect(Provider.of<BudgetRepo>(context, listen: false), isA<ApiBudgetRepo>());
+      expect(Provider.of<TransactionRepo>(context, listen: false), isA<ApiTransactionRepo>());
     });
 
     testWidgets('ApiMode with ApiClient activates ApiTripRepo', (tester) async {
@@ -1002,7 +1022,6 @@ void main() {
 
       await tester.pumpWidget(BudgetBuddyApp(
         apiClient: client,
-        isDemo: false,
       ));
       await tester.pump();
 

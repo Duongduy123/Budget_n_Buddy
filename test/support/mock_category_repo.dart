@@ -1,5 +1,5 @@
-import '../../domain/entities/category.dart';
-import '../../domain/repos/category_repo.dart';
+import 'package:budget_buddy/domain/entities/category.dart';
+import 'package:budget_buddy/domain/repos/category_repo.dart';
 
 class MockCategoryRepo implements CategoryRepo {
   List<Category> _categories = List.from(Category.defaultCategories);

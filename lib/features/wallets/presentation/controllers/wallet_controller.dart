@@ -12,9 +12,29 @@ class WalletController extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
+  /// Account the current list belongs to.
+  int? _currentUserId;
+
+  /// Logout barrier. [clear] closes the controller: no load and no mutation
+  /// is started until the app re-opens it with [activate] for a signed-in
+  /// account. (Epoch checks only discard results; this refuses new work.)
+  bool _closed = false;
+  bool get isClosed => _closed;
+
+  /// Re-opens the controller for an authenticated account (no notification).
+  void activate() => _closed = false;
+
+  /// Account generation: bumped by [clear]; work started under an older
+  /// generation never touches state.
+  int _epoch = 0;
+
+  /// Latest-read-wins sequence for [loadWallets].
+  int _readSeq = 0;
+
   List<Wallet> get wallets => List.unmodifiable(_wallets);
   bool get isLoading => _isLoading;
   String? get error => _error;
+  int? get currentUserId => _currentUserId;
   int get totalBalance => _wallets.fold(0, (sum, w) => sum + w.balance);
 
   Wallet? findById(int? id) {
@@ -25,87 +45,85 @@ class WalletController extends ChangeNotifier {
     return null;
   }
 
+  /// Wipes everything on logout / account switch and invalidates all pending
+  /// reads and writes started for the previous account.
+  void clear() {
+    _closed = true;
+    _epoch++;
+    _readSeq++;
+    _currentUserId = null;
+    _wallets = [];
+    _isLoading = false;
+    _error = null;
+    notifyListeners();
+  }
+
   Future<void> loadWallets(int userId) async {
+    if (_closed) return;
+    if (_currentUserId != userId) {
+      // Account switch: the previous account's wallets disappear immediately.
+      _wallets = [];
+    }
+    _currentUserId = userId;
+    final epoch = _epoch;
+    final seq = ++_readSeq;
     _isLoading = true;
     _error = null;
     notifyListeners();
     try {
-      _wallets = await _repo.getWallets(userId);
+      final fetched = await _repo.getWallets(userId);
+      if (epoch != _epoch || seq != _readSeq) return; // stale
+      _wallets = fetched;
     } catch (e) {
+      if (epoch != _epoch || seq != _readSeq) return;
       _error = 'Không thể tải danh sách ví: $e';
-    } finally {
-      _isLoading = false;
-      notifyListeners();
     }
+    _isLoading = false;
+    notifyListeners();
   }
 
-  Future<bool> createWallet(Wallet wallet) async {
+  /// Runs a write, then reloads. A write that completes after the account
+  /// changed is reported to its caller but never reloads or edits state.
+  Future<bool> _write(int userId, Future<void> Function() action) async {
+    if (_closed) return false; // no new writes during/after logout
+    final epoch = _epoch;
     try {
-      await _repo.createWallet(wallet);
-      await loadWallets(wallet.userId);
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      return false;
-    }
-  }
-
-  Future<bool> updateWallet(Wallet wallet) async {
-    try {
-      await _repo.updateWallet(wallet);
-      await loadWallets(wallet.userId);
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      return false;
-    }
-  }
-
-  Future<bool> syncWallet(int userId, int walletId) async {
-    try {
-      await _repo.syncWallet(userId, walletId);
+      await action();
+      if (epoch != _epoch) return true;
       await loadWallets(userId);
       return true;
     } catch (e) {
+      if (epoch != _epoch) return false;
       _error = e.toString();
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> deleteWallet(int userId, int walletId) async {
-    try {
-      await _repo.deleteWallet(userId, walletId);
-      await loadWallets(userId);
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      return false;
-    }
-  }
+  Future<bool> createWallet(Wallet wallet) =>
+      _write(wallet.userId, () => _repo.createWallet(wallet));
+
+  Future<bool> updateWallet(Wallet wallet) =>
+      _write(wallet.userId, () => _repo.updateWallet(wallet));
+
+  Future<bool> syncWallet(int userId, int walletId) =>
+      _write(userId, () => _repo.syncWallet(userId, walletId));
+
+  Future<bool> deleteWallet(int userId, int walletId) =>
+      _write(userId, () => _repo.deleteWallet(userId, walletId));
 
   Future<bool> transfer({
     required int userId,
     required int fromWalletId,
     required int toWalletId,
     required int amount,
-  }) async {
-    try {
-      await _repo.transfer(
-        userId: userId,
-        fromWalletId: fromWalletId,
-        toWalletId: toWalletId,
-        amount: amount,
-      );
-      await loadWallets(userId);
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      return false;
-    }
-  }
+  }) => _write(
+    userId,
+    () => _repo.transfer(
+      userId: userId,
+      fromWalletId: fromWalletId,
+      toWalletId: toWalletId,
+      amount: amount,
+    ),
+  );
 }

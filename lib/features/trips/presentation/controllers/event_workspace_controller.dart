@@ -11,7 +11,7 @@ enum EventWorkspaceStatus { loading, ready, error }
 ///
 /// It consumes existing backend capabilities only
 /// (`GET /events/{id}/transactions`, `GET /events/{id}/members/summary`).
-/// When the data source cannot provide them (mock / session-local mode) the
+/// When the data source cannot provide them (session-local or unavailable source) the
 /// lists stay `null` and [isSessionLocal] is true, so the UI can say so
 /// instead of silently presenting personal data as the full event ledger.
 class EventWorkspaceController extends ChangeNotifier {

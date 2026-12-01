@@ -1,9 +1,9 @@
-import '../domain/entities/user.dart';
-import '../domain/entities/transaction.dart';
-import '../domain/entities/budget.dart';
-import '../domain/entities/notification_item.dart';
-import '../domain/entities/trip.dart';
-import '../domain/entities/activity_template.dart';
+import 'package:budget_buddy/domain/entities/user.dart';
+import 'package:budget_buddy/domain/entities/transaction.dart';
+import 'package:budget_buddy/domain/entities/budget.dart';
+import 'package:budget_buddy/domain/entities/notification_item.dart';
+import 'package:budget_buddy/domain/entities/trip.dart';
+import 'package:budget_buddy/domain/entities/activity_template.dart';
 
 /// Single centralized source of seeded mock data for Budget&Buddy.
 /// All mock repositories draw from this class.

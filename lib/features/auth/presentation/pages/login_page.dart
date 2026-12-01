@@ -124,19 +124,6 @@ class _LoginPageState extends State<LoginPage>
     }
   }
 
-  Future<void> _onDemo() async {
-    final ctrl = context.read<AuthController>();
-    await ctrl.loginDemo();
-    if (!mounted) return;
-    if (ctrl.isAuthenticated && !_hasNavigated) {
-      _hasNavigated = true;
-      Navigator.of(context).pushReplacementNamed(AppRoutes.home);
-    } else if (!ctrl.isAuthenticated) {
-      _showError(ctrl.errorMessage ?? 'Không thể bắt đầu phiên demo.');
-      ctrl.clearError();
-    }
-  }
-
   Future<void> _onBiometricCheck() async {
     final localAuth = LocalAuthentication();
     try {
@@ -723,58 +710,6 @@ class _LoginPageState extends State<LoginPage>
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 6),
-            // Group 3: Secondary Actions
-            OutlinedButton(
-              onPressed: isLoading ? null : _onDemo,
-              style: OutlinedButton.styleFrom(
-                backgroundColor: isDark
-                    ? BbColors.emeraldActive.withValues(alpha: 0.20)
-                    : BbColors.tagFill.withValues(alpha: 0.72),
-                side: BorderSide(
-                  color: isDark
-                      ? BbColors.incomeAccent.withValues(alpha: 0.45)
-                      : BbColors.incomeAccent.withValues(alpha: 0.52),
-                  width: 1,
-                ),
-                foregroundColor: isDark
-                    ? BbColors.incomeAccent
-                    : BbColors.brand,
-                minimumSize: const Size(double.infinity, 36),
-                maximumSize: const Size(double.infinity, 38),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 0,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(BbRadii.pill),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      'Dùng thử ứng dụng · Demo',
-                      style: BbTypography.label(
-                        size: 13,
-                        color: isDark ? BbColors.incomeAccent : BbColors.brand,
-                        weight: FontWeight.w600,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 15,
-                    color: isDark ? BbColors.incomeAccent : BbColors.brand,
-                  ),
-                ],
-              ),
             ),
             const SizedBox(height: 12),
             Center(

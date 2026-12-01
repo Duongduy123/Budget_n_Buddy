@@ -1,0 +1,44 @@
+MUTATION M5b (R5): expiry cleanup removes unconditionally (can erase a newer save)
+file: lib/features/ai_buddy/presentation/controllers/buddy_controller.dart
+restored sha256 matches original: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart
+00:00 +0: deferred completions (B1) A reply arriving after B login is not added to B and not saved under B
+00:00 +1: deferred completions (B1) A failure arriving after B login does not add an error to B
+00:00 +2: deferred completions (B1) B can chat while A's request is pending; history sent is B's only
+00:00 +3: deferred completions (B1) a late A executeAction result is not recorded in B's chat
+00:00 +4: restoration (B2) B opens chat and gets B's own saved history, not skipped, not A's
+00:00 +5: restoration (B2) A's history is restored when A returns
+00:00 +6: restoration (B2) legacy history without an owner stamp is never imported
+00:00 +7: restoration (B2) a slow disk load for A cannot fill B's memory
+00:00 +8: null actor (B3) no load, send, save or action without an authenticated actor
+00:00 +9: null actor (B3) logout (actor -> null) saves A, clears memory and stops pending work
+00:00 +10: lifecycle the progress timer of A never posts a notice into B
+00:00 +11: lifecycle actor that changes without an explicit notification is detected
+00:00 +12: lifecycle same actor re-notification is a no-op
+00:00 +13: R3: a submitted action is never offered as a fresh proposal A submits, B logs in, A's action succeeds late, A returns: no second submission
+00:00 +14: R3: a submitted action is never offered as a fresh proposal A returns before the answer: the restored action is non-executable
+00:00 +15: R3: a submitted action is never offered as a fresh proposal an unknown outcome (timeout) is never inferred as failure
+00:00 +16: R3: a submitted action is never offered as a fresh proposal a non-success answer is also left unresolved, not retried
+00:00 +17: R3: a submitted action is never offered as a fresh proposal duplicate confirmation while in flight dispatches once
+00:00 +18: R3: a submitted action is never offered as a fresh proposal if the submitted marker cannot be persisted nothing is dispatched
+00:00 +19: R3: a submitted action is never offered as a fresh proposal A leaves while the marker is being persisted: not dispatched, marker rolled back
+00:00 +20: R3: a submitted action is never offered as a fresh proposal the restored card shows no confirm button for a submitted action
+00:00 +21: R5: ordered persistence per account key save/save: an older snapshot cannot overwrite a newer one
+00:00 +22: R5: ordered persistence per account key save then reset: the reset snapshot replaces the old history
+00:00 +23: R5: ordered persistence per account key reset then save: the later save is kept
+00:00 +24: R5: ordered persistence per account key expiry cleanup cannot erase a newer same-owner save (remove/save race)
+00:00 +24 -1: R5: ordered persistence per account key expiry cleanup cannot erase a newer same-owner save (remove/save race) [E]
+  Expected: empty
+    Actual: WhereIterable<StoreCall>:[StoreCall:remove:buddy_session_user_1]
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\buddy_account_isolation_test.dart 647:9        main.<fn>.<fn>
+  
+00:00 +24 -1: R5: ordered persistence per account key a removal runs before a later save, and the save is kept
+00:00 +25 -1: R5: ordered persistence per account key account isolation and legacy rejection are preserved
+00:00 +26 -1: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: R5: ordered persistence per account key expiry cleanup cannot erase a newer same-owner save (remove/save race)

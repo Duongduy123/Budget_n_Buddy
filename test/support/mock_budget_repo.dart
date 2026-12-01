@@ -1,6 +1,6 @@
-import '../../core/mock_data.dart';
-import '../../domain/entities/budget.dart';
-import '../../domain/repos/budget_repo.dart';
+import 'mock_data.dart';
+import 'package:budget_buddy/domain/entities/budget.dart';
+import 'package:budget_buddy/domain/repos/budget_repo.dart';
 
 /// Mock implementation of BudgetRepo.
 /// [MOCK] Data is stored in-memory and reset on app restart.

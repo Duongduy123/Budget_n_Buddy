@@ -28,6 +28,8 @@ class _BuddyActionCardState extends State<BuddyActionCard> {
   @override
   Widget build(BuildContext context) {
     final isDone = widget.action.isExecuted;
+    // Submitted but outcome unknown: shown, never executable again.
+    final isPending = widget.action.isUnresolved;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
@@ -52,7 +54,11 @@ class _BuddyActionCardState extends State<BuddyActionCard> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  isDone ? 'Đã hoàn tất hành động' : 'Hành động đề xuất từ Buddy',
+                  isDone
+                      ? 'Đã hoàn tất hành động'
+                      : (isPending
+                          ? 'Đã gửi yêu cầu, chưa xác nhận kết quả'
+                          : 'Hành động đề xuất từ Buddy'),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -68,7 +74,7 @@ class _BuddyActionCardState extends State<BuddyActionCard> {
             style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
           ),
           const SizedBox(height: 10),
-          if (!isDone)
+          if (!isDone && !isPending)
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(

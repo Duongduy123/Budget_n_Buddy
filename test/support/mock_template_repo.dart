@@ -1,6 +1,6 @@
-import '../../core/mock_data.dart';
-import '../../domain/entities/activity_template.dart';
-import '../../domain/repos/template_repo.dart';
+import 'mock_data.dart';
+import 'package:budget_buddy/domain/entities/activity_template.dart';
+import 'package:budget_buddy/domain/repos/template_repo.dart';
 
 /// In-memory mock implementation of TemplateRepo.
 /// Draws from MockData.activityTemplates and allows adding/editing/deleting custom templates.

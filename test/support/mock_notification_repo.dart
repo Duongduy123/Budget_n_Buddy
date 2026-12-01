@@ -1,6 +1,6 @@
-import '../../core/mock_data.dart';
-import '../../domain/entities/notification_item.dart';
-import '../../domain/repos/notification_repo.dart';
+import 'mock_data.dart';
+import 'package:budget_buddy/domain/entities/notification_item.dart';
+import 'package:budget_buddy/domain/repos/notification_repo.dart';
 
 /// Mock implementation of NotificationRepo.
 /// [MOCK] In-app notifications only. No real push notifications.

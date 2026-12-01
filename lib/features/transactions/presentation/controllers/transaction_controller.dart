@@ -46,16 +46,78 @@ class TransactionController extends ChangeNotifier {
       _filterStartDate != null ||
       _filterEndDate != null;
 
+  /// Account the current list belongs to.
+  int? _currentUserId;
+
+  /// Logout barrier. [clear] closes the controller: no load and no mutation
+  /// is started until the app re-opens it with [activate] for a signed-in
+  /// account. (Epoch checks only discard results; this refuses new work.)
+  bool _closed = false;
+  bool get isClosed => _closed;
+
+  /// Re-opens the controller for an authenticated account (no notification).
+  void activate() => _closed = false;
+
+  /// Account generation (bumped by [clear]), latest-read-wins sequence and a
+  /// counter of locally applied writes.
+  int _epoch = 0;
+  int _readSeq = 0;
+  int _writeSeq = 0;
+
+  int? get currentUserId => _currentUserId;
+
+  /// Wipes all account data and UI filters (logout / account switch) and
+  /// invalidates pending reads and writes started for the previous account.
+  void clear() {
+    _closed = true;
+    _epoch++;
+    _readSeq++;
+    _currentUserId = null;
+    _state = TransactionLoadState.initial;
+    _allTransactions = [];
+    _filteredTransactions = [];
+    _errorMessage = null;
+    _searchQuery = '';
+    _filterCategory = null;
+    _filterStartDate = null;
+    _filterEndDate = null;
+    _sortBy = 'date_desc';
+    _isSubmitting = false;
+    notifyListeners();
+  }
+
   Future<void> loadTransactions(int userId) async {
+    if (_closed) return;
+    if (_currentUserId != userId) {
+      _allTransactions = [];
+      _filteredTransactions = [];
+    }
+    _currentUserId = userId;
+    final epoch = _epoch;
+    final seq = ++_readSeq;
     _state = TransactionLoadState.loading;
     notifyListeners();
-    try {
-      _allTransactions = await _getTransactions(userId);
-      _applyFilters();
-      _state = TransactionLoadState.loaded;
-    } catch (e) {
-      _errorMessage = 'Không thể tải giao dịch. Vui lòng thử lại.';
-      _state = TransactionLoadState.error;
+    // A read that started before a local write is re-read (a GET) rather than
+    // allowed to overwrite the newer list; bounded to two re-reads.
+    for (var attempt = 0;; attempt++) {
+      final writes = _writeSeq;
+      try {
+        final fetched = await _getTransactions(userId);
+        if (epoch != _epoch || seq != _readSeq) return; // stale
+        if (writes != _writeSeq) {
+          if (attempt < 2) continue;
+          _state = TransactionLoadState.loaded; // keep the newer local list
+          break;
+        }
+        _allTransactions = fetched;
+        _applyFilters();
+        _state = TransactionLoadState.loaded;
+      } catch (e) {
+        if (epoch != _epoch || seq != _readSeq) return;
+        _errorMessage = 'Không thể tải giao dịch. Vui lòng thử lại.';
+        _state = TransactionLoadState.error;
+      }
+      break;
     }
     notifyListeners();
   }
@@ -72,8 +134,9 @@ class TransactionController extends ChangeNotifier {
     int? tripId,
     int? paidByUserId,
   }) async {
-    if (_isSubmitting) return false;
+    if (_closed || _isSubmitting) return false;
     _isSubmitting = true;
+    final epoch = _epoch;
     notifyListeners();
     try {
       final tx = Transaction(
@@ -91,12 +154,15 @@ class TransactionController extends ChangeNotifier {
         createdAt: DateTime.now(),
       );
       final added = await _addTransaction(tx);
+      if (epoch != _epoch) return true; // account changed: caller only
+      _writeSeq++;
       _allTransactions.insert(0, added);
       _applyFilters();
       _isSubmitting = false;
       notifyListeners();
       return true;
     } catch (e) {
+      if (epoch != _epoch) return false;
       _errorMessage = 'Không thể thêm giao dịch. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();
@@ -105,11 +171,14 @@ class TransactionController extends ChangeNotifier {
   }
 
   Future<bool> updateTransaction(Transaction transaction) async {
-    if (_isSubmitting) return false;
+    if (_closed || _isSubmitting) return false;
     _isSubmitting = true;
+    final epoch = _epoch;
     notifyListeners();
     try {
       final updated = await _updateTransaction(transaction);
+      if (epoch != _epoch) return true;
+      _writeSeq++;
       final idx = _allTransactions.indexWhere((t) => t.id == updated.id);
       if (idx != -1) _allTransactions[idx] = updated;
       _applyFilters();
@@ -117,6 +186,7 @@ class TransactionController extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      if (epoch != _epoch) return false;
       _errorMessage = 'Không thể cập nhật giao dịch. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();
@@ -125,13 +195,18 @@ class TransactionController extends ChangeNotifier {
   }
 
   Future<bool> deleteTransaction(int id) async {
+    if (_closed) return false;
+    final epoch = _epoch;
     try {
       await _deleteTransaction(id);
+      if (epoch != _epoch) return true;
+      _writeSeq++;
       _allTransactions.removeWhere((t) => t.id == id);
       _applyFilters();
       notifyListeners();
       return true;
     } catch (e) {
+      if (epoch != _epoch) return false;
       _errorMessage = 'Không thể xóa giao dịch.';
       notifyListeners();
       return false;

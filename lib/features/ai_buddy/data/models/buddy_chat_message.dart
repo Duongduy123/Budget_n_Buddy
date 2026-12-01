@@ -113,31 +113,56 @@ class BuddyItineraryData {
 }
 
 class BuddyActionData {
+  static int _seq = 0;
+  static String _newId() =>
+      'act${DateTime.now().microsecondsSinceEpoch}_${_seq++}';
+
+  /// Stable identity, so a stored copy of this proposal can be found again
+  /// (for example to record a late success under the account that owns it).
+  final String id;
   final String actionType; // "CREATE_TRANSACTION", "SET_BUDGET", "SAVE_PLAN"
   final String description;
   final Map<String, dynamic> payload;
+
+  /// Known successful completion.
   bool isExecuted;
 
+  /// Set and persisted BEFORE the confirmation request is dispatched. A
+  /// submitted action that is not [isExecuted] has an unresolved outcome and
+  /// is never offered as a fresh executable proposal again, including after
+  /// the account leaves and the history is restored.
+  bool isSubmitted;
+
   BuddyActionData({
+    String? id,
     required this.actionType,
     required this.description,
     required this.payload,
     this.isExecuted = false,
-  });
+    bool isSubmitted = false,
+  })  : id = id ?? _newId(),
+        isSubmitted = isSubmitted || isExecuted;
+
+  /// Submitted but not known to have completed: not executable.
+  bool get isUnresolved => isSubmitted && !isExecuted;
 
   Map<String, dynamic> toJson() => {
+        'id': id,
         'actionType': actionType,
         'description': description,
         'payload': payload,
         'isExecuted': isExecuted,
+        'isSubmitted': isSubmitted,
       };
 
   factory BuddyActionData.fromJson(Map<String, dynamic> json) =>
       BuddyActionData(
+        id: json['id']?.toString(),
         actionType: json['actionType']?.toString() ?? '',
         description: json['description']?.toString() ?? '',
         payload: (json['payload'] as Map<String, dynamic>?) ?? {},
         isExecuted: json['isExecuted'] == true,
+        isSubmitted: json['isSubmitted'] == true,
       );
 }
 

@@ -69,7 +69,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
   // ── Data ────────────────────────────────────────────────────────────────
 
   /// Event-wide expenses. In API mode these come from the event endpoint. In
-  /// mock/session mode the source cannot provide an event ledger, so the
+  /// unavailable-source mode the source cannot provide an event ledger, so the
   /// session-local transaction list filtered by event is used and the page
   /// discloses it ("Dữ liệu demo").
   List<Transaction> _expensesFor(Trip trip, TransactionController txCtrl) {

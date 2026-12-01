@@ -1,0 +1,342 @@
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart
+00:00 +0: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) cookie-only session: one Bearer-less POST with CSRF, confirmed
+00:00 +1: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) Bearer session: one POST, no CSRF bootstrap, confirmed
+00:00 +2: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) no known session: nothing is sent, notAttempted
+00:00 +3: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) server error is unverified, local state still cleared
+00:00 +4: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +5: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +6: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +7: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +8: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +9: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +10: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +11: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +12: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +13: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +14: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +15: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +16: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +17: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +18: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +19: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +20: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +21: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +22: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +23: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +24: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +25: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +26: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +27: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +28: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +29: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +30: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +31: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +32: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +33: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +34: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +35: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +36: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +37: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +38: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +39: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +40: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +41: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +42: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +43: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +44: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +45: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +46: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +47: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +48: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +49: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +50: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +51: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +52: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +53: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +54: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +55: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:00 +56: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +57: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +58: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +59: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +60: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +61: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +62: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +63: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +64: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +65: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +66: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +67: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +68: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +69: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +70: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +71: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +72: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +73: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +74: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +75: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +76: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +77: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +78: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +79: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +80: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +81: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +82: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +83: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +84: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +85: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +86: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +87: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +88: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +89: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +90: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +91: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +92: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +93: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +94: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +95: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +96: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +97: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +98: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +99: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +100: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +101: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +102: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +103: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +104: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +105: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +106: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +107: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +108: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +109: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +110: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +111: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +112: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +113: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +114: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +114: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:01 +115: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +116: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +117: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +118: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +119: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +120: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +121: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +122: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +123: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +124: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +125: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +126: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +127: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +128: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +129: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +130: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +131: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +132: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +133: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +134: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +135: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +136: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +137: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +138: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +139: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +140: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +141: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +142: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +143: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +144: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +145: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +146: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +147: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +148: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +149: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +150: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +151: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +152: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +153: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +154: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +155: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +155: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_state_isolation_test.dart: R2: visible interaction boundary during a held logout profile edit control is disabled and opens nothing
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:02 +156: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +157: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +158: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +159: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +160: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +161: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +162: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +163: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +164: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +165: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +166: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +167: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +168: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +169: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +170: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +171: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +172: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +173: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +174: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +175: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +176: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +177: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +178: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +179: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +180: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +181: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +182: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +183: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +184: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +185: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +186: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +187: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +188: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +189: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +190: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +191: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +192: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +193: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +194: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +195: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +196: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +197: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +198: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +199: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +199: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: controller: logout lifecycle remote step failing still completes local cleanup, outcome unverified
+[Auth] logout remote step failed: Exception: boom
+00:03 +200: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +201: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +202: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +203: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +204: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +205: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +206: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +207: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +208: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +209: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +210: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +211: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +212: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +213: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +214: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +215: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +216: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +217: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +218: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +219: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +220: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +221: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +222: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +223: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +224: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +225: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +226: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +227: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +228: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +229: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +230: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +231: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +232: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +232: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:04 +232: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:04 +233: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +233: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests C. Both backend logout and Firebase deleteToken() fail -> application does not falsely report successful remote revocation
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK delete error
+00:04 +234: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +234: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:04 +235: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +235: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:04 +236: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +236: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+00:04 +237: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:04 +238: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:04 +239: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:05 +240: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:05 +241: D:/HCMUT/K261/dath-cnpm/ass/fe/test/p3_final_06a_test.dart: A1 Wallet header follows theme polarity light keeps approved ink; dark switches to on-dark tokens
+00:05 +242: D:/HCMUT/K261/dath-cnpm/ass/fe/test/p3_final_06a_test.dart: A1 Wallet header follows theme polarity light keeps approved ink; dark switches to on-dark tokens
+00:05 +243: D:/HCMUT/K261/dath-cnpm/ass/fe/test/p3_final_06a_test.dart: A1 Wallet header follows theme polarity light keeps approved ink; dark switches to on-dark tokens
+00:05 +244: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +245: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +246: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +247: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +248: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:06 +249: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +250: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:07 +250: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:07 +250: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:07 +250: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:07 +251: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: text analysis keeps the event; save creates exactly one transaction with the event id and refreshes the ledger
+00:07 +251: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 4. Cross-user revocation remains forbidden
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:07 +252: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: text analysis keeps the event; save creates exactly one transaction with the event id and refreshes the ledger
+00:07 +252: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 5. Failed Firebase deleteToken() does not falsely report successful remote revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK storage error
+00:07 +253: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: text analysis keeps the event; save creates exactly one transaction with the event id and refreshes the ledger
+00:07 +253: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 6. HTTP 409 recovery succeeds only when: valid new token obtained, differs from conflicting token, backend registration succeeds
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Successfully recovered with fresh token for user 2.
+00:07 +254: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: text analysis keeps the event; save creates exactly one transaction with the event id and refreshes the ledger
+00:07 +254: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 7. HTTP 409 recovery correctly reports failure when any requirement is unmet
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery failed: Exception: API Error [500]: Internal Server Error
+00:07 +255: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: text analysis keeps the event; save creates exactly one transaction with the event id and refreshes the ledger
+00:07 +255: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 8. User B registers cleanly after User A confirmed logout
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+[FCM] Successfully registered device subscription with backend for user 2.
+00:07 +256: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: text analysis keeps the event; save creates exactly one transaction with the event id and refreshes the ledger
+00:07 +257: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: text analysis keeps the event; save creates exactly one transaction with the event id and refreshes the ledger
+00:07 +258: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Responsive layout at 320dp and 430dp with Reduced Motion renders without overflow
+00:07 +259: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:08 +260: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:08 +261: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:08 +262: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:08 +263: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:08 +264: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: ledger failure shows an error with retry, not personal data
+00:08 +265: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +266: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +267: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage renders stacked cards and actions at 390dp and 320dp
+00:09 +268: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: tracking-only budget never fabricates a remaining amount
+00:09 +269: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: voice and image drafts carrying an event also lock it
+00:10 +270: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage keeps selection by wallet ID and reacts to delete
+00:10 +271: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage keeps selection by wallet ID and reacts to delete
+00:10 +272: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: global flow is unchanged: editable and personal by default
+00:10 +273: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: global flow is unchanged: editable and personal by default
+00:10 +274: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:11 +275: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:11 +276: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:12 +277: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Delete confirmation: cancel keeps data, confirm deletes
+00:12 +278: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: tab switch does not rebuild the hero or the budget summary
+00:13 +279: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet page shows exactly one shared dock and navigates
+00:13 +280: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: HomeShell atmosphere follows the tab: Home, Activity, Profile, Buddy default
+00:13 +281: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Profile (Sage Porcelain) uses recipe materials, no legacy panels
+00:14 +282: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Personal Finance (Glacier Teal): no Golden Wave, recipe KPIs
+00:14 +283: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Event page shows exactly one shared dock and navigates
+00:15 +284: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Event page (Golden Horizon): recipe, no Golden Wave, safe states
+00:15 +285: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: FinanceComparisonChart keeps tooltips bounded for first, highest, and last bars
+00:15 +286: All tests passed!

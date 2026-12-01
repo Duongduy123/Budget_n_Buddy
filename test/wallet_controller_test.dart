@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:budget_buddy/data/repos/mock_wallet_repo.dart';
+import 'support/mock_wallet_repo.dart';
 import 'package:budget_buddy/domain/entities/wallet.dart';
 import 'package:budget_buddy/features/wallets/presentation/controllers/wallet_controller.dart';
 

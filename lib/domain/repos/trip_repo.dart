@@ -25,7 +25,7 @@ abstract class TripRepo {
   /// from `GET /api/events/{id}/transactions`.
   ///
   /// Returns `null` when the data source cannot provide event-wide data
-  /// (mock / session-local mode). Callers must not substitute another user's
+  /// (session-local or unavailable source). Callers must not substitute another user's
   /// personal list without disclosing it.
   Future<List<Transaction>?> getEventTransactions(int tripId);
 

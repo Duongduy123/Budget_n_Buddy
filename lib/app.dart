@@ -18,11 +18,6 @@ import 'data/repos/api_template_repo.dart';
 import 'data/repos/api_transaction_repo.dart';
 import 'data/repos/api_trip_repo.dart';
 import 'data/repos/api_wallet_repo.dart';
-import 'data/repos/mock_auth_repo.dart';
-import 'data/repos/mock_notification_repo.dart';
-import 'data/repos/mock_template_repo.dart';
-import 'data/repos/mock_trip_repo.dart';
-import 'data/repos/mock_wallet_repo.dart';
 import 'domain/repos/auth_repo.dart';
 import 'domain/repos/budget_repo.dart';
 import 'domain/repos/category_repo.dart';
@@ -63,6 +58,7 @@ class BudgetBuddyApp extends StatefulWidget {
   final NotificationRepo? notificationRepo;
   final TripRepo? tripRepo;
   final TemplateRepo? templateRepo;
+  final WalletRepo? walletRepo;
   final AiParserService? aiParser;
   final AuthController? authController;
   final CategoryController? categoryController;
@@ -70,7 +66,6 @@ class BudgetBuddyApp extends StatefulWidget {
   final NotificationController? notificationController;
   final PushNotificationService? pushService;
   final ApiClient? apiClient;
-  final bool? isDemo;
 
   const BudgetBuddyApp({
     super.key,
@@ -81,6 +76,7 @@ class BudgetBuddyApp extends StatefulWidget {
     this.notificationRepo,
     this.tripRepo,
     this.templateRepo,
+    this.walletRepo,
     this.aiParser,
     this.authController,
     this.categoryController,
@@ -88,7 +84,6 @@ class BudgetBuddyApp extends StatefulWidget {
     this.notificationController,
     this.pushService,
     this.apiClient,
-    this.isDemo,
   });
 
   @override
@@ -119,6 +114,12 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final PushNotificationService _pushService;
   late final BuddyController _buddyController;
   late final ThemeController _themeController;
+  late final DashboardController _dashboardController;
+  late final TransactionController _transactionController;
+  late final BudgetController _budgetController;
+
+  /// Account whose state the account-scoped controllers currently hold.
+  int? _activeAccountId;
 
   late final GetDashboardSummary _getDashboardSummary;
   late final GetMonthlyTrend _getMonthlyTrend;
@@ -134,7 +135,6 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   void initState() {
     super.initState();
     final client = widget.apiClient ?? ApiClient();
-    final isDemoMode = widget.isDemo ?? (widget.authRepo is MockAuthRepo);
 
     client.onUnauthorized = _onSessionExpired;
 
@@ -145,23 +145,17 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _budgetRepo = widget.budgetRepo ?? ApiBudgetRepo(client: client);
     _aiParser = widget.aiParser ?? ApiAiParserService(client: client);
     _notificationRepo =
-        widget.notificationRepo ??
-        (isDemoMode
-            ? MockNotificationRepo()
-            : ApiNotificationRepo(client: client));
-    _tripRepo =
-        widget.tripRepo ??
-        (isDemoMode ? MockTripRepo() : ApiTripRepo(client: client));
-    _templateRepo =
-        widget.templateRepo ??
-        (isDemoMode ? MockTemplateRepo() : ApiTemplateRepo(client: client));
+        widget.notificationRepo ?? ApiNotificationRepo(client: client);
+    _tripRepo = widget.tripRepo ?? ApiTripRepo(client: client);
+    _templateRepo = widget.templateRepo ?? ApiTemplateRepo(client: client);
     _templateController = TemplateController(_templateRepo);
-    _walletRepo = isDemoMode ? MockWalletRepo() : ApiWalletRepo(client: client);
+    _walletRepo = widget.walletRepo ?? ApiWalletRepo(client: client);
     _walletController = WalletController(_walletRepo);
     _buddyRepo = ApiBuddyRepo(client: client);
     _buddyController = BuddyController(
       repo: _buddyRepo,
-      getUserId: () => _authController.user?.id,
+      getUserId: () =>
+          _authController.isAuthenticated ? _authController.user?.id : null,
     );
     _themeController = ThemeController()..load();
 
@@ -221,9 +215,22 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _deleteTransaction = DeleteTransaction(_transactionRepo);
     _searchFilter = SearchAndFilterTransactions();
 
+    _dashboardController = DashboardController(
+      _getDashboardSummary,
+      _getMonthlyTrend,
+    );
+    _transactionController = TransactionController(
+      _getTransactions,
+      _addTransaction,
+      _updateTransaction,
+      _deleteTransaction,
+      _searchFilter,
+    );
+    _budgetController = BudgetController(_budgetRepo, _getBudgetProgress);
+
     _onAuthChanged();
 
-    if (!_authController.isAuthenticated && !isDemoMode) {
+    if (!_authController.isAuthenticated) {
       _authController.checkAuth();
     }
   }
@@ -249,9 +256,41 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     });
   }
 
+  /// Single place that wipes every account-scoped controller and invalidates
+  /// their pending work. Notification data and the push session are cleared
+  /// later (end of logout), because the remote logout needs the device token.
+  void _clearAccountState() {
+    _walletController.clear();
+    _templateController.clear();
+    _dashboardController.clear();
+    _budgetController.clear();
+    _transactionController.clear();
+    _buddyController.onAccountChanged(null);
+    if (_categoryController.currentUserId != null ||
+        _categoryController.isLoaded) {
+      _categoryController.clearCategories();
+    }
+    if (_tripController.currentUserId != null || _tripController.isLoaded) {
+      _tripController.clear();
+    }
+    _activeAccountId = null;
+  }
+
   void _onAuthChanged() {
     final user = _authController.user;
     if (_authController.isAuthenticated && user != null) {
+      // Account switch without an intervening logout: wipe the old account first.
+      if (_activeAccountId != null && _activeAccountId != user.id) {
+        _clearAccountState();
+      }
+      _activeAccountId = user.id;
+      // Re-open the account-scoped controllers (closed by the logout barrier).
+      _walletController.activate();
+      _templateController.activate();
+      _dashboardController.activate();
+      _budgetController.activate();
+      _transactionController.activate();
+      _buddyController.onAccountChanged(user.id);
       if (_categoryController.currentUserId != user.id) {
         _categoryController.loadCategories(user.id);
       }
@@ -261,8 +300,13 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       if (_notificationController.currentUserId != user.id) {
         _notificationController.load(user.id);
       }
-      _walletController.loadWallets(user.id);
-      _templateController.loadTemplates();
+      // Repeated auth notifications for the same account do not reload.
+      if (_walletController.currentUserId != user.id) {
+        _walletController.loadWallets(user.id);
+      }
+      if (_templateController.currentUserId != user.id) {
+        _templateController.loadTemplates(userId: user.id);
+      }
       if (!_isNavigatedToHome) {
         _isNavigatedToHome = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -273,14 +317,11 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         });
       }
     } else {
+      // Not authenticated, or logout in progress: account state goes away at
+      // once (the Bearer stays usable for the remote logout step).
+      if (_activeAccountId != null) _clearAccountState();
+      if (_authController.isLoggingOut) return;
       _isNavigatedToHome = false;
-      if (_categoryController.currentUserId != null ||
-          _categoryController.isLoaded) {
-        _categoryController.clearCategories();
-      }
-      if (_tripController.currentUserId != null || _tripController.isLoaded) {
-        _tripController.clear();
-      }
       if (_notificationController.currentUserId != null) {
         _notificationController.clear();
         _pushService.clearSession();
@@ -300,6 +341,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     if (widget.pushService == null) _pushService.dispose();
     _templateController.dispose();
     _walletController.dispose();
+    _dashboardController.dispose();
+    _transactionController.dispose();
+    _budgetController.dispose();
     _buddyController.dispose();
     _themeController.dispose();
     super.dispose();
@@ -335,21 +379,14 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         ChangeNotifierProvider<NotificationController>.value(
           value: _notificationController,
         ),
-        ChangeNotifierProvider(
-          create: (_) =>
-              DashboardController(_getDashboardSummary, _getMonthlyTrend),
+        ChangeNotifierProvider<DashboardController>.value(
+          value: _dashboardController,
         ),
-        ChangeNotifierProvider(
-          create: (_) => TransactionController(
-            _getTransactions,
-            _addTransaction,
-            _updateTransaction,
-            _deleteTransaction,
-            _searchFilter,
-          ),
+        ChangeNotifierProvider<TransactionController>.value(
+          value: _transactionController,
         ),
-        ChangeNotifierProvider(
-          create: (_) => BudgetController(_budgetRepo, _getBudgetProgress),
+        ChangeNotifierProvider<BudgetController>.value(
+          value: _budgetController,
         ),
       ],
       child: ListenableBuilder(

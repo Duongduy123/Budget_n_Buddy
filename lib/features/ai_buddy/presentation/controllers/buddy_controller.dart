@@ -1,17 +1,37 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../data/models/buddy_chat_message.dart';
 import '../../domain/repos/buddy_repo.dart';
 
 class BuddyController extends ChangeNotifier {
   final BuddyRepo _repo;
+
+  /// Authenticated actor, or null when nobody is signed in. Never defaulted.
   final int? Function() _getUserId;
 
   bool _isOpen = false;
   bool _isThinking = false;
   bool _isInitialized = false;
+
+  /// Account whose conversation is in memory (null = nobody).
+  int? _ownerId;
+
+  /// Account generation: bumped whenever the owner changes. Work started under
+  /// an older generation never touches memory or disk under a newer owner.
+  int _epoch = 0;
+
+  /// Per-storage-key operation queue: every save, compare-and-remove and
+  /// read-modify-write for one account key runs in issue order, so an older
+  /// operation can never complete after (and overwrite or erase) a newer one.
+  final Map<String, Future<void>> _ioTail = {};
+
+  /// Bumped for every snapshot issued; a load that started before a newer
+  /// snapshot must not overwrite that newer memory.
+  int _memRev = 0;
 
   /// Tracks the index of the pending "still processing" notice so we can
   /// replace it once the real reply arrives.
@@ -29,11 +49,9 @@ class BuddyController extends ChangeNotifier {
   String? _selectedPlan;
   String? _selectedSubOption;
 
-  BuddyController({
-    required BuddyRepo repo,
-    required int? Function() getUserId,
-  })  : _repo = repo, // ignore: prefer_initializing_formals
-        _getUserId = getUserId; // ignore: prefer_initializing_formals
+  BuddyController({required BuddyRepo repo, required int? Function() getUserId})
+    : _repo = repo, // ignore: prefer_initializing_formals
+      _getUserId = getUserId; // ignore: prefer_initializing_formals
 
   bool get isOpen => _isOpen;
   bool get isThinking => _isThinking;
@@ -42,7 +60,46 @@ class BuddyController extends ChangeNotifier {
   String get currentStep => _currentStep;
   int? get dailyBudget => _dailyBudget;
 
-  int get _userId => _getUserId() ?? 1;
+  /// Account that owns the conversation currently in memory.
+  int? get ownerId => _ownerId;
+
+  static String _keyFor(int owner) => 'buddy_session_user_$owner';
+
+  /// Re-reads the authenticated actor and switches state if it changed.
+  /// Returns the actor for the work about to start (null = refuse the work).
+  int? _syncOwner() {
+    final actor = _getUserId();
+    if (actor != _ownerId) onAccountChanged(actor);
+    return _ownerId;
+  }
+
+  bool _isCurrent(int owner, int epoch) => epoch == _epoch && owner == _ownerId;
+
+  /// Account transition (login, logout, switch). The previous account's
+  /// conversation is saved under ITS key, then memory is reset immediately and
+  /// every pending operation of the old account is invalidated.
+  void onAccountChanged(int? actorId) {
+    if (actorId == _ownerId) return;
+    final previous = _ownerId;
+    if (previous != null && _isInitialized && _messages.isNotEmpty) {
+      _persist(previous); // payload is computed before any await
+    }
+    _epoch++;
+    _ownerId = actorId;
+    _thinkingTimer?.cancel();
+    _thinkingTimer = null;
+    _processingNoticeIndex = null;
+    _replyingToMessage = null;
+    _isThinking = false;
+    _isInitialized = false;
+    _isOpen = false;
+    _messages.clear();
+    _currentStep = 'ASK_BUDGET';
+    _dailyBudget = null;
+    _selectedPlan = null;
+    _selectedSubOption = null;
+    notifyListeners();
+  }
 
   void setReplyingTo(BuddyChatMessage? msg) {
     _replyingToMessage = msg;
@@ -55,15 +112,20 @@ class BuddyController extends ChangeNotifier {
   }
 
   Future<void> initSession() async {
+    final owner = _syncOwner();
+    if (owner == null) return; // nobody signed in: no load, no greeting
     if (_isInitialized) return;
     _isInitialized = true;
-    await _loadFromLocalDisk();
+    final epoch = _epoch;
+    await _loadFromLocalDisk(owner, epoch);
+    if (!_isCurrent(owner, epoch)) return; // account changed while loading
     if (_messages.isEmpty) {
       _startFreshGreeting();
     }
   }
 
   void openChat() {
+    if (_syncOwner() == null) return;
     _isOpen = true;
     if (!_isInitialized) {
       initSession();
@@ -83,43 +145,63 @@ class BuddyController extends ChangeNotifier {
     _selectedPlan = null;
     _selectedSubOption = null;
 
-    _messages.add(BuddyChatMessage(
-      sender: 'buddy',
-      text: 'Chào bạn! Hôm nay hãy để Buddy cùng bạn lên kế hoạch chi tiêu thật hợp lý nhé. ✨\n\nBudget dự tính cho ngày hôm nay của bạn là bao nhiêu?',
-      timestamp: DateTime.now(),
-      quickOptions: const ['50.000đ', '100.000đ', '200.000đ', '500.000đ', '1.000.000đ'],
-    ));
+    _messages.add(
+      BuddyChatMessage(
+        sender: 'buddy',
+        text: 'Chào bạn! Hôm nay hãy để Buddy cùng bạn lên kế hoạch chi tiêu thật hợp lý nhé. ✨\n\nBudget dự tính cho ngày hôm nay của bạn là bao nhiêu?',
+        timestamp: DateTime.now(),
+        quickOptions: const [
+          '50.000đ',
+          '100.000đ',
+          '200.000đ',
+          '500.000đ',
+          '1.000.000đ',
+        ],
+      ),
+    );
     _saveToLocalDisk();
     notifyListeners();
   }
 
   Future<void> resetSession() async {
+    final owner = _syncOwner();
+    if (owner == null) return;
     _thinkingTimer?.cancel();
     _thinkingTimer = null;
     _processingNoticeIndex = null;
     _replyingToMessage = null;
+    // The fresh greeting is saved as one ordered snapshot that REPLACES the
+    // owner's stored history (no separate, unordered removal).
     _startFreshGreeting();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('buddy_session_user_$_userId');
+    await _drain(_keyFor(owner));
   }
 
   Future<void> sendUserMessage(String text, {String? imageBase64}) async {
     final clean = text.trim();
     if (clean.isEmpty && (imageBase64 == null || imageBase64.isEmpty)) return;
+    final owner = _syncOwner();
+    if (owner == null) return; // no authenticated actor: nothing is sent
+    final epoch = _epoch;
 
     // Capture reply context if active
     final replyContext = _replyingToMessage;
     _replyingToMessage = null; // reset active reply
 
     // 1. Add User message to RAM
-    _messages.add(BuddyChatMessage(
-      sender: 'user',
-      text: clean.isNotEmpty ? clean : (imageBase64 != null ? '📷 Đã gửi một hình ảnh' : ''),
-      timestamp: DateTime.now(),
-      replyToText: replyContext?.text,
-      replyToSender: replyContext?.isBuddy == true ? 'Buddy' : (replyContext != null ? 'Bạn' : null),
-      imageBase64: imageBase64,
-    ));
+    _messages.add(
+      BuddyChatMessage(
+        sender: 'user',
+        text: clean.isNotEmpty
+            ? clean
+            : (imageBase64 != null ? '📷 Đã gửi một hình ảnh' : ''),
+        timestamp: DateTime.now(),
+        replyToText: replyContext?.text,
+        replyToSender: replyContext?.isBuddy == true
+            ? 'Buddy'
+            : (replyContext != null ? 'Bạn' : null),
+        imageBase64: imageBase64,
+      ),
+    );
 
     // Update state based on current step
     if (_currentStep == 'ASK_BUDGET') {
@@ -141,7 +223,7 @@ class BuddyController extends ChangeNotifier {
     // notice — but do NOT cancel the in-flight HTTP request.
     _thinkingTimer?.cancel();
     _thinkingTimer = Timer(const Duration(seconds: 20), () {
-      if (_isThinking) {
+      if (_isThinking && _isCurrent(owner, epoch)) {
         final notice = BuddyChatMessage(
           sender: 'buddy',
           text: '⏳ Buddy vẫn đang xử lý tin nhắn và sẽ thông báo ngay khi xử lý xong...',
@@ -155,16 +237,17 @@ class BuddyController extends ChangeNotifier {
 
     try {
       final buddyReply = await _repo.sendMessage(
-        userId: _userId,
+        userId: owner,
         message: clean,
         currentStep: _currentStep,
         dailyBudget: _dailyBudget,
         selectedPlan: _selectedPlan,
         selectedSubOption: _selectedSubOption,
-        history: _messages,
+        history: List<BuddyChatMessage>.of(_messages),
         imageBase64: imageBase64,
         replyToText: replyContext?.text,
       );
+      if (!_isCurrent(owner, epoch)) return; // account changed: drop the reply
 
       _thinkingTimer?.cancel();
       _thinkingTimer = null;
@@ -182,6 +265,7 @@ class BuddyController extends ChangeNotifier {
         _currentStep = 'COMPLETED';
       }
     } catch (e) {
+      if (!_isCurrent(owner, epoch)) return;
       _thinkingTimer?.cancel();
       _thinkingTimer = null;
 
@@ -198,9 +282,11 @@ class BuddyController extends ChangeNotifier {
         _messages.add(errorMsg);
       }
     } finally {
-      _isThinking = false;
-      _saveToLocalDisk();
-      notifyListeners();
+      if (_isCurrent(owner, epoch)) {
+        _isThinking = false;
+        _saveToLocalDisk();
+        notifyListeners();
+      }
     }
   }
 
@@ -210,93 +296,247 @@ class BuddyController extends ChangeNotifier {
     required String setting,
     String? preferences,
   }) async {
+    final owner = _syncOwner();
+    if (owner == null) return;
+    final epoch = _epoch;
     final settingLabel = setting == 'INDOOR'
         ? 'Trong nhà'
         : (setting == 'OUTDOOR' ? 'Ngoài trời' : 'Linh hoạt');
-    _messages.add(BuddyChatMessage(
-      sender: 'user',
-      text: '🎯 Gợi ý chuỗi hoạt động nhóm $groupSize người ($settingLabel) trong ngân sách $budgetđ${preferences != null && preferences.trim().isNotEmpty ? ' • $preferences' : ''}',
-      timestamp: DateTime.now(),
-    ));
+    _messages.add(
+      BuddyChatMessage(
+        sender: 'user',
+        text:
+            '🎯 Gợi ý chuỗi hoạt động nhóm $groupSize người ($settingLabel) trong ngân sách $budgetđ${preferences != null && preferences.trim().isNotEmpty ? ' • $preferences' : ''}',
+        timestamp: DateTime.now(),
+      ),
+    );
 
     _isThinking = true;
     notifyListeners();
 
     try {
       final reply = await _repo.recommendActivities(
-        userId: _userId,
+        userId: owner,
         budget: budget,
         groupSize: groupSize,
         setting: setting,
         preferences: preferences,
       );
+      if (!_isCurrent(owner, epoch)) return;
       _messages.add(reply);
       _currentStep = 'COMPLETED';
     } catch (_) {
-      _messages.add(BuddyChatMessage(
-        sender: 'buddy',
-        text: '😔 Buddy gặp sự cố khi gợi ý hoạt động nhóm. Vui lòng thử lại nhé!',
-        timestamp: DateTime.now(),
-      ));
+      if (!_isCurrent(owner, epoch)) return;
+      _messages.add(
+        BuddyChatMessage(
+          sender: 'buddy',
+          text: '😔 Buddy gặp sự cố khi gợi ý hoạt động nhóm. Vui lòng thử lại nhé!',
+          timestamp: DateTime.now(),
+        ),
+      );
     } finally {
-      _isThinking = false;
-      _saveToLocalDisk();
-      notifyListeners();
+      if (_isCurrent(owner, epoch)) {
+        _isThinking = false;
+        _saveToLocalDisk();
+        notifyListeners();
+      }
     }
   }
 
   Future<bool> executeAction(BuddyActionData action) async {
+    final owner = _syncOwner();
+    if (owner == null) return false;
+    // Entry barrier against duplicate confirmation: an action that is already
+    // submitted (outcome known or not) is never dispatched again.
+    if (action.isExecuted || action.isSubmitted) return false;
+    final epoch = _epoch;
+
+    // 1. Record "submitted" and persist it BEFORE dispatching.
+    action.isSubmitted = true;
+    notifyListeners();
+    final stored = await _persist(owner);
+    if (!stored || !_isCurrent(owner, epoch)) {
+      // Not persisted (or the account left first): nothing was dispatched, so
+      // the proposal is still a fresh one. Roll the marker back everywhere.
+      action.isSubmitted = false;
+      if (_isCurrent(owner, epoch)) {
+        notifyListeners();
+      } else {
+        await _mutateStoredAction(
+          owner,
+          action.id,
+          (j) => j['isSubmitted'] = false,
+        );
+      }
+      return false;
+    }
+
+    // 2. Dispatch exactly once. An exception or a non-success answer is NOT
+    // proof that nothing happened (timeouts, logout and account switches are
+    // not failures): the action stays submitted and non-executable.
+    Map<String, dynamic> res;
     try {
-      final res = await _repo.executeAction(
-        userId: _userId,
+      res = await _repo.executeAction(
+        userId: owner,
         actionType: action.actionType,
         payload: action.payload,
       );
+    } catch (_) {
+      return false;
+    }
+    if (res['success'] != true) return false;
 
-      if (res['success'] == true) {
-        action.isExecuted = true;
-        _messages.add(BuddyChatMessage(
-          sender: 'buddy',
-          text: '🎉 Đã thực hiện thành công: ${res['message']?.toString() ?? action.description}',
-          timestamp: DateTime.now(),
-        ));
-        _saveToLocalDisk();
-        notifyListeners();
-        return true;
+    // 3. Known success: record it under the ORIGINAL owner.
+    action.isExecuted = true;
+    final text =
+        '🎉 Đã thực hiện thành công: ${res['message']?.toString() ?? action.description}';
+    // Memory holds this account's conversation either because it never left
+    // (same epoch) or because it came back and its history was restored: in
+    // both cases update the in-memory copy (a stale unresolved copy would
+    // otherwise overwrite the stored completion on the next snapshot).
+    final inMemory = _ownerId == owner &&
+        _messages.any((m) => m.action?.id == action.id);
+    if (_isCurrent(owner, epoch) || inMemory) {
+      for (final m in _messages) {
+        final a = m.action;
+        if (a != null && a.id == action.id) {
+          a.isExecuted = true;
+          a.isSubmitted = true;
+        }
       }
-    } catch (_) {}
-    return false;
+      _messages.add(
+        BuddyChatMessage(
+          sender: 'buddy',
+          text: text,
+          timestamp: DateTime.now(),
+        ),
+      );
+      _saveToLocalDisk();
+      notifyListeners();
+    } else {
+      await _mutateStoredAction(owner, action.id, (j) {
+        j['isExecuted'] = true;
+        j['isSubmitted'] = true;
+      }, appendBuddyText: text);
+    }
+    return true;
   }
 
   // --- Tier 2 Persistence: Local Disk Cache via SharedPreferences ---
-  Future<void> _saveToLocalDisk() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-      final data = {
-        'sessionDate': todayStr,
-        'currentStep': _currentStep,
-        'dailyBudget': _dailyBudget,
-        'selectedPlan': _selectedPlan,
-        'selectedSubOption': _selectedSubOption,
-        'messages': _messages.map((m) => m.toJson()).toList(),
-      };
-      await prefs.setString('buddy_session_user_$_userId', jsonEncode(data));
-    } catch (_) {}
+
+  /// Runs [op] for [key] strictly after every earlier operation for [key].
+  Future<T> _ordered<T>(String key, Future<T> Function() op) {
+    final previous = _ioTail[key] ?? Future<void>.value();
+    final result = previous.then((_) => op());
+    final tail = result.then<void>((_) {}, onError: (_) {});
+    _ioTail[key] = tail;
+    tail.whenComplete(() {
+      if (identical(_ioTail[key], tail)) _ioTail.remove(key);
+    });
+    return result;
   }
 
-  Future<void> _loadFromLocalDisk() async {
+  Future<void> _drain(String key) => _ioTail[key] ?? Future<void>.value();
+
+  /// Saves the in-memory conversation under its OWNER's key. The key and the
+  /// payload are computed synchronously, before any await, so a later account
+  /// change cannot redirect the write.
+  Future<bool> _saveToLocalDisk() async {
+    final owner = _ownerId;
+    if (owner == null) return false; // never persist under a fallback identity
+    return _persist(owner);
+  }
+
+  /// Issues an ordered snapshot of the current memory for [owner]. Completes
+  /// with true only when the storage write reported success.
+  Future<bool> _persist(int owner) {
+    _memRev++;
+    final key = _keyFor(owner);
+    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
+    final payload = jsonEncode({
+      'ownerId': owner, // history is only ever restored for this account
+      'sessionDate': todayStr,
+      'currentStep': _currentStep,
+      'dailyBudget': _dailyBudget,
+      'selectedPlan': _selectedPlan,
+      'selectedSubOption': _selectedSubOption,
+      'messages': _messages.map((m) => m.toJson()).toList(),
+    });
+    return _ordered<bool>(key, () async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        return await prefs.setString(key, payload);
+      } catch (_) {
+        return false;
+      }
+    });
+  }
+
+  /// Read-modify-write of one stored action under its original owner (used to
+  /// record a late result for an account that has since left memory). Ordered
+  /// with every other operation for that key. Returns true when applied.
+  Future<bool> _mutateStoredAction(
+    int owner,
+    String actionId,
+    void Function(Map<String, dynamic> action) mutate, {
+    String? appendBuddyText,
+  }) {
+    final key = _keyFor(owner);
+    return _ordered<bool>(key, () async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(key);
+        if (raw == null) return false;
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        if ((map['ownerId'] as num?)?.toInt() != owner) return false;
+        final msgs = (map['messages'] as List<dynamic>?) ?? const [];
+        var found = false;
+        for (final m in msgs) {
+          final a = (m as Map<String, dynamic>)['action'];
+          if (a is Map<String, dynamic> && a['id'] == actionId) {
+            mutate(a);
+            found = true;
+          }
+        }
+        if (!found) return false;
+        if (appendBuddyText != null) {
+          msgs.add(
+            BuddyChatMessage(
+              sender: 'buddy',
+              text: appendBuddyText,
+              timestamp: DateTime.now(),
+            ).toJson(),
+          );
+        }
+        return await prefs.setString(key, jsonEncode(map));
+      } catch (_) {
+        return false;
+      }
+    });
+  }
+
+  Future<void> _loadFromLocalDisk(int owner, int epoch) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('buddy_session_user_$_userId');
+      final key = _keyFor(owner);
+      final startRev = _memRev;
+      final raw = await _ordered<String?>(key, () async {
+        final prefs = await SharedPreferences.getInstance();
+        return prefs.getString(key);
+      });
       if (raw == null) return;
 
       final map = jsonDecode(raw) as Map<String, dynamic>;
+      // Legacy entries (written by the old fallback-to-user-1 code) carry no
+      // owner and cannot be attributed to any account: never import them.
+      if ((map['ownerId'] as num?)?.toInt() != owner) return;
       final sessionDate = map['sessionDate']?.toString();
       final todayStr = DateTime.now().toIso8601String().substring(0, 10);
 
       // Same-day recovery
       if (sessionDate == todayStr) {
+        // Never apply to another owner, nor over memory that is newer than
+        // this read (a snapshot was issued while the read was pending).
+        if (!_isCurrent(owner, epoch) || _memRev != startRev) return;
         _currentStep = map['currentStep']?.toString() ?? 'ASK_BUDGET';
         _dailyBudget = (map['dailyBudget'] as num?)?.toInt();
         _selectedPlan = map['selectedPlan']?.toString();
@@ -306,13 +546,19 @@ class BuddyController extends ChangeNotifier {
         if (rawMsgs != null && rawMsgs.isNotEmpty) {
           _messages.clear();
           for (final item in rawMsgs) {
-            _messages.add(BuddyChatMessage.fromJson(item as Map<String, dynamic>));
+            _messages.add(
+              BuddyChatMessage.fromJson(item as Map<String, dynamic>),
+            );
           }
           notifyListeners();
         }
       } else {
-        // Sang ngày mới -> Xóa cache cũ
-        await prefs.remove('buddy_session_user_$_userId');
+        // Sang ngày mới -> Xóa cache cũ (this owner's, and only if it is still
+        // exactly the expired entry that was read: a newer save is never erased).
+        await _ordered<void>(key, () async {
+          final prefs = await SharedPreferences.getInstance();
+          if (prefs.getString(key) == raw) await prefs.remove(key);
+        });
       }
     } catch (_) {}
   }
@@ -340,4 +586,3 @@ class BuddyController extends ChangeNotifier {
     super.dispose();
   }
 }
-

@@ -1,5 +1,5 @@
-import '../../domain/entities/wallet.dart';
-import '../../domain/repos/wallet_repo.dart';
+import 'package:budget_buddy/domain/entities/wallet.dart';
+import 'package:budget_buddy/domain/repos/wallet_repo.dart';
 
 class MockWalletRepo implements WalletRepo {
   final List<Wallet> _wallets = [
