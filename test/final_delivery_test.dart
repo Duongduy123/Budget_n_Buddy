@@ -799,11 +799,14 @@ void main() {
       expect(c.currentStep, 'ASK_BUDGET');
       expect(c.dailyBudget, isNull);
       expect(repo.lastBudget, isNull);
-      expect(repo.lastStep, 'ASK_BUDGET');
+      // Live finding (P3-INT-01): the server answers ASK_BUDGET text with the
+      // greeting again, so non-budget text goes out as contract step FREE_CHAT.
+      expect(repo.lastStep, 'FREE_CHAT');
       await c.sendUserMessage('200k');
       expect(c.currentStep, 'ASK_PLAN');
       expect(c.dailyBudget, 200000);
       expect(repo.lastBudget, 200000);
+      expect(repo.lastStep, 'ASK_PLAN');
     });
   });
 
@@ -1148,6 +1151,7 @@ void main() {
       int? tripId,
       int? groupBudgetId,
       int? budgetId,
+      int? paymentId,
     }) async {
       final net = _Net.sync((r) => _json([]));
       final tx = MockTransactionRepo();
@@ -1190,6 +1194,7 @@ void main() {
           tripId: tripId,
           groupBudgetId: groupBudgetId,
           budgetId: budgetId,
+          paymentId: paymentId,
         ),
       );
       await tester.pump(const Duration(milliseconds: 50));
@@ -1206,6 +1211,30 @@ void main() {
         expect(
           find.byKey(const ValueKey('notification_target_unavailable')),
           findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'a payment notification (live PAYMENT_RECEIVED carries only paymentId) opens the own debts and receipts screen',
+      (tester) async {
+        final n = NotificationItem.fromJson({
+          'id': 8,
+          'notificationType': 'PAYMENT_RECEIVED',
+          'title': 'Payment received',
+          'message': 'You received 50000 VND. Receipt #3',
+          'createdAt': '2026-12-01T15:47:48.222498',
+          'paymentId': 3,
+          'budgetId': null,
+          'groupBudgetId': null,
+        });
+        expect(n.paymentId, 3);
+        expect(n.tripId, isNull);
+        await pumpTarget(tester, paymentId: n.paymentId);
+        expect(find.text('Khoản nợ của tôi'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('notification_target_unavailable')),
+          findsNothing,
         );
       },
     );

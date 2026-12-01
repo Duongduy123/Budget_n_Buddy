@@ -36,6 +36,7 @@ class _PaymentPageState extends State<PaymentPage> {
   void initState() {
     super.initState();
     _ctrl = context.read<PaymentController>();
+    _ctrl.forgetPreviousOutcome();
     final d = widget.debt;
     if (d != null && !d.isSettled) {
       _amount.text = d.remainingAmount.toString();

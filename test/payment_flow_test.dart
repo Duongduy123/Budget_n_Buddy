@@ -246,6 +246,20 @@ void main() {
   });
 
   group('payment confirmation and the frozen request', () {
+    test(
+      'a new payment/transfer form starts without the previous flows receipt or notice (live finding)',
+      () async {
+        final c = await _loaded(_server());
+        expect(await _payDebt(c, amount: 30000), isTrue);
+        expect(c.lastReceipt, isNotNull);
+        expect(c.notice, isNotNull);
+        c.forgetPreviousOutcome();
+        expect(c.lastReceipt, isNull);
+        expect(c.notice, isNull);
+        expect(c.error, isNull);
+      },
+    );
+
     test('one reviewed payment sends ONE immutable request, then clears the record', () async {
       final store = InMemoryMemberPaymentStore();
       final net = _server();

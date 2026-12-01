@@ -370,7 +370,12 @@ class _TripsPageState extends State<TripsPage> {
                             Expanded(
                               child: Text(
                                 'Khoản cần tất toán',
-                                style: BbTypography.sectionTitle(size: 22),
+                                style: BbTypography.sectionTitle(
+                                  size: 22,
+                                  color: BbColors.primaryTextOn(
+                                    Theme.of(context).brightness == Brightness.dark,
+                                  ),
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

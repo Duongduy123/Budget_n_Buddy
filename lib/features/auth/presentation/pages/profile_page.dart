@@ -510,7 +510,12 @@ class ProfilePage extends StatelessWidget {
                       children: [
                         Text(
                           'Chế độ hiển thị',
-                          style: BbTypography.label(size: 14.5),
+                          style: BbTypography.label(
+                            size: 14.5,
+                            color: BbColors.primaryTextOn(
+                              Theme.of(context).brightness == Brightness.dark,
+                            ),
+                          ),
                         ),
                         _ThemeModePill(
                           current: themeCtrl.themeMode,
@@ -669,7 +674,12 @@ class _SettingGridTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: BbTypography.label(size: 13.5),
+                  style: BbTypography.label(
+                    size: 13.5,
+                    color: BbColors.primaryTextOn(
+                      Theme.of(context).brightness == Brightness.dark,
+                    ),
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

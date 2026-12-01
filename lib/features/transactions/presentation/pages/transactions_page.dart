@@ -651,6 +651,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           'Hoạt động',
                           style: BbTypography.pageDisplay(
                             size: metrics.pageTitleSize,
+                            color: BbColors.primaryTextOn(
+                              Theme.of(context).brightness == Brightness.dark,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -1467,7 +1470,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 style: BbTypography.body(
                                   size: 14,
                                   weight: FontWeight.w600,
-                                  color: BbColors.ink,
+                                  // Readable in dark mode too (live smoke).
+                                  color: BbColors.primaryTextOn(
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark,
+                                  ),
                                   height: 1.3,
                                 ),
                                 maxLines: 1,

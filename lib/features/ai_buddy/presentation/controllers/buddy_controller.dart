@@ -204,15 +204,20 @@ class BuddyController extends ChangeNotifier {
       ),
     );
 
-    // Update state based on current step
+    // Update state based on current step.
+    var sendAsFreeChat = false;
     if (_currentStep == 'ASK_BUDGET') {
       final amount = parseBudgetText(clean);
       if (amount != null) {
         _dailyBudget = amount;
         _currentStep = 'ASK_PLAN';
+      } else {
+        // Not a clear amount: the local step is HELD with no budget set
+        // (nothing is defaulted or guessed) and the text goes to the server as
+        // ordinary chat (contract step FREE_CHAT), not as a budget answer that
+        // would only repeat the greeting.
+        sendAsFreeChat = true;
       }
-      // Not a clear amount: the step is HELD with no budget set (nothing is
-      // defaulted or guessed); the text is still an ordinary chat message.
     } else if (_currentStep == 'ASK_PLAN') {
       _selectedPlan = clean;
       _currentStep = 'ASK_DETAILS';
@@ -245,7 +250,9 @@ class BuddyController extends ChangeNotifier {
       final buddyReply = await _repo.sendMessage(
         userId: owner,
         message: clean,
-        currentStep: _currentStep,
+        // What the SERVER is told for THIS message: the (updated) step, or
+        // FREE_CHAT for text that is not a budget answer.
+        currentStep: sendAsFreeChat ? 'FREE_CHAT' : _currentStep,
         dailyBudget: _dailyBudget,
         selectedPlan: _selectedPlan,
         selectedSubOption: _selectedSubOption,
@@ -453,15 +460,21 @@ class BuddyController extends ChangeNotifier {
       );
     } catch (_) {
       // Unknown outcome: stays submitted and non-executable.
-      _note(owner, epoch,
-          'Chưa xác định hành động đã được thực hiện hay chưa. Hãy kiểm tra danh sách sự kiện; Buddy sẽ không tự gửi lại.');
+      _note(
+        owner,
+        epoch,
+        'Chưa xác định hành động đã được thực hiện hay chưa. Hãy kiểm tra danh sách sự kiện; Buddy sẽ không tự gửi lại.',
+      );
       return false;
     }
     if (res['success'] != true) {
       // A definite "not done" answer is shown, never reported as success. The
       // submitted marker stays (nothing is retried automatically).
-      _note(owner, epoch,
-          'Hành động không được thực hiện: ${res['message']?.toString() ?? 'máy chủ từ chối'}');
+      _note(
+        owner,
+        epoch,
+        'Hành động không được thực hiện: ${res['message']?.toString() ?? 'máy chủ từ chối'}',
+      );
       return false;
     }
 
@@ -476,8 +489,8 @@ class BuddyController extends ChangeNotifier {
     // (same epoch) or because it came back and its history was restored: in
     // both cases update the in-memory copy (a stale unresolved copy would
     // otherwise overwrite the stored completion on the next snapshot).
-    final inMemory = _ownerId == owner &&
-        _messages.any((m) => m.action?.id == action.id);
+    final inMemory =
+        _ownerId == owner && _messages.any((m) => m.action?.id == action.id);
     if (_isCurrent(owner, epoch) || inMemory) {
       for (final m in _messages) {
         final a = m.action;
@@ -653,9 +666,8 @@ class BuddyController extends ChangeNotifier {
   /// stripped and nothing is defaulted.
   static int? parseBudgetText(String text) {
     final s = text.trim().toLowerCase();
-    final m = RegExp(
-      r'^(\d+)(?:\.(\d+))?\s*(k|nghìn|ngàn|tr|triệu|m)?$',
-    ).firstMatch(s);
+    final m = RegExp(r'^(\d+)(?:\.(\d+))?\s*(k|nghìn|ngàn|tr|triệu|m)?$')
+        .firstMatch(s);
     if (m == null) return null;
     final whole = m.group(1)!;
     final frac = m.group(2);
@@ -671,8 +683,7 @@ class BuddyController extends ChangeNotifier {
     // Exact: whole*mult + frac*mult/10^len(frac), which must be an integer.
     final fracDigits = frac ?? '';
     final scale = BigInt.from(10).pow(fracDigits.length);
-    final numerator =
-        BigInt.parse(whole + fracDigits) * BigInt.from(mult);
+    final numerator = BigInt.parse(whole + fracDigits) * BigInt.from(mult);
     if (numerator % scale != BigInt.zero) return null;
     final value = numerator ~/ scale;
     if (value <= BigInt.zero || value > BigInt.from(VndAmount.maxSafe)) {

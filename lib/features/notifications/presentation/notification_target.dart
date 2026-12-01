@@ -19,6 +19,7 @@ import '../../trips/presentation/pages/trip_detail_page.dart';
 ///   id. It resolves only through a confirmed association (an Event of this
 ///   account carrying that groupBudgetId, or an own debt in that group);
 ///   otherwise the target is shown as unavailable.
+/// * `paymentId` opens the own debts and receipts screen.
 /// * `budgetId` opens the budget screen on that budget's month when this
 ///   account's budget list contains it; otherwise unavailable.
 Future<void> openNotificationTarget(
@@ -26,6 +27,7 @@ Future<void> openNotificationTarget(
   int? tripId,
   int? groupBudgetId,
   int? budgetId,
+  int? paymentId,
 }) async {
   final nav = Navigator.of(context);
   final user = context.read<AuthController>().user;
@@ -39,6 +41,12 @@ Future<void> openNotificationTarget(
     await nav.push(
       MaterialPageRoute(builder: (_) => TripDetailPage(tripId: tripId)),
     );
+    return;
+  }
+  if (paymentId != null && paymentId > 0) {
+    // A payment notification opens the own debts/receipts screen (the
+    // receipt list is loaded from the server there); no id is guessed.
+    await nav.push(MaterialPageRoute(builder: (_) => const DebtsPage()));
     return;
   }
   if (groupBudgetId != null && groupBudgetId > 0) {

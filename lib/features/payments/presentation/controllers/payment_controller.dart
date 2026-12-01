@@ -145,6 +145,15 @@ class PaymentController extends ChangeNotifier {
   bool _actorOk(int userId, int epoch) =>
       !_closed && epoch == _epoch && _currentUserId == userId;
 
+  /// A new payment/transfer form starts clean: the previous flow's receipt and
+  /// notice ("recorded") must not appear to describe the new, unsent intent.
+  /// Silent (no notify): called from initState, before the first build.
+  void forgetPreviousOutcome() {
+    _lastReceipt = null;
+    _notice = null;
+    _error = null;
+  }
+
   void clearMessages() {
     _error = null;
     _notice = null;

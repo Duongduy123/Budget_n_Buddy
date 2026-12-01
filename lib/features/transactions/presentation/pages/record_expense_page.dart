@@ -611,8 +611,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
       if (!mounted) return;
       setState(() {
         _loadingCurrent = false;
-        _currentError =
-            'Chưa tải được dữ liệu hiện tại của giao dịch (hoặc phân bổ của sự kiện). Chưa thể sửa; hãy thử lại.';
+        _currentError = 'Chưa tải được dữ liệu hiện tại của giao dịch (hoặc phân bổ của sự kiện). Chưa thể sửa; hãy thử lại.';
       });
     }
   }
@@ -935,7 +934,9 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           EditorialHeaderBlock(
-                            headline: _isEdit ? 'Sửa chi tiêu' : 'Ghi chép chi tiêu',
+                            headline: _isEdit
+                                ? 'Sửa chi tiêu'
+                                : 'Ghi chép chi tiêu',
                             subtitle: 'Ghi nhận rõ ràng từng khoản chi cho cá nhân hoặc sự kiện.',
                             userName: user?.name,
                             showActions: false,
@@ -1092,6 +1093,10 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                         style: BbTypography.uiAmount(
                                           size: 14.5,
                                           weight: FontWeight.w500,
+                                          color: BbColors.primaryTextOn(
+                                            Theme.of(context).brightness ==
+                                                Brightness.dark,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -1183,7 +1188,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                       const DropdownMenuItem<int?>(
                                         value: null,
                                         child: Text(
-                                          'Mặc định',
+                                          'Không gắn ví (không trừ số dư)',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -1275,7 +1280,8 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                         ),
                                       ),
                                     ],
-                                    onChanged: (_lockedTripId != null || _isEdit)
+                                    onChanged:
+                                        (_lockedTripId != null || _isEdit)
                                         ? null
                                         : (v) => setState(() {
                                             _tripId = v;
@@ -1307,7 +1313,8 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                           ),
                                         )
                                         .toList(),
-                                    onChanged: (_lockedTripId != null || _isEdit)
+                                    onChanged:
+                                        (_lockedTripId != null || _isEdit)
                                         ? null
                                         : (v) => setState(() {
                                             _markAs = v ?? _markOptions.first;
@@ -1384,7 +1391,9 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                         builder: (context) {
                                           final trip = context
                                               .watch<TripController>()
-                                              .findById(_lockedTripId ?? _tripId!);
+                                              .findById(
+                                                _lockedTripId ?? _tripId!,
+                                              );
                                           if (trip == null ||
                                               trip.members.isEmpty) {
                                             return Text(
@@ -1641,7 +1650,14 @@ class _LabeledField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: BbTypography.label(size: 13, weight: FontWeight.w500),
+          style: BbTypography.label(
+            size: 13,
+            weight: FontWeight.w500,
+            // Readable on the dark canvas (live smoke).
+            color: BbColors.primaryTextOn(
+              Theme.of(context).brightness == Brightness.dark,
+            ),
+          ),
         ),
         const SizedBox(height: 6),
         child,

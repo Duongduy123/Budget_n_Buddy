@@ -140,13 +140,18 @@ class ExpenseSplitSelector extends StatelessWidget {
             if (r.isValid) entered += r.value!;
           }
         }
+        // The card follows the theme: on the dark canvas the member names and
+        // amounts (theme text) were light-on-white (live smoke).
+        final dark = Theme.of(context).brightness == Brightness.dark;
         return Container(
           key: const ValueKey('expense_split_selector'),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: BbColors.surface,
+            color: dark ? BbColors.darkSurface : BbColors.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: BbColors.border),
+            border: Border.all(
+              color: dark ? BbColors.darkBorder : BbColors.border,
+            ),
           ),
           child: Material(
             type: MaterialType.transparency,
@@ -155,7 +160,10 @@ class ExpenseSplitSelector extends StatelessWidget {
               children: [
                 Text(
                   'Chia khoản chi này cho ai?',
-                  style: BbTypography.label(size: 14),
+                  style: BbTypography.label(
+                    size: 14,
+                    color: BbColors.primaryTextOn(dark),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(

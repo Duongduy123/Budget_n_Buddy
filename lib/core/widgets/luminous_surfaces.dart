@@ -1158,7 +1158,13 @@ class BbLuminousTopBar extends StatelessWidget {
               Flexible(
                 child: Text(
                   'Budget&Buddy',
-                  style: BbTypography.brand(size: isCompact ? 18.5 : 19.5),
+                  style: BbTypography.brand(
+                    size: isCompact ? 18.5 : 19.5,
+                    // Wordmark stays readable on the dark canvas (live smoke).
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? BbColors.darkInk
+                        : BbColors.brand,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

@@ -382,7 +382,9 @@ class _DashboardPageState extends State<DashboardPage> {
     // Period change calculation from real trend
     String changeText = 'Ổn định';
     if (dashCtrl.monthlyTrend.length >= 2) {
-      final prev = dashCtrl.monthlyTrend[dashCtrl.monthlyTrend.length - 2].spending
+      final prev = dashCtrl
+          .monthlyTrend[dashCtrl.monthlyTrend.length - 2]
+          .spending
           .toDouble();
       final curr = dashCtrl.monthlyTrend.last.spending.toDouble();
       if (prev > 0) {
@@ -612,6 +614,9 @@ class _DashboardPageState extends State<DashboardPage> {
                           'Chức năng yêu thích',
                           style: BbTypography.sectionTitle(
                             size: metrics.isCompact ? 19.5 : 21,
+                            color: BbColors.primaryTextOn(
+                              Theme.of(context).brightness == Brightness.dark,
+                            ),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -652,6 +657,9 @@ class _DashboardPageState extends State<DashboardPage> {
                         'Quản lý tài chính cá nhân',
                         style: BbTypography.sectionTitle(
                           size: metrics.isCompact ? 19.5 : 21,
+                          color: BbColors.primaryTextOn(
+                            Theme.of(context).brightness == Brightness.dark,
+                          ),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

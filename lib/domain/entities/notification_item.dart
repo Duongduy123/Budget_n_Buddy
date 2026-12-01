@@ -1,9 +1,4 @@
-enum NotificationType {
-  budgetAlert,
-  monthlySummary,
-  tripUpdate,
-  system,
-}
+enum NotificationType { budgetAlert, monthlySummary, tripUpdate, system }
 
 class NotificationItem {
   final int? id;
@@ -15,6 +10,7 @@ class NotificationItem {
   final int? budgetId;
   final int? groupBudgetId;
   final int? tripId;
+  final int? paymentId;
   final int? categoryId;
   final int? observedAmount;
   final int? thresholdAmount;
@@ -30,6 +26,7 @@ class NotificationItem {
     this.budgetId,
     this.groupBudgetId,
     this.tripId,
+    this.paymentId,
     this.categoryId,
     this.observedAmount,
     this.thresholdAmount,
@@ -55,7 +52,9 @@ class NotificationItem {
     DateTime created;
     try {
       final rawCreated = json['createdAt']?.toString();
-      created = rawCreated != null ? DateTime.parse(rawCreated).toLocal() : DateTime.now();
+      created = rawCreated != null
+          ? DateTime.parse(rawCreated).toLocal()
+          : DateTime.now();
     } catch (_) {
       created = DateTime.now();
     }
@@ -73,6 +72,7 @@ class NotificationItem {
       budgetId: (json['budgetId'] as num?)?.toInt(),
       groupBudgetId: (json['groupBudgetId'] as num?)?.toInt(),
       tripId: (json['tripId'] as num?)?.toInt(),
+      paymentId: (json['paymentId'] as num?)?.toInt(),
       categoryId: (json['categoryId'] as num?)?.toInt(),
       observedAmount: (json['observedAmount'] as num?)?.toInt(),
       thresholdAmount: (json['thresholdAmount'] as num?)?.toInt(),
@@ -91,6 +91,7 @@ class NotificationItem {
       if (budgetId != null) 'budgetId': budgetId,
       if (groupBudgetId != null) 'groupBudgetId': groupBudgetId,
       if (tripId != null) 'tripId': tripId,
+      if (paymentId != null) 'paymentId': paymentId,
       if (categoryId != null) 'categoryId': categoryId,
       if (observedAmount != null) 'observedAmount': observedAmount,
       if (thresholdAmount != null) 'thresholdAmount': thresholdAmount,
@@ -108,6 +109,7 @@ class NotificationItem {
     int? budgetId,
     int? groupBudgetId,
     int? tripId,
+    int? paymentId,
     int? categoryId,
     int? observedAmount,
     int? thresholdAmount,
@@ -123,6 +125,7 @@ class NotificationItem {
       budgetId: budgetId ?? this.budgetId,
       groupBudgetId: groupBudgetId ?? this.groupBudgetId,
       tripId: tripId ?? this.tripId,
+      paymentId: paymentId ?? this.paymentId,
       categoryId: categoryId ?? this.categoryId,
       observedAmount: observedAmount ?? this.observedAmount,
       thresholdAmount: thresholdAmount ?? this.thresholdAmount,

@@ -193,6 +193,7 @@ class NotificationsSheet extends StatelessWidget {
                         if (item.id != null) ctrl.markAsRead(item.id!);
                         if (item.budgetId != null ||
                             item.groupBudgetId != null ||
+                            item.paymentId != null ||
                             item.tripId != null) {
                           // Resolve the REAL target for the current account
                           // (navigation only; never replays a mutation).
@@ -204,6 +205,7 @@ class NotificationsSheet extends StatelessWidget {
                             tripId: item.tripId,
                             groupBudgetId: item.groupBudgetId,
                             budgetId: item.budgetId,
+                            paymentId: item.paymentId,
                           );
                         }
                       },
