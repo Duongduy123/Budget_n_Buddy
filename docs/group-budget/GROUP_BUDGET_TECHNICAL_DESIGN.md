@@ -1,5 +1,7 @@
 # GroupBudget Technical Design
 
+> Current-context note (2026-12-02): the source-baseline tables and V1–V15 descriptions below belong to the original design. Current source includes V16–V18. Use [project status](../PROJECT_STATUS.md) and [final extension plan](../MVP_FINAL_EXTENSION_PLAN.md) for remaining work, and [domain v1.2](GROUP_BUDGET_DOMAIN_CONTRACT.md) for approved scope. Retain the Trip mirror and all accepted history/locking rules. The earlier phrase "payer/cash-expense semantics" means gross recorded expense totals; it is not proof of wallet cash movements. Personal Budget allocation semantics remain an owner decision.
+
 **Version:** 1.1 — 2026-11-30 (Asia/Ho_Chi_Minh)  
 **Status:** GB-00 APPROVED; GB-01 AUTHORIZED ONLY
 **Authority:** [Domain Contract v1.1](GROUP_BUDGET_DOMAIN_CONTRACT.md)  

@@ -534,8 +534,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     final filtered = txCtrl.transactions
         .where((tx) {
-          if (_scopeFilter == 'personal' && tx.tripId != null) return false;
-          if (_scopeFilter == 'shared' && tx.tripId == null) return false;
+          if (_scopeFilter == 'personal' && tx.isGroupScoped) return false;
+          if (_scopeFilter == 'shared' && !tx.isGroupScoped) return false;
           if (_scopeFilter == 'bookmarked' &&
               (tx.id == null || !_bookmarkedIds.contains(tx.id))) {
             return false;
@@ -553,7 +553,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     int sharedSpent = 0;
     for (final tx in filtered) {
       totalSpent += tx.amount;
-      if (tx.tripId == null) {
+      if (!tx.isGroupScoped) {
         personalSpent += tx.amount;
       } else {
         sharedSpent += tx.amount;
@@ -1413,7 +1413,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final badge = BbCategoryBadgeStyle.resolve(catName, title: tx.title);
     final isExpanded = tx.id != null && _expandedTxId == tx.id;
     final isBookmarked = tx.id != null && _bookmarkedIds.contains(tx.id);
-    final scopeText = tx.tripId != null ? 'Chia sẻ' : 'Cá nhân';
+    final scopeText = tx.isGroupScoped ? 'Chia sẻ' : 'Cá nhân';
     final timeStr = _optionalTime(tx.date);
     final metaParts = <String>[
       catName,

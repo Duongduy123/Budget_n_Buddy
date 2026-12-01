@@ -11,6 +11,10 @@ class Transaction {
   final String? paymentMethod;
   final int? walletId;
   final int? tripId;
+
+  /// Canonical shared financial scope (a GroupBudget id: standalone group or
+  /// the group of an Event). `tripId` is only the Event compatibility mirror.
+  final int? groupBudgetId;
   final int? paidByUserId;
 
   /// Provenance as stored by the backend: `MANUAL` or `AI` (database check
@@ -26,6 +30,10 @@ class Transaction {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// Shared (group) expense: classified by the canonical group scope. A legacy
+  /// row that only carries the Event mirror is still shared.
+  bool get isGroupScoped => groupBudgetId != null || tripId != null;
+
   const Transaction({
     this.id,
     required this.userId,
@@ -37,6 +45,7 @@ class Transaction {
     this.paymentMethod,
     this.walletId,
     this.tripId,
+    this.groupBudgetId,
     this.paidByUserId,
     this.inputSource,
     this.allocation,
@@ -55,6 +64,7 @@ class Transaction {
     String? paymentMethod,
     int? walletId,
     int? tripId,
+    int? groupBudgetId,
     int? paidByUserId,
     String? inputSource,
     ExpenseAllocation? allocation,
@@ -72,6 +82,7 @@ class Transaction {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       walletId: walletId ?? this.walletId,
       tripId: tripId ?? this.tripId,
+      groupBudgetId: groupBudgetId ?? this.groupBudgetId,
       paidByUserId: paidByUserId ?? this.paidByUserId,
       inputSource: inputSource ?? this.inputSource,
       allocation: allocation ?? this.allocation,
@@ -95,6 +106,7 @@ class Transaction {
       paymentMethod: json['paymentMethod']?.toString(),
       walletId: ApiFields.optionalId(json, 'walletId', write: write),
       tripId: ApiFields.optionalId(json, 'tripId', write: write),
+      groupBudgetId: ApiFields.optionalId(json, 'groupBudgetId', write: write),
       paidByUserId: ApiFields.optionalId(json, 'paidByUserId', write: write),
       inputSource: json['inputSource'] is String ? json['inputSource'] as String : null,
       createdAt: ApiFields.optionalUtc(json, 'createdAt', write: write),

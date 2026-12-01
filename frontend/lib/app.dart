@@ -2,6 +2,7 @@ import 'features/notifications/presentation/notification_target.dart';
 import 'data/local/transfer_operation_store.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants/app_colors.dart';
@@ -15,7 +16,11 @@ import 'core/services/push_notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repos/api_auth_repo.dart';
 import 'data/repos/api_budget_repo.dart';
+import 'data/repos/api_group_budget_repo.dart';
 import 'data/repos/api_category_repo.dart';
+import 'data/repos/api_finance_statistics_repo.dart';
+import 'domain/repos/finance_statistics_repo.dart';
+import 'features/finance/presentation/controllers/finance_statistics_controller.dart';
 import 'data/local/member_payment_store.dart';
 import 'data/repos/api_notification_repo.dart';
 import 'data/repos/api_payment_repo.dart';
@@ -26,6 +31,7 @@ import 'data/repos/api_wallet_repo.dart';
 import 'domain/repos/auth_repo.dart';
 import 'domain/repos/budget_repo.dart';
 import 'domain/repos/category_repo.dart';
+import 'domain/repos/group_budget_repo.dart';
 import 'domain/repos/notification_repo.dart';
 import 'domain/repos/payment_repo.dart';
 import 'domain/repos/template_repo.dart';
@@ -46,6 +52,9 @@ import 'features/categories/presentation/controllers/category_controller.dart';
 import 'features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'features/dashboard/presentation/pages/home_shell.dart';
 import 'features/finance/presentation/pages/personal_finance_page.dart';
+import 'features/groups/presentation/controllers/group_budget_controller.dart';
+import 'features/groups/presentation/pages/group_detail_route.dart';
+import 'features/groups/presentation/pages/groups_page.dart';
 import 'features/notifications/presentation/controllers/notification_controller.dart';
 import 'features/notifications/presentation/pages/notifications_sheet.dart';
 import 'features/payments/presentation/controllers/payment_controller.dart';
@@ -65,6 +74,7 @@ class BudgetBuddyApp extends StatefulWidget {
   final BudgetRepo? budgetRepo;
   final NotificationRepo? notificationRepo;
   final TripRepo? tripRepo;
+  final GroupBudgetRepo? groupBudgetRepo;
   final TemplateRepo? templateRepo;
   final WalletRepo? walletRepo;
   final AiParserService? aiParser;
@@ -74,6 +84,7 @@ class BudgetBuddyApp extends StatefulWidget {
   final NotificationController? notificationController;
   final PushNotificationService? pushService;
   final ApiClient? apiClient;
+  final FinanceStatisticsRepo? financeStatisticsRepo;
 
   const BudgetBuddyApp({
     super.key,
@@ -83,6 +94,7 @@ class BudgetBuddyApp extends StatefulWidget {
     this.budgetRepo,
     this.notificationRepo,
     this.tripRepo,
+    this.groupBudgetRepo,
     this.templateRepo,
     this.walletRepo,
     this.aiParser,
@@ -92,6 +104,7 @@ class BudgetBuddyApp extends StatefulWidget {
     this.notificationController,
     this.pushService,
     this.apiClient,
+    this.financeStatisticsRepo,
   });
 
   @override
@@ -108,6 +121,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final BudgetRepo _budgetRepo;
   late final NotificationRepo _notificationRepo;
   late final TripRepo _tripRepo;
+  late final GroupBudgetRepo _groupBudgetRepo;
   late final TemplateRepo _templateRepo;
   late final WalletRepo _walletRepo;
   late final AiParserService _aiParser;
@@ -116,6 +130,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final AuthController _authController;
   late final CategoryController _categoryController;
   late final TripController _tripController;
+  late final GroupBudgetController _groupController;
   late final TemplateController _templateController;
   late final WalletController _walletController;
   late final PaymentRepo _paymentRepo;
@@ -127,6 +142,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final DashboardController _dashboardController;
   late final TransactionController _transactionController;
   late final BudgetController _budgetController;
+  late final FinanceStatisticsController _financeStatsController;
 
   /// Account whose state the account-scoped controllers currently hold.
   int? _activeAccountId;
@@ -158,6 +174,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _notificationRepo =
         widget.notificationRepo ?? ApiNotificationRepo(client: client);
     _tripRepo = widget.tripRepo ?? ApiTripRepo(client: client);
+    _groupBudgetRepo =
+        widget.groupBudgetRepo ?? ApiGroupBudgetRepo(client: client);
+    _groupController = GroupBudgetController(_groupBudgetRepo);
     _templateRepo = widget.templateRepo ?? ApiTemplateRepo(client: client);
     _templateController = TemplateController(_templateRepo);
     _walletRepo = widget.walletRepo ?? ApiWalletRepo(client: client);
@@ -166,9 +185,17 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       store: SharedPrefsTransferOperationStore(),
     );
     _paymentRepo = ApiPaymentRepo(client: client);
+    _financeStatsController = FinanceStatisticsController(
+      widget.financeStatisticsRepo ?? ApiFinanceStatisticsRepo(client: client),
+    );
     _paymentController =
         PaymentController(_paymentRepo, store: SharedPrefsMemberPaymentStore())
           ..onConfirmed = (userId) {
+            // A confirmed payment changes receivables/payables and repayment
+            // totals: re-read the authoritative statistics (GET only).
+            if (_financeStatsController.currentUserId == userId) {
+              _financeStatsController.refresh();
+            }
             if (_walletController.currentUserId == userId) {
               _walletController.loadWallets(userId);
             }
@@ -315,6 +342,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   void _clearAccountState() {
     _walletController.clear();
     _paymentController.clear();
+    _financeStatsController.clear();
     _templateController.clear();
     _dashboardController.clear();
     _budgetController.clear();
@@ -327,6 +355,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     if (_tripController.currentUserId != null || _tripController.isLoaded) {
       _tripController.clear();
     }
+    _groupController.clear();
     _activeAccountId = null;
   }
 
@@ -341,6 +370,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       // Re-open the account-scoped controllers (closed by the logout barrier).
       _walletController.activate();
       _paymentController.activate();
+      _financeStatsController.activate();
       _templateController.activate();
       _dashboardController.activate();
       _budgetController.activate();
@@ -351,6 +381,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       }
       if (_tripController.currentUserId != user.id) {
         _tripController.load(user.id);
+      }
+      if (_groupController.currentUserId != user.id) {
+        _groupController.load(user.id);
       }
       if (_notificationController.currentUserId != user.id) {
         _notificationController.load(user.id);
@@ -394,9 +427,11 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       _notificationController.dispose();
     }
     if (widget.pushService == null) _pushService.dispose();
+    _groupController.dispose();
     _templateController.dispose();
     _walletController.dispose();
     _paymentController.dispose();
+    _financeStatsController.dispose();
     _dashboardController.dispose();
     _transactionController.dispose();
     _budgetController.dispose();
@@ -413,6 +448,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         Provider<BudgetRepo>.value(value: _budgetRepo),
         Provider<CategoryRepo>.value(value: _categoryRepo),
         Provider<TripRepo>.value(value: _tripRepo),
+        Provider<GroupBudgetRepo>.value(value: _groupBudgetRepo),
         Provider<NotificationRepo>.value(value: _notificationRepo),
         Provider<PushNotificationService>.value(value: _pushService),
         Provider<AiParserService>.value(value: _aiParser),
@@ -430,11 +466,17 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         ChangeNotifierProvider<PaymentController>.value(
           value: _paymentController,
         ),
+        ChangeNotifierProvider<FinanceStatisticsController>.value(
+          value: _financeStatsController,
+        ),
         ChangeNotifierProvider<BuddyController>.value(value: _buddyController),
         ChangeNotifierProvider<CategoryController>.value(
           value: _categoryController,
         ),
         ChangeNotifierProvider<TripController>.value(value: _tripController),
+        ChangeNotifierProvider<GroupBudgetController>.value(
+          value: _groupController,
+        ),
         ChangeNotifierProvider<NotificationController>.value(
           value: _notificationController,
         ),
@@ -457,6 +499,11 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: _themeController.themeMode,
+          // The UI is Vietnamese: framework strings (date pickers, tooltips,
+          // "Back", dialogs) must be Vietnamese too.
+          locale: const Locale('vi'),
+          supportedLocales: const [Locale('vi'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           initialRoute: AppRoutes.login,
           onGenerateRoute: _onGenerateRoute,
         ),
@@ -493,6 +540,10 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         return MaterialPageRoute(builder: (_) => const RecordExpensePage());
       case AppRoutes.trips:
         return MaterialPageRoute(builder: (_) => const TripsPage());
+      case AppRoutes.groups:
+        return MaterialPageRoute(builder: (_) => const GroupsPage());
+      case AppRoutes.groupDetail:
+        return groupDetailRoute(settings);
       case AppRoutes.wallets:
         return MaterialPageRoute(builder: (_) => const WalletsPage());
       case AppRoutes.debts:
@@ -501,7 +552,13 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
           final eventId = args is Map && args['eventId'] is int
               ? args['eventId'] as int
               : null;
-          return MaterialPageRoute(builder: (_) => DebtsPage(eventId: eventId));
+          final groupBudgetId = args is Map && args['groupBudgetId'] is int
+              ? args['groupBudgetId'] as int
+              : null;
+          return MaterialPageRoute(
+            builder: (_) =>
+                DebtsPage(eventId: eventId, groupBudgetId: groupBudgetId),
+          );
         }
       case AppRoutes.materialPreview:
         return MaterialPageRoute(

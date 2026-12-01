@@ -1,5 +1,7 @@
 # Budget&Buddy — Progress Audit & Tracking
 
+> Historical prototype tracking. Current monorepo progress and accepted integration boundaries are in [PROJECT_STATUS](../../docs/PROJECT_STATUS.md); remaining work is in [MVP_FINAL_EXTENSION_PLAN](../../docs/MVP_FINAL_EXTENSION_PLAN.md). Preserve the dated evidence below; do not treat it as the active source/runtime status.
+
 ## Current Status Overview
 - **Project Type**: Flutter / Dart (Mobile & Desktop compatible)
 - **Active Phase**: Phase 8 — Activity & Expense Templates, Advanced Reports (Future Scope Post-MVP)

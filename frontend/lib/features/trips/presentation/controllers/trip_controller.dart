@@ -95,6 +95,10 @@ class TripController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The Event created by the most recent confirmed [addTrip] (server identity).
+  Trip? _lastCreated;
+  Trip? get lastCreated => _lastCreated;
+
   List<Trip> get trips => List.unmodifiable(_trips);
   bool get isLoading => _isLoading;
   bool get isSubmitting => _isSubmitting;
@@ -301,6 +305,7 @@ class TripController extends ChangeNotifier {
       final added = await _repo.addTrip(trip);
       if (epoch != _epoch) return true; // account changed: caller only
       _trips.insert(0, added);
+      _lastCreated = added;
       _isSubmitting = false;
       notifyListeners();
       return true;

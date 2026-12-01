@@ -1,5 +1,7 @@
 # GroupBudget Implementation Plan
 
+> Monorepo navigation, 2026-12-02: this is the original staged execution record. Preserve its historical approvals and evidence. Current completion is in [PROJECT_STATUS](../PROJECT_STATUS.md); remaining final MVP work is consolidated into exactly two packages in [MVP_FINAL_EXTENSION_PLAN](../MVP_FINAL_EXTENSION_PLAN.md). The domain's final scope addendum is authoritative; this document does not reauthorize or reopen completed slices.
+
 **Version:** 1.1 — 2026-11-30 (Asia/Ho_Chi_Minh)  
 **Status:** GB-00 APPROVED; GB-01 AUTHORIZED ONLY
 **Authority:** [Domain Contract v1.1](GROUP_BUDGET_DOMAIN_CONTRACT.md)  
@@ -287,3 +289,11 @@ Independent GB-05S verdict PARTIAL; remediation of R1 (per-run ownership, lock, 
 ## GB-05S / GB-05S.1 acceptance record - 2026-12-01
 
 Independent closure PASS ([GB-05S-REVIEW-REPORT §7](GB-05S-REVIEW-REPORT.md)): R1/R2/R3/F1 closed; 28/28 focused tests, 88/88 failure-injection assertions, fresh Compose smoke (main 31, restart 6, release 7, fail-closed, cleanup). Layer 2 implemented and accepted; Layer 3 pending. Disclosed limitations: original smoke exit status and image binary not independently re-checkable; no browser/TLS/proxy verification. Checkpoint: `feat(security): enforce release configuration and safe compose integration`. Remaining: GB-05B, GB-05C, GB-06, FE-SEC-01 live integration.
+
+
+## Final MVP delivery decisions — 2026-12-02 (Human Owner approved)
+
+- **Standalone GroupBudget finance** is approved MVP scope (activation remains an explicit per-environment configuration, default OFF; no public activation without owner acceptance). Reuse the existing engine; no second financial engine.
+- **D1-A approved:** Personal Budget utilization and alerts keep *gross recorded expense* accounting. Allocated-share Personal Budget accounting is **not** implemented. A group expense paid by A counts fully in A's recorded expense/budget; allocations create receivables/payables; repayments never reduce gross expense or budget utilization.
+- **D2-A approved:** Comprehensive **Wallet Movement History is Future Development** and entirely out of the current MVP: no `wallet_movements` table, recorder, cash-history migration, wallet-service instrumentation, historical balance reconstruction or client-side ledger, and no further feasibility study. Personal statistics use existing authoritative data only (`GET /api/finance/statistics`: gross recorded expenses, current receivables/payables, confirmed repayments received/sent).
+- Implemented in the backend delivery: `GET /api/finance/statistics`; Flyway V19 (system category name repair); Vietnamese payment/offset/archive notification text; simulated Buddy Vietnamese budget parsing (`2 triệu`, `2tr`, `200k`); `BBIT_STANDALONE_FINANCE` runtime opt-in. See the FE/BE contract final MVP addendum.

@@ -76,7 +76,7 @@ public class DebtOffsetService {
             jdbc.update("INSERT INTO debt_offset_allocations(proposal_id,debt_split_id,amount,expected_version) VALUES (?,?,?,?)",
                     id, allocation.debtId(), allocation.amount(), allocation.expectedVersion());
         }
-        notify(counterparty,id,"OFFSET_PROPOSED","A member proposed a bilateral debt offset of "+amount+" VND. Review proposal #"+id);
+        notify(counterparty,id,"OFFSET_PROPOSED","Một thành viên đề xuất bù trừ công nợ hai chiều "+MemberPaymentService.vnd(amount)+" VND. Hãy xem đề xuất #"+id);
         return get(id,actor);
     }
 
@@ -151,7 +151,7 @@ public class DebtOffsetService {
                         """, settled, settled, allocation.debtId());
             }
         }
-        String message = "Debt offset proposal #" + id + ": " + status;
+        String message = "Đề xuất bù trừ công nợ #" + id + ": " + statusLabel(status);
         notify(proposal.proposerUserId(), id, "OFFSET_" + status, message);
         notify(proposal.counterpartyUserId(), id, "OFFSET_" + status, message);
         return get(id, actor);
@@ -180,8 +180,18 @@ public class DebtOffsetService {
         return false;
     }
 
+    private static String statusLabel(String status) {
+        return switch (status) {
+            case "APPLIED" -> "đã áp dụng";
+            case "REJECTED" -> "đã bị từ chối";
+            case "CANCELLED" -> "đã được hủy";
+            case "STALE" -> "đã hết hiệu lực";
+            default -> status;
+        };
+    }
+
     private void notify(int user,int proposal,String type,String message) {
-        jdbc.update("INSERT INTO notifications(user_id,notification_type,title,message,offset_proposal_id,financial_event_key) VALUES (?,?,'Debt offset',?,?,?)",
+        jdbc.update("INSERT INTO notifications(user_id,notification_type,title,message,offset_proposal_id,financial_event_key) VALUES (?,?,'Bù trừ công nợ',?,?,?)",
                 user,type,message,proposal,"offset:"+proposal+":"+type);
     }
 }

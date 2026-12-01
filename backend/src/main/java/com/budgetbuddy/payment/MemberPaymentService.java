@@ -141,10 +141,13 @@ public class MemberPaymentService {
                     settled_at=CASE WHEN ? THEN (clock_timestamp() AT TIME ZONE 'UTC') ELSE NULL END WHERE id=?
                 """, settled, settled, debtId);
         }
-        notification(actor, paymentId, "PAYMENT_SENT", "Payment sent", "You sent " + amount + " VND. Receipt #" + paymentId);
-        notification(recipient, paymentId, "PAYMENT_RECEIVED", "Payment received", "You received " + amount + " VND. Receipt #" + paymentId);
+        // User-facing text is Vietnamese; type, target id and dedupe key stay stable for routing.
+        notification(actor, paymentId, "PAYMENT_SENT", "Đã chuyển tiền", "Bạn đã chuyển " + vnd(amount) + " VND. Biên lai #" + paymentId);
+        notification(recipient, paymentId, "PAYMENT_RECEIVED", "Đã nhận tiền", "Bạn đã nhận " + vnd(amount) + " VND. Biên lai #" + paymentId);
         return receipt(paymentId, actor);
     }
+
+    static String vnd(long amount) { return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,d", amount); }
 
     private void notification(int user, int payment, String type, String title, String message) {
         jdbc.update("""

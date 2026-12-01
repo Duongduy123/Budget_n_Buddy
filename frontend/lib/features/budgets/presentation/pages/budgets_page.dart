@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/constants/formatters.dart';
+import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/bb_page_width.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../domain/entities/budget.dart';
@@ -29,7 +31,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
       final authCtrl = context.read<AuthController>();
       final user = authCtrl.user;
       if (user != null) {
-        context.read<BudgetController>().load(user.id);
+        // Joins a load already running / skips one completed moments ago.
+        context.read<BudgetController>().loadIfNeeded(user.id);
       }
     });
   }
@@ -38,7 +41,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final limitCtrl = TextEditingController(
       text: currentBudget != null && currentBudget.totalLimit > 0
           ? currentBudget.totalLimit.toString()
-          : '5000000',
+          : '', // no saved budget: never an implied default amount
     );
 
     showDialog(
@@ -71,6 +74,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
               ),
               decoration: const InputDecoration(
                 labelText: 'Hạn mức (₫)',
+                hintText: 'Nhập số tiền, ví dụ 5000000',
                 suffixText: '₫',
                 prefixIcon: Icon(
                   Icons.savings_outlined,
@@ -197,17 +201,22 @@ class _BudgetsPageState extends State<BudgetsPage> {
     if (user == null) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Quản lý ngân sách')),
+        appBar: AppBar(title: Text('Quản lý ngân sách')),
         body: const Center(child: Text('Vui lòng đăng nhập để xem ngân sách')),
       );
     }
     final userId = user.id;
     final progress = budgetCtrl.currentProgress;
+    // Theme-aware text: the cards switch to the dark surface in dark mode.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = isDark ? BbColors.darkInk : AppColors.textPrimary;
+    final muted = isDark ? BbColors.darkMuted : AppColors.textSecondary;
+    final accent = isDark ? BbColors.incomeAccent : AppColors.primaryDark;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isDark ? BbColors.darkCanvas : AppColors.background,
       appBar: AppBar(
-        title: const Text('Quản lý ngân sách'),
+        title: Text('Quản lý ngân sách'),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_calendar_outlined),
@@ -217,7 +226,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: BbPageWidth(child: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () => budgetCtrl.load(userId),
         child: SingleChildScrollView(
@@ -230,19 +239,24 @@ class _BudgetsPageState extends State<BudgetsPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Ngân sách Tháng ${budgetCtrl.selectedMonth.month}/${budgetCtrl.selectedMonth.year}',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                  Expanded(
+                    child: Text(
+                      'Ngân sách Tháng ${budgetCtrl.selectedMonth.month}/${budgetCtrl.selectedMonth.year}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: () =>
                         _showSetBudgetDialog(context, budgetCtrl.currentBudget),
                     icon: const Icon(Icons.edit, size: 14),
-                    label: const Text(
+                    label: Text(
                       'Thay đổi',
                       style: TextStyle(fontSize: 12),
                     ),
@@ -259,7 +273,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                   key: const ValueKey('edit_category_limits'),
                   onPressed: () => _editCategoryLimits(context, budgetCtrl, userId),
                   icon: const Icon(Icons.tune_rounded, size: 16),
-                  label: const Text('Giới hạn theo danh mục'),
+                  label: Text('Giới hạn theo danh mục'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -273,14 +287,19 @@ class _BudgetsPageState extends State<BudgetsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Tổng quan chi tiêu',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                          Flexible(
+                            child: Text(
+                              'Tổng quan chi tiêu',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: ink,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -309,7 +328,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                     ? AppColors.error
                                     : (progress.isNearLimit
                                           ? AppColors.warning
-                                          : AppColors.primaryDark),
+                                          : accent),
                               ),
                             ),
                           ),
@@ -319,49 +338,62 @@ class _BudgetsPageState extends State<BudgetsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
+                          Flexible(
+                            child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Đã chi',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                  color: muted,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                Formatters.formatVND(progress.totalSpent),
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  Formatters.formatVND(progress.totalSpent),
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    color: ink,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          Column(
+                          ),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text(
+                              Text(
                                 'Hạn mức',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textSecondary,
+                                  color: muted,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                Formatters.formatVND(
-                                  progress.budget.totalLimit,
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textSecondary,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  Formatters.formatVND(
+                                    progress.budget.totalLimit,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: muted,
+                                  ),
                                 ),
                               ),
                             ],
+                          ),
                           ),
                         ],
                       ),
@@ -375,23 +407,28 @@ class _BudgetsPageState extends State<BudgetsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            progress.isExceeded
-                                ? 'Vượt quá: ${Formatters.formatVND(progress.totalSpent - progress.budget.totalLimit)}'
-                                : 'Còn lại: ${Formatters.formatVND(progress.remaining)}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: progress.isExceeded
-                                  ? AppColors.error
-                                  : AppColors.primaryDark,
+                          Flexible(
+                            child: Text(
+                              progress.isExceeded
+                                  ? 'Vượt quá: ${Formatters.formatVND(progress.totalSpent - progress.budget.totalLimit)}'
+                                  : 'Còn lại: ${Formatters.formatVND(progress.remaining)}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: progress.isExceeded
+                                    ? AppColors.error
+                                    : accent,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             '${progress.percentUsed}% đã dùng',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: muted,
                             ),
                           ),
                         ],
@@ -403,12 +440,12 @@ class _BudgetsPageState extends State<BudgetsPage> {
 
                 // Category Limits Section
                 if (progress.categoryProgress.isNotEmpty) ...[
-                  const Text(
+                  Text(
                     'Hạn mức theo từng danh mục',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: ink,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -449,17 +486,17 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                     children: [
                                       Text(
                                         catName,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.textPrimary,
+                                          color: ink,
                                         ),
                                       ),
                                       Text(
                                         'Hạn mức: ${Formatters.formatVND(cp.limit)}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.textSecondary,
+                                          color: muted,
                                         ),
                                       ),
                                     ],
@@ -475,7 +512,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                         fontWeight: FontWeight.w700,
                                         color: cp.isExceeded
                                             ? AppColors.error
-                                            : AppColors.textPrimary,
+                                            : ink,
                                       ),
                                     ),
                                     Text(
@@ -487,7 +524,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
                                             ? AppColors.error
                                             : (cp.isNearLimit
                                                   ? AppColors.warning
-                                                  : AppColors.textSecondary),
+                                                  : muted),
                                       ),
                                     ),
                                   ],
@@ -526,7 +563,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

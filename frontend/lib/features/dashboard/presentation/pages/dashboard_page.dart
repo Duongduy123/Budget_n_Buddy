@@ -257,13 +257,13 @@ class _DashboardPageState extends State<DashboardPage> {
         backgroundColor: BbColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
-          'Cách tính số dư khả dụng',
+          hasBudget ? 'Cách tính hạn mức còn lại' : 'Cách tính tổng số dư ví',
           style: BbTypography.sectionTitle(size: 22),
         ),
         content: Text(
           hasBudget
-              ? 'Số dư khả dụng được tính từ Hạn mức ngân sách tháng đã thiết lập trừ đi Tổng chi tiêu thực tế trong tháng hiện tại.'
-              : 'Khi chưa thiết lập hạn mức tháng, hệ thống hiển thị Tổng số dư hiện có trên các ví của bạn.',
+              ? 'Hạn mức còn lại = hạn mức ngân sách tháng đã thiết lập trừ tổng chi tiêu đã ghi nhận trong tháng hiện tại. Đây không phải số dư ví.'
+              : 'Bạn chưa thiết lập hạn mức tháng nên hệ thống hiển thị tổng số dư hiện có trên các ví của bạn.',
           style: BbTypography.body(size: 14, color: BbColors.muted),
         ),
         actions: [
@@ -470,7 +470,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           children: [
                             Flexible(
                               child: Text(
-                                'Số dư khả dụng',
+                                // Honest label: the amount is either the
+                                // remaining monthly limit or the wallet total.
+                                hasBudget ? 'Hạn mức còn lại' : 'Tổng số dư ví',
+                                key: const ValueKey('home_hero_balance_label'),
                                 style: BbTypography.label(
                                   size: 13.5,
                                   color: BbColors.cardLabelInk,
@@ -999,7 +1002,7 @@ class _DashboardPageState extends State<DashboardPage> {
         icon: Icons.groups_outlined,
         tileBg: BbColors.sourceTagFill,
         iconColor: BbColors.expenseIcon,
-        onTap: () => Navigator.of(context).pushNamed(AppRoutes.trips),
+        onTap: () => Navigator.of(context).pushNamed(AppRoutes.groups),
       ),
       'savings': _ShortcutDef(
         label: 'Tiết kiệm',

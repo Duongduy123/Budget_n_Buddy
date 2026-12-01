@@ -1,7 +1,7 @@
 # GroupBudget Domain Contract
 
 **Project:** Budget&Buddy  
-**Version:** 1.1  
+**Version:** 1.2 (final MVP scope addendum, 2026-12-02)
 **Status:** APPROVED — business scope approved by Product Owner  
 **Applies to:** Frontend, backend, database, API and tests
 
@@ -103,6 +103,22 @@ Approved tag codes are FAMILY, FRIENDS, WORK, TRAVEL, CELEBRATION and OTHER. His
 - Do not invent historical tags; propose an explicit fallback.
 
 ## 7. Scope boundaries and change control
+
+### Current final MVP decision (2026-12-02)
+
+The owner has approved standalone GroupBudget finance as the final MVP extension: membership, expenses, limits, allocations, debts and payments. Each Event still creates exactly one independent GroupBudget; each GroupBudget belongs to at most one Event. Existing groups cannot be attached/detached, and multiple Events never share financial scope. Preserve `transactions.trip_id` compatibility; personal/group expense classification uses `group_budget_id`.
+
+Creating or managing an Event may select members from one or multiple accessible groups. Import selected user identities as independent target members through existing authorized member APIs. Do not copy source roles, expenses, limits, debts, allocations or other financial data. No later synchronization. The Event creator remains its OWNER. Event/group creation is atomic; subsequent member additions through individual APIs may partially succeed and must be reported honestly.
+
+Shared GroupFund, group wallets, member contributions, fund allocation across Events, fund transfers and previously deferred optional MVP features remain deferred. Tracking-only/lifetime scope, archive/history rules and accepted Event financial invariants above remain unchanged.
+
+**Owner decisions recorded 2026-12-02 (supersede the earlier proposals):**
+
+- **D1-A (approved) — gross recorded expense accounting.** Personal Budget utilization, category alerts and group spending keep the existing gross recorded-expense basis. If A pays a 500000 group expense allocated A 100000 / B 250000 / C 150000, A's recorded expense and budget spending are 500000, A has receivables of 400000 (B 250000, C 150000), and B and C have payables. Confirmed repayments reduce only the matching outstanding obligation (fully settled obligations leave outstanding lists but remain in history), are distinguished from ordinary income, are not new expenses, and never reduce gross recorded expense or budget utilization. Allocated-share Personal Budget accounting is **not** implemented.
+- **D2-A (approved) — Wallet Movement History deferred.** Comprehensive wallet movement/cash-flow history is **Future Development** and entirely outside the current MVP: no `wallet_movements` table, recorder, cash-history migration, wallet-service instrumentation, historical balance reconstruction or client-side movement ledger. Wallet-less expenses are not proven wallet debits; recorded expenses are not complete actual cash flow.
+- Personal statistics therefore use existing authoritative data only: gross recorded expenses for the period, current outstanding receivables/payables with counterparty details (snapshot), and confirmed debt repayments received/sent in the period (`GET /api/finance/statistics`, see the FE/BE contract final MVP addendum). Debt payments are money movements, not expenses; repayments received are not ordinary income.
+
+The approved scope was implemented in the MVP-FINAL-DELIVERY assignment (see the [final delivery report](../MVP_FINAL_DELIVERY_REPORT.md)). This remains **not public activation or deployment authorization**: `budgetbuddy.groups.standalone-financial-enabled` defaults to false and is switched on explicitly per isolated runtime until the Human Owner accepts the delivery. Current status is in [project status](../PROJECT_STATUS.md); the delivery plan is [MVP_FINAL_EXTENSION_PLAN.md](../MVP_FINAL_EXTENSION_PLAN.md). The older slice-authorization paragraph below is historical; it does not describe today's completion state.
 
 Not approved for initial scope: attaching/detaching existing groups, monthly/recurring budgets, standalone forecasting, speculative entity inheritance, unrelated system-wide renaming.
 

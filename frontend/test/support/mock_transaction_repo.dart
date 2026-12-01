@@ -105,6 +105,16 @@ class MockTransactionRepo implements TransactionRepo {
   }
 
   @override
+  Future<({int total, Map<int, int> byCategory})> getMonthSpending(
+    int userId,
+    int year,
+    int month,
+  ) async => (
+    total: await getTotalSpendingForMonth(userId, year, month),
+    byCategory: await getSpendingByCategory(userId, year, month),
+  );
+
+  @override
   Future<Map<int, int>> getSpendingByCategory(
       int userId, int year, int month) async {
     final result = <int, int>{};

@@ -238,3 +238,12 @@ apply payment journal deletion rules to plans. See
 
 
 GB-03.1 clarification: broad group summary/member-summary/split reads return 404 GROUP_NOT_FOUND for missing or archived groups and 403 GROUP_ACCESS_DENIED for unauthorized readers of active groups. Historical payers and active-allocation participants remain in member summaries even without a membership row, with active=false; this grants no broad-read permission. Deleted expenses and retired allocations are excluded. Historical own-debt/receipt/proposal recovery rules remain unchanged.
+
+
+## Final MVP delivery addendum (2026-12-02) — statistics and repayment semantics
+
+- **D1-A (approved):** Personal Budget utilization stays on *gross recorded expense*. A pays a 500000 group expense split A 100000 / B 250000 / C 150000: A's recorded expense and budget spending are 500000; A has receivables 400000 (B 250000, C 150000); B and C each have a payable. Group spending is the recorded group expense.
+- **Repayments:** a confirmed `DEBT_PAYMENT` reduces only the corresponding outstanding obligation (partial → remainder stays; full → disappears from outstanding lists but stays in receipt/debt history). A repayment received is not income; a repayment sent is not an expense; neither changes gross recorded expense, budget utilization or group spending. Direct transfers (`DIRECT_TRANSFER`) never settle a debt and are excluded from repayment statistics.
+- **Statistics source:** `GET /api/finance/statistics` (see FE/BE contract addendum) returns period gross recorded expenses, the current receivable/payable snapshot with per-counterparty rows, and confirmed repayments received/sent for the Asia/Ho_Chi_Minh month, aggregated server-side from all receipts. After a successful payment the client must refetch statistics, `/debts/mine` and wallet data; it must not adjust totals locally. After an unknown write outcome, recover through the existing same-key receipt lookup before refreshing.
+- **D2-A (approved):** Wallet Movement History / cash-flow reporting is **Future Development only**. There is no wallet-movement table, recorder, historical balance reconstruction or cash inflow/outflow field. Wallet-less expenses imply no wallet debit; do not label recorded expenses as actual cash flow.
+- **Vietnamese notification text:** payment/offset/archive notifications are Vietnamese at creation; type, target id, dedupe key and amounts are stable routing/idempotency identities (do not parse the message).

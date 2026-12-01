@@ -48,8 +48,10 @@ class GetBudgetProgress {
     final budget = await _budgetRepo.getBudgetForMonth(userId, year, month);
     if (budget == null) return null;
 
-    final totalSpent = await _transactionRepo.getTotalSpendingForMonth(userId, year, month);
-    final categorySpending = await _transactionRepo.getSpendingByCategory(userId, year, month);
+    // One summary read supplies both the total and the per-category spending.
+    final spending = await _transactionRepo.getMonthSpending(userId, year, month);
+    final totalSpent = spending.total;
+    final categorySpending = spending.byCategory;
 
     final totalPercent = budget.totalLimit > 0
         ? ((totalSpent / budget.totalLimit) * 100).round().clamp(0, 100)

@@ -48,6 +48,23 @@ class ApiConstants {
   static String eventMemberSummary(int id) =>
       '$baseUrl/events/$id/members/summary';
   static String eventTransactions(int id) => '$baseUrl/events/$id/transactions';
+  /// Canonical GroupBudget API (standalone groups and Event groups).
+  static String get groupBudgets => '$baseUrl/group-budgets';
+  static String groupBudget(int id) => '$baseUrl/group-budgets/$id';
+  static String groupBudgetMembers(int id) =>
+      '$baseUrl/group-budgets/$id/members';
+  static String groupBudgetMember(int id, int userId) =>
+      '$baseUrl/group-budgets/$id/members/$userId';
+  static String groupBudgetLeave(int id) => '$baseUrl/group-budgets/$id/leave';
+  static String groupBudgetTransfer(int id) =>
+      '$baseUrl/group-budgets/$id/transfer-ownership';
+  static String groupBudgetLimit(int id) => '$baseUrl/group-budgets/$id/budget';
+  static String groupBudgetCategories(int id) =>
+      '$baseUrl/group-budgets/$id/budget/categories';
+  static String groupBudgetTransactions(int id) =>
+      '$baseUrl/group-budgets/$id/transactions';
+  static String groupBudgetMemberSummary(int id) =>
+      '$baseUrl/group-budgets/$id/members/summary';
   static String groupBudgetSummary(int groupBudgetId) =>
       '$baseUrl/group-budgets/$groupBudgetId/summary';
   static String groupTransactionSplits(int groupBudgetId, int transactionId) =>
@@ -60,6 +77,9 @@ class ApiConstants {
 
   /// Debts, member payments and receipts (actor = authenticated user).
   static String get debtsMine => '$baseUrl/debts/mine';
+
+  /// Personal finance statistics (`?year=YYYY&month=M`, actor = authenticated user).
+  static String get financeStatistics => '$baseUrl/finance/statistics';
   static String debtPayments(int id) => '$baseUrl/debts/$id/payments';
   static String debtReceivingWallet(int id) =>
       '$baseUrl/debts/$id/receiving-wallet';

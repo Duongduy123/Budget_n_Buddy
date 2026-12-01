@@ -93,13 +93,73 @@ class _CategoryLimitsDialogState extends State<CategoryLimitsDialog> {
     Navigator.of(context).pop(out);
   }
 
+  /// One category: checkbox, name and a limit field. The field is ALWAYS laid
+  /// out (disabled until the category is selected), so toggling a category
+  /// never changes the row height or moves the rows below it. On a very narrow
+  /// dialog the field drops under the name instead of squeezing it.
+  Widget _row(int id, String name) {
+    final on = _on.contains(id);
+    void toggle(bool? v) => setState(() {
+      v == true ? _on.add(id) : _on.remove(id);
+    });
+    final field = TextField(
+      key: ValueKey('limit_amount_$id'),
+      controller: _field(id),
+      enabled: on,
+      keyboardType: TextInputType.number,
+      decoration: const InputDecoration(
+        isDense: true,
+        hintText: 'Giới hạn',
+        suffixText: '₫',
+      ),
+    );
+    return Padding(
+      key: ValueKey('limit_cat_$id'),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final stacked = c.maxWidth < 300;
+          final label = Expanded(
+            child: InkWell(
+              onTap: () => toggle(!on),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          );
+          final head = Row(
+            children: [Checkbox(value: on, onChanged: toggle), label],
+          );
+          if (stacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                head,
+                Padding(padding: const EdgeInsets.only(left: 48), child: field),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Checkbox(value: on, onChanged: toggle),
+              label,
+              const SizedBox(width: 8),
+              SizedBox(width: 120, child: field),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       key: const ValueKey('category_limits_dialog'),
       title: Text(widget.title),
       content: SizedBox(
-        width: 360,
+        width: 400,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -111,50 +171,8 @@ class _CategoryLimitsDialogState extends State<CategoryLimitsDialog> {
               ),
               const SizedBox(height: 8),
               for (final id in widget.retainedUnavailable)
-                CheckboxListTile(
-                  key: ValueKey('limit_cat_$id'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: _on.contains(id),
-                  onChanged: (v) => setState(() {
-                    v == true ? _on.add(id) : _on.remove(id);
-                  }),
-                  title: const Text('Danh mục không còn khả dụng'),
-                  subtitle: _on.contains(id)
-                      ? TextField(
-                          key: ValueKey('limit_amount_$id'),
-                          controller: _field(id),
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            suffixText: '₫',
-                          ),
-                        )
-                      : null,
-                ),
-              for (final c in widget.categories)
-                CheckboxListTile(
-                  key: ValueKey('limit_cat_${c.id}'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: _on.contains(c.id),
-                  onChanged: (v) => setState(() {
-                    v == true ? _on.add(c.id) : _on.remove(c.id);
-                  }),
-                  title: Text(c.name),
-                  subtitle: _on.contains(c.id)
-                      ? TextField(
-                          key: ValueKey('limit_amount_${c.id}'),
-                          controller: _field(c.id),
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            labelText: 'Giới hạn (₫)',
-                            suffixText: '₫',
-                          ),
-                        )
-                      : null,
-                ),
+                _row(id, 'Danh mục không còn khả dụng'),
+              for (final c in widget.categories) _row(c.id, c.name),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

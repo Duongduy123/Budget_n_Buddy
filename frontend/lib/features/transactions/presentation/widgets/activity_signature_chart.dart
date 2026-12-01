@@ -35,7 +35,7 @@ class ActivityChartSeries {
       final amt = tx.amount.toDouble();
       byDay[day] = (
         total: prev.total + amt,
-        personal: prev.personal + (tx.tripId == null ? amt : 0.0),
+        personal: prev.personal + (!tx.isGroupScoped ? amt : 0.0),
       );
     }
 

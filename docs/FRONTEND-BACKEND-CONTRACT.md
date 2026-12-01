@@ -1,5 +1,7 @@
 # Hợp đồng tích hợp frontend–backend Budget&Buddy
 
+> Monorepo addendum (2026-12-02): this `docs/` contract is canonical; copied `frontend/docs/backend-reference/` files are historical snapshots. The [GroupBudget domain addendum](group-budget/GROUP_BUDGET_DOMAIN_CONTRACT.md) approves standalone finance and independent member selection from multiple accessible groups. Existing group/member/financial APIs are reused; the capability still defaults OFF in current source. The [final extension plan](MVP_FINAL_EXTENSION_PLAN.md) specifies the API handoff. **Update 2026-12-02:** `GET /api/finance/statistics` is now implemented — see the final MVP delivery addendum at the end of this file (D1-A gross recorded accounting retained; D2-A Wallet Movement History deferred, out of scope). Preserve `trip_id`, classify with `group_budget_id`.
+
 Cập nhật: 2026-11-29. Đối chiếu controller, DTO và service trong checkout hiện tại.
 Đây là điểm vào cho frontend mới. Chi tiết tiền, công nợ và bù trừ nằm trong
 [financial action contract](FRONTEND-FINANCIAL-ACTION-CONTRACT.md).
@@ -452,3 +454,58 @@ GB-05S.1 authentication/CSRF contract (corrects the earlier GB-05S paragraph; no
 - Login/register rotate the session ID (`changeSessionId`). The current implementation does **not** guarantee that the CSRF token is invalidated or rotated (a token fetched before registration was observed to remain valid with the renewed cookie), so clients must not rely on either behavior: after any authentication or session change, refetch `/api/auth/csrf` and associate the current token with the current `SESSION` cookie.
 - Handle 401 (re-authenticate) and a CSRF 403 (refetch token, then retry only an explicitly safe operation) separately; never replay a financial request with a new idempotency key after recovery.
 - In the release profile the web origin must be one of the explicit HTTPS origins (no wildcard, loopback, credentials, path, query or fragment) in `BUDGETBUDDY_ALLOWED_ORIGINS`; session cookies are `Secure`, `HttpOnly`, `SameSite=Lax`; OpenAPI/Swagger are disabled. `SameSite=Lax` can withhold cookies on cross-site requests even when CORS allows the origin, so the deployment topology needs browser verification.
+
+
+## Final MVP delivery addendum (2026-12-02) — statistics, activation, member import
+
+Approved decisions: **D1-A** (Personal Budget keeps *gross recorded expense* accounting; no allocated-share budget accounting) and **D2-A** (Wallet Movement History is deferred to Future Development and has no table, recorder, endpoint or UI in this MVP). Everything below reuses the existing financial engine.
+
+### `GET /api/finance/statistics?year=YYYY&month=M` (new)
+
+Authenticated actor only (no `userId` parameter; a supplied `userId` is ignored). `year` and `month` are optional **together**: both omitted → the current month in `Asia/Ho_Chi_Minh`; only one supplied, `month` outside 1..12 or `year` outside 2000..2100 → `400`. All money values are whole-VND JSON integers (never strings or decimals); counts are integers. `asOf` is an offset-bearing ISO-8601 timestamp (`+07:00`). Read in one `REPEATABLE_READ` read-only transaction.
+
+```json
+{
+  "period": {"year": 2026, "month": 12, "startDate": "2026-12-01", "endDateExclusive": "2027-01-01", "timezone": "Asia/Ho_Chi_Minh"},
+  "currency": "VND",
+  "asOf": "2026-12-02T10:15:30.123456+07:00",
+  "recordedExpenses": {"gross": 500000, "transactionCount": 1},
+  "outstanding": {
+    "receivables": 400000, "payables": 0, "receivableCount": 2, "payableCount": 0,
+    "counterparties": [
+      {"userId": 12, "name": "Member B", "receivable": 250000, "payable": 0, "debtCount": 1},
+      {"userId": 13, "name": "Member C", "receivable": 150000, "payable": 0, "debtCount": 1}
+    ]
+  },
+  "debtRepayments": {"received": 0, "sent": 0, "receivedCount": 0, "sentCount": 0}
+}
+```
+
+| Field | Meaning / source | Boundary |
+|---|---|---|
+| `recordedExpenses.gross`, `transactionCount` | Live (non-deleted) expenses recorded by the actor with expense `date` in the half-open local month. **Same repository aggregate as `/transactions/summary` and personal budget utilization** (D1-A). A group expense paid by the actor counts in full (500000 even if the actor's own share is 100000). | Not a wallet-debit/cash-flow claim; wallet-less expenses are included as recorded expenses and imply no wallet movement. Repayments never change it. |
+| `outstanding.receivables` / `payables` | Sum of positive `remaining_amount` in `group_debt_balances` where the actor is creditor / debtor. | **Current snapshot**, independent of the selected period, current membership or archive state; not netted. Settled obligations (remaining 0) are absent but remain in history (`/debts/mine`, receipts). Partial repayment leaves the remainder. |
+| `outstanding.counterparties[]` | Per other user, aggregated over all groups: `receivable` (they owe the actor), `payable` (the actor owes them), `debtCount`. Rows with both 0 are omitted. `name` is `null` for a closed account. | Detail/settlement uses the existing `/debts/mine` and payment APIs. |
+| `debtRepayments.received` / `sent` (+counts) | Confirmed `DEBT_PAYMENT` receipts where the actor is recipient / sender and the UTC creation time maps into the Asia/Ho_Chi_Minh calendar month, computed over **all** receipts (not the 100-row `recentReceipts` list). | Money movements only — **not income, not expenses**. `DIRECT_TRANSFER` receipts are excluded. Same-key replay is one receipt, counted once. |
+
+Semantics the client must keep: repayments received are not ordinary income; repayments sent are not new expenses and do not reduce gross recorded expense or budget utilization; outstanding amounts are today's snapshot even when an older period is selected; do not present `gross` as complete actual wallet cash flow. There are no wallet-movement, allocated-share or cash-coverage fields.
+
+### Standalone finance activation (runtime option)
+
+`budgetbuddy.groups.standalone-financial-enabled` still defaults **false** (public activation is separate from integration validation and owner acceptance). It is set through `BUDGETBUDDY_GROUPS_STANDALONE_FINANCIAL_ENABLED` (see `backend/.env.example`). Isolated runtime: `BBIT_STANDALONE_FINANCE=true bash scripts/compose-smoke/runtime.sh up <run-id>`; the effective value is written to `backend/target/bbit-runs/<id>/runtime.txt` (`standalone_finance=`) and printed by `status`. Default (unset) = false, so old smoke expectations hold. OFF mode still rejects new standalone expense writes with `409 GROUP_FINANCE_NOT_ENABLED` and keeps existing-debt settlement/replay readable.
+
+### Member import (no new endpoint)
+
+Existing APIs are sufficient (verified against source, no deficiency found): `GET /api/group-budgets?kind=ALL` (active, unarchived memberships), `GET /api/group-budgets/{id}/members` (requires active membership; rows carry `userId,name,email,role,owner/isOwner,joinedAt` for standalone and Event-linked groups alike), then `POST /api/group-budgets/{target}/members` with `{"userId":N}` (or `/api/trips/{eventId}/members`) once per selected user. Added users are always `MEMBER`; `409` "Already a member", `404 MEMBER_NOT_FOUND`, `403` for non-owner actors and closed accounts are reported per user. Each POST is independent: **no bulk atomicity, no idempotent Event creation** — clients create the Event first, then add members and report partial success; refetch target members before retrying unresolved users. Roles, expenses, limits, allocations and debts of source groups are never copied and later membership changes never synchronize.
+
+### Nullable Event ID / canonical group ID check
+
+`DebtBalance` (`/debts/mine`, `/group-budgets/{id}/debts`): `groupBudgetId` always present, `eventId` nullable (null for standalone). Offset proposals: same. Group DTO: `eventId` null + `kind=STANDALONE`. Receipts (`/wallet-transfers/*`) carry `debtId` but no group/Event id; resolve the group through the debt. `TransactionDto` exposes `groupBudgetId` with `tripId` as the Event mirror (null for standalone).
+
+### User-facing system text (Vietnamese)
+
+Payment, debt-offset and group-archive notifications are created in Vietnamese (`PAYMENT_SENT` "Đã chuyển tiền", `PAYMENT_RECEIVED` "Đã nhận tiền", `OFFSET_*` titled "Bù trừ công nợ"). `notification_type`, target ids (`payment_id`, `offset_proposal_id`), dedupe `financial_event_key` and amounts are unchanged; notifications created earlier stay as stored (English history is not rewritten). Alert titles/messages were already Vietnamese. System category names corrupted by migration V8 are repaired by migration **V19** (IDs preserved; user-created categories untouched).
+
+### Release configuration checklist (no deployment performed)
+
+Effective Spring profiles `postgres,release`; Hibernate DDL none and Flyway on (V1..V19); H2 console, Swagger/OpenAPI off; Secure/HttpOnly/SameSite=Lax cookies; explicit HTTPS-only `BUDGETBUDDY_ALLOWED_ORIGINS` (no wildcard/loopback); real TLS/proxy termination with forwarded headers; non-demo database credentials and backups; declared `budgetbuddy.ai.mode` and push mode (`transport-mode=real` fails closed without FCM credentials); `.env` never committed; standalone finance flag set deliberately. TLS, provider and deployment verification are **not performed** until an environment is assigned.

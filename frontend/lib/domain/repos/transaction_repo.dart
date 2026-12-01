@@ -26,6 +26,15 @@ abstract class TransactionRepo {
   Future<int> getTotalSpendingForMonth(int userId, int year, int month);
   Future<Map<int, int>> getSpendingByCategory(int userId, int year, int month);
 
+  /// Month total AND per-category spending from ONE read (the backend returns
+  /// both in a single `/transactions/summary` document). Use this instead of
+  /// the two getters above when both are needed.
+  Future<({int total, Map<int, int> byCategory})> getMonthSpending(
+    int userId,
+    int year,
+    int month,
+  );
+
   /// One request for the last [months] months (oldest first).
   Future<List<MonthlyPoint>> getMonthlyTrend(int userId, {int months = 6});
 }

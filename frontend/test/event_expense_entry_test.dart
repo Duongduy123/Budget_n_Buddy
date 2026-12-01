@@ -103,7 +103,7 @@ Future<void> _boot(
 }
 
 Future<void> _openDetail(WidgetTester tester) async {
-  final ctx = tester.element(find.text('Số dư khả dụng'));
+  final ctx = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
   Navigator.of(ctx).push(
     MaterialPageRoute<void>(builder: (_) => const TripDetailPage(tripId: 1)),
   );
@@ -248,7 +248,7 @@ void main() {
     tester,
   ) async {
     await _boot(tester, _RecordingTxRepo(), _CountingTripRepo());
-    final ctx = tester.element(find.text('Số dư khả dụng'));
+    final ctx = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
     for (final mode in [ExpenseInputMode.voice, ExpenseInputMode.image]) {
       Navigator.of(ctx).push(
         MaterialPageRoute<void>(
@@ -276,7 +276,7 @@ void main() {
   ) async {
     final tx = _RecordingTxRepo();
     await _boot(tester, tx, _CountingTripRepo());
-    final ctx = tester.element(find.text('Số dư khả dụng'));
+    final ctx = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
     Navigator.of(
       ctx,
     ).push(MaterialPageRoute<void>(builder: (_) => const RecordExpensePage()));

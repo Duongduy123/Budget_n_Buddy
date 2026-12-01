@@ -6,7 +6,8 @@
 #  - disposable test-only database credentials
 #  - NO published database port; backend published on a loopback port
 #  - env_file from the base file (./backend/.env, real developer settings) is explicitly reset
-#  - AI and push forced to simulated; standalone finance left at its default (OFF)
+#  - AI and push forced to simulated; standalone group finance (budgetbuddy.groups.standalone-financial-enabled) stays OFF
+#    unless the run explicitly opts in with BBIT_STANDALONE_FINANCE=true (default false; see scripts/compose-smoke/runtime.sh)
 name: ${BBIT_PROJECT:?BBIT_PROJECT is required (use scripts/compose-smoke/run.sh)}
 
 services:
@@ -38,6 +39,7 @@ services:
       SPRING_PROFILES_ACTIVE: ${BBIT_SPRING_PROFILES:-postgres}
       BUDGETBUDDY_AI_MODE: simulated
       BUDGETBUDDY_PUSH_TRANSPORT_MODE: simulated
+      BUDGETBUDDY_GROUPS_STANDALONE_FINANCIAL_ENABLED: ${BBIT_STANDALONE_FINANCE:-false}
       BUDGETBUDDY_ALERT_WORKER_POLL_INTERVAL_MS: "500"
       BUDGETBUDDY_ALLOWED_ORIGINS: ${BBIT_ALLOWED_ORIGINS:-https://app.integration.example}
     healthcheck:

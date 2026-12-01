@@ -103,9 +103,27 @@ class ApiTransactionRepo implements TransactionRepo {
   }
 
   @override
+  Future<({int total, Map<int, int> byCategory})> getMonthSpending(
+    int userId,
+    int year,
+    int month,
+  ) async {
+    // ONE summary read decoded both ways (same strict validation as the two
+    // single-purpose getters).
+    final json = await _summary(userId, year, month);
+    return (
+      total: ApiFields.money(json, 'totalSpending'),
+      byCategory: _categorySpending(json),
+    );
+  }
+
+  @override
   Future<Map<int, int>> getSpendingByCategory(
       int userId, int year, int month) async {
-    final json = await _summary(userId, year, month);
+    return _categorySpending(await _summary(userId, year, month));
+  }
+
+  Map<int, int> _categorySpending(Map<String, dynamic> json) {
     final raw = json['categorySpending'];
     if (raw == null) return {}; // documented empty: no spending in the month
     final rawMap = ApiFields.map(raw, 'categorySpending');
@@ -170,7 +188,13 @@ class ApiTransactionRepo implements TransactionRepo {
       'note': tx.note,
       'paymentMethod': tx.paymentMethod,
       if (tx.walletId != null) 'walletId': tx.walletId,
-      if (tx.tripId != null) 'tripId': tx.tripId,
+      // Scope: an Event expense keeps the Event input (the server mirrors its
+      // group); a standalone group expense sends ONLY groupBudgetId. Never
+      // {tripId: null, groupBudgetId: G} (conflicting presence is rejected).
+      if (tx.tripId != null)
+        'tripId': tx.tripId
+      else if (tx.groupBudgetId != null)
+        'groupBudgetId': tx.groupBudgetId,
       if (tx.paidByUserId != null) 'paidByUserId': tx.paidByUserId,
       if (tx.inputSource == 'MANUAL' || tx.inputSource == 'AI')
         'inputSource': tx.inputSource,

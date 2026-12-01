@@ -783,7 +783,7 @@ void main() {
         await signInSeededUser(tester);
         await tester.pumpAndSettle();
 
-        final navContext = tester.element(find.text('Số dư khả dụng'));
+        final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
         Navigator.of(navContext).pushNamed(AppRoutes.wallets);
         await tester.pumpAndSettle();
 

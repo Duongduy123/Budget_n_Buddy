@@ -6,22 +6,27 @@ import '../../../../core/constants/formatters.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/bb_page_width.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../domain/entities/member_payment.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../groups/presentation/controllers/group_budget_controller.dart';
 import '../../../trips/presentation/controllers/trip_controller.dart';
 import '../controllers/payment_controller.dart';
 import 'payment_page.dart';
 
-/// Opens the debts page (all of the actor's debts, or only those of [eventId]).
+/// Opens the debts page (all of the actor's debts, or only those of [eventId]
+/// or of the canonical group [groupBudgetId]).
 /// The page works for a former member too: it only uses the actor's own
 /// debts/receipts, never a cached membership.
 class MyDebtsEntryButton extends StatelessWidget {
   final int? eventId;
+  final int? groupBudgetId;
   final String label;
   const MyDebtsEntryButton({
     super.key,
     this.eventId,
+    this.groupBudgetId,
     this.label = 'Khoản nợ của tôi',
   });
 
@@ -30,8 +35,10 @@ class MyDebtsEntryButton extends StatelessWidget {
     return OutlinedButton.icon(
       key: const ValueKey('my_debts_entry'),
       onPressed: () =>
-          Navigator.of(context)
-              .pushNamed(AppRoutes.debts, arguments: {'eventId': eventId}),
+          Navigator.of(context).pushNamed(
+            AppRoutes.debts,
+            arguments: {'eventId': eventId, 'groupBudgetId': groupBudgetId},
+          ),
       icon: const Icon(Icons.receipt_long_outlined),
       label: Text(label),
     );
@@ -40,7 +47,10 @@ class MyDebtsEntryButton extends StatelessWidget {
 
 class DebtsPage extends StatefulWidget {
   final int? eventId;
-  const DebtsPage({super.key, this.eventId});
+
+  /// Canonical group scope (standalone groups have no Event id).
+  final int? groupBudgetId;
+  const DebtsPage({super.key, this.eventId, this.groupBudgetId});
 
   @override
   State<DebtsPage> createState() => _DebtsPageState();
@@ -61,6 +71,9 @@ class _DebtsPageState extends State<DebtsPage> {
     final user = context.watch<AuthController>().user;
     final ctrl = context.watch<PaymentController>();
     final trips = context.watch<TripController>();
+    // Optional: the debts screen works without the group list (the name falls
+    // back to a generic label).
+    final groups = context.watch<GroupBudgetController?>();
     if (user == null) {
       return const Scaffold(
         body: SafeArea(
@@ -69,7 +82,12 @@ class _DebtsPageState extends State<DebtsPage> {
       );
     }
     final all = ctrl.debts
-        .where((d) => widget.eventId == null || d.eventId == widget.eventId)
+        .where(
+          (d) =>
+              (widget.eventId == null || d.eventId == widget.eventId) &&
+              (widget.groupBudgetId == null ||
+                  d.groupBudgetId == widget.groupBudgetId),
+        )
         .toList();
     final pay = all
         .where((d) => d.debtorUserId == user.id && !d.isSettled)
@@ -82,14 +100,21 @@ class _DebtsPageState extends State<DebtsPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.eventId == null ? 'Khoản nợ của tôi' : 'Công nợ sự kiện',
+          widget.groupBudgetId != null
+              ? 'Công nợ nhóm'
+              : widget.eventId == null
+              ? 'Khoản nợ của tôi'
+              : 'Công nợ sự kiện',
         ),
       ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: ctrl.refresh,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            padding: BbPageWidth.padding(
+              context,
+              const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            ),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
               PendingPaymentsPanel(ctrl: ctrl),
@@ -117,7 +142,7 @@ class _DebtsPageState extends State<DebtsPage> {
                 const EmptyState(
                   icon: Icons.verified_outlined,
                   title: 'Chưa có khoản nợ nào',
-                  subtitle: 'Các khoản chia chi tiêu trong sự kiện sẽ xuất hiện ở đây.',
+                  subtitle: 'Các khoản chia chi tiêu trong nhóm hoặc sự kiện sẽ xuất hiện ở đây.',
                 ),
               if (pay.isNotEmpty) ...[
                 _title('Tôi cần trả'),
@@ -125,7 +150,7 @@ class _DebtsPageState extends State<DebtsPage> {
                   _DebtTile(
                     debt: d,
                     mine: true,
-                    eventName: _eventName(trips, d),
+                    eventName: _eventName(trips, groups, d),
                   ),
               ],
               if (collect.isNotEmpty) ...[
@@ -134,7 +159,7 @@ class _DebtsPageState extends State<DebtsPage> {
                   _DebtTile(
                     debt: d,
                     mine: false,
-                    eventName: _eventName(trips, d),
+                    eventName: _eventName(trips, groups, d),
                   ),
               ],
               if (settled.isNotEmpty) ...[
@@ -143,7 +168,7 @@ class _DebtsPageState extends State<DebtsPage> {
                   _DebtTile(
                     debt: d,
                     mine: d.debtorUserId == user.id,
-                    eventName: _eventName(trips, d),
+                    eventName: _eventName(trips, groups, d),
                   ),
               ],
               const SizedBox(height: 18),
@@ -182,9 +207,17 @@ class _DebtsPageState extends State<DebtsPage> {
     );
   }
 
-  static String _eventName(TripController trips, DebtBalance d) {
+  static String _eventName(
+    TripController trips,
+    GroupBudgetController? groups,
+    DebtBalance d,
+  ) {
     final id = d.eventId;
-    final trip = id == null ? null : trips.findById(id);
+    if (id == null) {
+      // Standalone group debt: the canonical group id names it.
+      return groups?.findById(d.groupBudgetId)?.name ?? 'Nhóm chi tiêu';
+    }
+    final trip = trips.findById(id);
     return trip?.name ?? 'Sự kiện';
   }
 

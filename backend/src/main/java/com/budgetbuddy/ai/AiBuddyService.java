@@ -776,9 +776,9 @@ public class AiBuddyService {
         return hasActivityWord && hasConstraintWord;
     }
 
-    private long extractBudgetFromFreeText(String msg, Long preset) {
+    long extractBudgetFromFreeText(String msg, Long preset) {
         if (preset != null && preset > 0) return preset;
-        Matcher m = Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*(k|tr|triệu|m|đ|vnd)?", Pattern.CASE_INSENSITIVE).matcher(msg);
+        Matcher m = AMOUNT_PATTERN.matcher(msg);
         long best = 0L;
         while (m.find()) {
             String raw = m.group(0);
@@ -792,7 +792,7 @@ public class AiBuddyService {
         return best > 0 ? best : 600000L;
     }
 
-    private int extractGroupSize(String msg, Integer preset) {
+    int extractGroupSize(String msg, Integer preset) {
         if (preset != null && preset > 0) return preset;
         Matcher m = Pattern.compile("(?:nhóm|group of|team|\\b)\\s*(\\d{1,2})\\s*(?:người|bạn|people|members|pax)", Pattern.CASE_INSENSITIVE).matcher(msg);
         if (m.find()) {
@@ -826,24 +826,47 @@ public class AiBuddyService {
         return parsed > 0 ? parsed : 200000L;
     }
 
-    private long parseAmount(String text) {
+    private static final Pattern AMOUNT_PATTERN = Pattern.compile(
+            "(\\d+(?:[.,]\\d+)*)\\s*(?:(triệu|trieu|tr|nghìn|nghin|ngàn|k|m|đ|vnd)(?![\\p{L}]))?",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final long MAX_EXACT_VND = 9007199254740991L;
+
+    /**
+     * Parses an explicit whole-VND amount: plain digits, thousands separators ("20.000"),
+     * and Vietnamese units (k, nghìn, tr, triệu, m). Returns 0 for anything that is not an
+     * exact positive whole-VND amount (negative, fractional VND, overflow, unparsable).
+     * The unit is matched BEFORE normalisation; letters are never stripped first.
+     */
+    static long parseAmount(String text) {
         if (text == null) return 0L;
-        String s = text.toLowerCase().replaceAll("[^0-9km.-]", "");
-        if (s.isEmpty()) {
-            Pattern p = Pattern.compile("(\\d+)");
-            Matcher m = p.matcher(text);
-            if (m.find()) return Long.parseLong(m.group(1));
-            return 0L;
-        }
+        String t = text.trim();
+        if (t.startsWith("-")) return 0L;
+        Matcher m = AMOUNT_PATTERN.matcher(t);
+        if (!m.find()) return 0L;
+        String number = m.group(1);
+        String unit = m.group(2) == null ? "" : m.group(2).toLowerCase(java.util.Locale.ROOT);
+        long multiplier = switch (unit) {
+            case "k", "nghìn", "nghin", "ngàn" -> 1_000L;
+            case "tr", "triệu", "trieu", "m" -> 1_000_000L;
+            default -> 1L;
+        };
         try {
-            if (s.contains("tr") || s.contains("m")) {
-                return new java.math.BigDecimal(s.replaceAll("[^0-9.-]", "")).multiply(java.math.BigDecimal.valueOf(1000000)).longValueExact();
+            java.math.BigDecimal value;
+            String[] parts = number.split("[.,]", -1);
+            boolean thousands = parts.length > 1 && multiplier == 1L && java.util.Arrays.stream(parts).skip(1).allMatch(g -> g.length() == 3)
+                    && parts[0].length() <= 3;
+            if (thousands) {
+                value = new java.math.BigDecimal(String.join("", parts));
+            } else if (parts.length == 1) {
+                value = new java.math.BigDecimal(number);
+            } else if (parts.length == 2) {
+                value = new java.math.BigDecimal(parts[0] + "." + parts[1]);
+            } else {
+                return 0L;
             }
-            if (s.contains("k")) {
-                return new java.math.BigDecimal(s.replaceAll("[^0-9.-]", "")).multiply(java.math.BigDecimal.valueOf(1000)).longValueExact();
-            }
-            return new java.math.BigDecimal(s).longValueExact();
-        } catch (Exception e) {
+            long result = value.multiply(java.math.BigDecimal.valueOf(multiplier)).longValueExact();
+            return result > 0 && result <= MAX_EXACT_VND ? result : 0L;
+        } catch (ArithmeticException | NumberFormatException e) {
             return 0L;
         }
     }

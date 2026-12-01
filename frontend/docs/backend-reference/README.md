@@ -1,5 +1,7 @@
 # Backend reference snapshots
 
+> Monorepo classification (2026-12-02): these files are retained historical snapshots from the source identities below. Current API/domain authority is [the monorepo docs index](../../../docs/CONTEXT_INDEX.md), with backend source in `../../../backend/`. Do not edit the copied reports/contracts to track current behavior. The original provenance and historical runtime identities below are preserved; neither those ports nor the older branch name asserts current availability. New integration requires a fresh handoff from Sonnet B.
+
 Read-only copies for frontend work. **The backend repository is authoritative**; these are not independent API specifications. Do not edit them here; refresh from the backend commit instead.
 
 - Backend repository: `Budget_n_Buddy`, branch `feat/ai-interface`

@@ -98,7 +98,7 @@ def flyway():
 
 def main_phase():
     check("1 health after build/startup", wait_health())
-    check("2 Flyway applied V1..V18 on startup", flyway() == "18:18", flyway())
+    check("2 Flyway applied V1..V19 on startup", flyway() == "19:19", flyway())
 
     # 3 security matrix
     check("3a anonymous protected endpoint -> 401", http("GET", "/api/wallets")[0] == 401)
@@ -204,7 +204,7 @@ def main_phase():
 def restart_phase():
     snap = json.load(open(STATE))
     check("10a health after restart", wait_health())
-    check("10b Flyway unchanged after restart", flyway() == "18:18")
+    check("10b Flyway unchanged after restart", flyway() == "19:19")
     after = [psql(f"select balance from wallets where id={snap['wallet_ids']['a']}"), psql(f"select balance from wallets where id={snap['wallet_ids']['b']}"),
              psql("select count(*) from transactions"), psql("select count(*) from notifications"), psql("select count(*) from member_payments")]
     check("10c both wallet balances and row counts (transactions/notifications/receipts) unchanged after restart",
@@ -229,7 +229,7 @@ def release_phase():
     st, _, hd = http("OPTIONS", "/api/auth/login", None, {"Origin": "https://app.integration.example", "Access-Control-Request-Method": "POST"})
     check("R5 trusted origin allowed with credentials", st == 200 and hd.get("Access-Control-Allow-Origin") == "https://app.integration.example")
     check("R6 untrusted origin rejected", http("OPTIONS", "/api/auth/login", None, {"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})[0] == 403)
-    check("R7 Flyway only schema authority (18 migrations, validated)", flyway() == "18:18")
+    check("R7 Flyway only schema authority (19 migrations, validated)", flyway() == "19:19")
 
 
 try:

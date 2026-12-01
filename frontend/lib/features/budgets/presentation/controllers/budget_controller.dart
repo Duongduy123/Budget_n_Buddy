@@ -75,6 +75,8 @@ class BudgetController extends ChangeNotifier {
     _epoch++;
     _readSeq++;
     _progressRev++;
+    _loading = null;
+    _loadedAt = null;
     _currentUserId = null;
     _state = BudgetLoadState.initial;
     _budgets = [];
@@ -85,8 +87,55 @@ class BudgetController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> load(int userId) async {
-    if (_closed) return;
+  /// The full load currently running, so an identical request (same account and
+  /// month, e.g. a screen opening while the notification target is already
+  /// loading it) joins it instead of repeating four GETs. Cleared by [clear].
+  Future<void>? _loading;
+  int? _loadingUser;
+  int? _loadingMonthKey;
+
+  Future<void> load(int userId) {
+    if (_closed) return Future.value();
+    final monthKey = _selectedMonth.year * 100 + _selectedMonth.month;
+    final running = _loading;
+    if (running != null && _loadingUser == userId && _loadingMonthKey == monthKey) {
+      return running;
+    }
+    final started = _load(userId);
+    _loading = started;
+    _loadingUser = userId;
+    _loadingMonthKey = monthKey;
+    started.whenComplete(() {
+      if (identical(_loading, started)) _loading = null;
+    });
+    return started;
+  }
+
+  /// A completed full load is considered fresh for this long: a screen opened
+  /// right after the same data was read (e.g. through a notification target)
+  /// does not read it all again. Writes update local state themselves.
+  @visibleForTesting
+  static Duration freshFor = const Duration(seconds: 5);
+  DateTime? _loadedAt;
+  int? _loadedUser;
+  int? _loadedMonthKey;
+
+  /// [load], unless the same account/month was loaded moments ago.
+  Future<void> loadIfNeeded(int userId) {
+    final at = _loadedAt;
+    final monthKey = _selectedMonth.year * 100 + _selectedMonth.month;
+    if (!_closed &&
+        _state == BudgetLoadState.loaded &&
+        at != null &&
+        _loadedUser == userId &&
+        _loadedMonthKey == monthKey &&
+        DateTime.now().difference(at) < freshFor) {
+      return Future.value();
+    }
+    return load(userId);
+  }
+
+  Future<void> _load(int userId) async {
     if (_currentUserId != userId) {
       _budgets = [];
       _currentProgress = null;
@@ -119,6 +168,9 @@ class BudgetController extends ChangeNotifier {
         if (pRev == _progressRev) _currentProgress = progress;
         _state = BudgetLoadState.loaded;
         _errorMessage = null;
+        _loadedAt = DateTime.now();
+        _loadedUser = userId;
+        _loadedMonthKey = _selectedMonth.year * 100 + _selectedMonth.month;
       } catch (e) {
         if (epoch != _epoch || seq != _readSeq) return;
         _errorMessage = 'Không thể tải ngân sách. Vui lòng thử lại.';

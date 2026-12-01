@@ -20,10 +20,13 @@ import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
+import '../../../groups/presentation/controllers/group_budget_controller.dart';
 import '../../../trips/presentation/controllers/trip_controller.dart';
 import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../../../../domain/entities/expense_allocation.dart';
+import '../../../../domain/repos/group_budget_repo.dart';
 import '../../../../domain/entities/transaction.dart';
+import '../../../../domain/entities/trip.dart';
 import '../controllers/transaction_controller.dart';
 import '../widgets/expense_split_selector.dart';
 import 'candidate_review_page.dart';
@@ -41,6 +44,10 @@ class ExpenseDraft {
   final String taxIncluded;
   final String invoiceNumber;
   final int? tripId;
+
+  /// Standalone group scope (canonical GroupBudget id). Never combined with a
+  /// Trip: an Event expense uses [tripId] only.
+  final int? groupBudgetId;
   final String markAs;
   final Uint8List? receiptBytes;
   final String notes;
@@ -58,6 +65,7 @@ class ExpenseDraft {
     this.taxIncluded = '',
     this.invoiceNumber = '',
     this.tripId,
+    this.groupBudgetId,
     this.markAs = 'Chi tiêu cá nhân',
     this.receiptBytes,
     this.notes = '',
@@ -72,6 +80,7 @@ class ExpenseDraft {
 ExpenseDraft candidateDraft(
   ParsedExpenseCandidate c, {
   int? tripId,
+  int? groupBudgetId,
   required ExpenseInputMode mode,
   Uint8List? receiptBytes,
   String? fallbackNote,
@@ -87,6 +96,7 @@ ExpenseDraft candidateDraft(
     vendor: c.title,
     categoryId: c.categoryId,
     tripId: tripId,
+    groupBudgetId: groupBudgetId,
     receiptBytes: receiptBytes,
     notes: c.note ?? fallbackNote ?? '',
     sourceMode: mode,
@@ -101,10 +111,16 @@ ExpenseDraft candidateDraft(
 class AddExpenseModeSheet extends StatelessWidget {
   const AddExpenseModeSheet({super.key});
 
-  static Future<void> show(BuildContext context, {int? tripId}) async {
+  static Future<void> show(
+    BuildContext context, {
+    int? tripId,
+    int? groupBudgetId,
+  }) async {
     final mode = await showModalBottomSheet<ExpenseInputMode>(
       context: context,
-      backgroundColor: BbColors.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? BbColors.darkSurface
+          : BbColors.surface,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -121,6 +137,7 @@ class AddExpenseModeSheet extends StatelessWidget {
               initialDraft: ExpenseDraft(
                 date: DateTime.now(),
                 tripId: tripId,
+                groupBudgetId: groupBudgetId,
                 sourceMode: ExpenseInputMode.manual,
               ),
             ),
@@ -128,13 +145,13 @@ class AddExpenseModeSheet extends StatelessWidget {
         );
         break;
       case ExpenseInputMode.image:
-        await _handleImageMode(context, tripId: tripId);
+        await _handleImageMode(context, tripId: tripId, groupBudgetId: groupBudgetId);
         break;
       case ExpenseInputMode.voice:
-        await _handleVoiceMode(context, tripId: tripId);
+        await _handleVoiceMode(context, tripId: tripId, groupBudgetId: groupBudgetId);
         break;
       case ExpenseInputMode.text:
-        await _handleTextMode(context, tripId: tripId);
+        await _handleTextMode(context, tripId: tripId, groupBudgetId: groupBudgetId);
         break;
     }
   }
@@ -142,6 +159,7 @@ class AddExpenseModeSheet extends StatelessWidget {
   static Future<void> _handleImageMode(
     BuildContext context, {
     int? tripId,
+    int? groupBudgetId,
   }) async {
     final img = await ImagePickerHelper.showImageSourceDialog(context);
     if (img == null || !context.mounted) return;
@@ -170,6 +188,7 @@ class AddExpenseModeSheet extends StatelessWidget {
             builder: (_) => CandidateReviewPage(
               candidates: candidates,
               tripId: tripId,
+              groupBudgetId: groupBudgetId,
               mode: ExpenseInputMode.image,
               receiptBytes: img.bytes,
             ),
@@ -181,6 +200,7 @@ class AddExpenseModeSheet extends StatelessWidget {
         draft = candidateDraft(
           candidates.first,
           tripId: tripId,
+          groupBudgetId: groupBudgetId,
           mode: ExpenseInputMode.image,
           receiptBytes: img.bytes,
         );
@@ -188,6 +208,7 @@ class AddExpenseModeSheet extends StatelessWidget {
         draft = ExpenseDraft(
           date: DateTime.now(),
           tripId: tripId,
+          groupBudgetId: groupBudgetId,
           receiptBytes: img.bytes,
           sourceMode: ExpenseInputMode.image,
           isUncertain: true,
@@ -199,6 +220,7 @@ class AddExpenseModeSheet extends StatelessWidget {
       draft = ExpenseDraft(
         date: DateTime.now(),
         tripId: tripId,
+        groupBudgetId: groupBudgetId,
         receiptBytes: img.bytes,
         sourceMode: ExpenseInputMode.image,
         isUncertain: true,
@@ -217,6 +239,7 @@ class AddExpenseModeSheet extends StatelessWidget {
   static Future<void> _handleVoiceMode(
     BuildContext context, {
     int? tripId,
+    int? groupBudgetId,
   }) async {
     final transcript = await showDialog<String>(
       context: context,
@@ -231,12 +254,14 @@ class AddExpenseModeSheet extends StatelessWidget {
       text: transcript.trim(),
       mode: ExpenseInputMode.voice,
       tripId: tripId,
+      groupBudgetId: groupBudgetId,
     );
   }
 
   static Future<void> _handleTextMode(
     BuildContext context, {
     int? tripId,
+    int? groupBudgetId,
   }) async {
     final ctrl = TextEditingController();
     final text = await showDialog<String>(
@@ -275,6 +300,7 @@ class AddExpenseModeSheet extends StatelessWidget {
       text: text,
       mode: ExpenseInputMode.text,
       tripId: tripId,
+      groupBudgetId: groupBudgetId,
     );
   }
 
@@ -283,6 +309,7 @@ class AddExpenseModeSheet extends StatelessWidget {
     required String text,
     required ExpenseInputMode mode,
     int? tripId,
+    int? groupBudgetId,
   }) async {
     final parser = context.read<AiParserService>();
     showDialog(
@@ -303,6 +330,7 @@ class AddExpenseModeSheet extends StatelessWidget {
             builder: (_) => CandidateReviewPage(
               candidates: candidates,
               tripId: tripId,
+              groupBudgetId: groupBudgetId,
               mode: mode,
             ),
           ),
@@ -313,6 +341,7 @@ class AddExpenseModeSheet extends StatelessWidget {
         draft = candidateDraft(
           candidates.first,
           tripId: tripId,
+          groupBudgetId: groupBudgetId,
           mode: mode,
           fallbackNote: text,
         );
@@ -320,6 +349,7 @@ class AddExpenseModeSheet extends StatelessWidget {
         draft = ExpenseDraft(
           date: DateTime.now(),
           tripId: tripId,
+          groupBudgetId: groupBudgetId,
           notes: text,
           sourceMode: mode,
           isUncertain: true,
@@ -331,6 +361,7 @@ class AddExpenseModeSheet extends StatelessWidget {
       draft = ExpenseDraft(
         date: DateTime.now(),
         tripId: tripId,
+        groupBudgetId: groupBudgetId,
         notes: text,
         sourceMode: mode,
         isUncertain: true,
@@ -386,11 +417,24 @@ class AddExpenseModeSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Thêm chi tiêu', style: BbTypography.sectionTitle(size: 25)),
+            Text(
+              'Thêm chi tiêu',
+              style: BbTypography.sectionTitle(
+                size: 25,
+                color: BbColors.primaryTextOn(
+                  Theme.of(context).brightness == Brightness.dark,
+                ),
+              ),
+            ),
             const SizedBox(height: 4),
             Text(
               'Chọn phương thức nhập — mọi chế độ đều đi qua biểu mẫu kiểm tra trước khi lưu.',
-              style: BbTypography.body(size: 13.5, color: BbColors.muted),
+              style: BbTypography.body(
+                size: 13.5,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? BbColors.darkMuted
+                    : BbColors.muted,
+              ),
             ),
             const SizedBox(height: 14),
             for (final opt in options) ...[
@@ -414,9 +458,26 @@ class AddExpenseModeSheet extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(opt.$2, style: BbTypography.label(size: 14.5)),
+                          Text(
+                            opt.$2,
+                            style: BbTypography.label(
+                              size: 14.5,
+                              color: BbColors.primaryTextOn(
+                                Theme.of(context).brightness == Brightness.dark,
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 2),
-                          Text(opt.$3, style: BbTypography.metadata(size: 12)),
+                          Text(
+                            opt.$3,
+                            style: BbTypography.metadata(
+                              size: 12,
+                              color:
+                                  Theme.of(context).brightness == Brightness.dark
+                                  ? BbColors.darkMuted
+                                  : BbColors.muted,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -485,6 +546,11 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
   int? _categoryId;
   int? _walletId;
   int? _tripId;
+  int? _groupBudgetId;
+
+  /// Standalone group supplied by the launcher (group workspace): fixed scope,
+  /// like [_lockedTripId] for an Event.
+  int? _lockedGroupBudgetId;
 
   /// Event supplied by the launcher (Event Details). While set, the form is an
   /// Event-specific flow: the event and its classification cannot be changed
@@ -499,6 +565,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
   String? _reviewMessage;
 
   static const _eventMark = 'Chi tiêu sự kiện';
+  static const _groupMark = 'Chi tiêu nhóm';
 
   final ExpenseSplitController _split = ExpenseSplitController();
   bool get _isEdit => widget.existing != null;
@@ -508,11 +575,24 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
   bool _hadSplits = false;
   bool _splitTouched = false;
 
-  static const _markOptions = [
+  List<String> get _markOptions => [
     'Chi tiêu cá nhân',
     _eventMark,
     'Hoàn ứng / Chia sẻ',
+    if (_lockedGroupBudgetId != null) _groupMark,
   ];
+
+  /// Active members offered for the explicit split review: the Event's or the
+  /// standalone group's. Null when their list is not loaded.
+  List<TripMember>? _scopeMembers(BuildContext context) {
+    final tripId = _lockedTripId ?? _tripId;
+    if (tripId != null) {
+      return context.watch<TripController>().findById(tripId)?.members;
+    }
+    final gid = _lockedGroupBudgetId ?? _groupBudgetId;
+    if (gid == null) return null;
+    return context.watch<GroupBudgetController>().membersOf(gid);
+  }
 
   @override
   void initState() {
@@ -530,10 +610,14 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
     _walletId = d?.walletId;
     _tripId = d?.tripId;
     _lockedTripId = d?.tripId;
+    _groupBudgetId = d?.groupBudgetId;
+    _lockedGroupBudgetId = d?.groupBudgetId;
     // Event-specific flow: the classification is always the event expense
     // (the draft's default markAs is "personal" and must not win here).
     _markAs = _lockedTripId != null
         ? _eventMark
+        : _lockedGroupBudgetId != null
+        ? _groupMark
         : (d?.markAs ?? 'Chi tiêu cá nhân');
     _receiptBytes = d?.receiptBytes;
     _sourceMode = d?.sourceMode ?? ExpenseInputMode.manual;
@@ -549,8 +633,13 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
       // Edit: scope is fixed (an Event expense stays in its Event, a personal
       // one stays personal). Values are refreshed from the server below.
       _applyRecord(ex);
-      _markAs = ex.tripId != null ? _eventMark : 'Chi tiêu cá nhân';
+      _markAs = ex.tripId != null
+          ? _eventMark
+          : ex.groupBudgetId != null
+          ? _groupMark
+          : 'Chi tiêu cá nhân';
       _lockedTripId = ex.tripId;
+      _lockedGroupBudgetId = ex.tripId == null ? ex.groupBudgetId : null;
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadCurrent());
     }
   }
@@ -563,6 +652,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
     _categoryId = t.categoryId;
     _walletId = t.walletId;
     _tripId = t.tripId;
+    _groupBudgetId = t.tripId == null ? t.groupBudgetId : null;
   }
 
   Future<void> _loadCurrent() async {
@@ -592,6 +682,12 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
           throw StateError('event not loaded');
         }
         shares = await tripCtrl.loadSplits(trip, id);
+      } else if (cur.groupBudgetId != null) {
+        // Standalone group expense: the shares come from the group endpoint.
+        shares = await context.read<GroupBudgetRepo>().splits(
+          cur.groupBudgetId!,
+          id,
+        );
       }
       if (!mounted) return;
       setState(() {
@@ -758,7 +854,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
     if (_invoiceCtrl.text.trim().isNotEmpty) {
       extraParts.add('HĐ: ${_invoiceCtrl.text.trim()}');
     }
-    if (_markAs != 'Chi tiêu cá nhân') {
+    if (_markAs != 'Chi tiêu cá nhân' && _markAs != _groupMark) {
       extraParts.add(_markAs);
     }
 
@@ -767,8 +863,12 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
     // Event expense: the participants and mode are the user's explicit review.
     // Nothing is defaulted here (a deselected member sends nothing).
     final scopeTripId = _lockedTripId ?? _tripId;
+    // Standalone group scope (never together with an Event).
+    final scopeGroupId = scopeTripId != null
+        ? null
+        : (_lockedGroupBudgetId ?? _groupBudgetId);
     ExpenseAllocation? allocation;
-    if (scopeTripId != null) {
+    if (scopeTripId != null || scopeGroupId != null) {
       if (_isEdit && !_hadSplits && _split.selected.isEmpty) {
         allocation = null; // an unallocated Event expense stays as it is
       } else {
@@ -819,7 +919,10 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
         paymentMethod: wallet?.name,
         walletId: _walletId,
         tripId: scopeTripId,
-        paidByUserId: scopeTripId != null ? user.id : null,
+        groupBudgetId: scopeGroupId,
+        paidByUserId: (scopeTripId != null || scopeGroupId != null)
+            ? user.id
+            : null,
         // MANUAL for typed entry; AI when the parser produced the draft (the
         // user's edits keep AI provenance). Only these two values exist.
         inputSource: _sourceMode == ExpenseInputMode.manual ? 'MANUAL' : 'AI',
@@ -1243,7 +1346,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                   ),
                                 );
 
-                                final projectField = _LabeledField(
+                                final eventProjectField = _LabeledField(
                                   label: _lockedTripId != null
                                       ? 'Sự kiện / Dự án'
                                       : 'Sự kiện / Dự án (tùy chọn)',
@@ -1314,7 +1417,9 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                         )
                                         .toList(),
                                     onChanged:
-                                        (_lockedTripId != null || _isEdit)
+                                        (_lockedTripId != null ||
+                                            _lockedGroupBudgetId != null ||
+                                            _isEdit)
                                         ? null
                                         : (v) => setState(() {
                                             _markAs = v ?? _markOptions.first;
@@ -1322,6 +1427,32 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                           }),
                                   ),
                                 );
+
+                                final groupName = _lockedGroupBudgetId == null
+                                    ? null
+                                    : context
+                                          .watch<GroupBudgetController>()
+                                          .findById(_lockedGroupBudgetId!)
+                                          ?.name;
+                                final projectField = _lockedGroupBudgetId == null
+                                    ? eventProjectField
+                                    : _LabeledField(
+                                        label: 'Nhóm chi tiêu',
+                                        child: InputDecorator(
+                                          key: const ValueKey('locked_group_field'),
+                                          decoration: const InputDecoration(
+                                            prefixIcon: Icon(
+                                              Icons.groups_outlined,
+                                              size: 18,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            groupName ?? 'Nhóm #$_lockedGroupBudgetId',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      );
 
                                 Widget rowOrCol(Widget left, Widget right) {
                                   if (!twoCol) {
@@ -1386,18 +1517,19 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                     rowOrCol(projectField, markField),
                                     const SizedBox(height: 16),
 
-                                    if ((_lockedTripId ?? _tripId) != null) ...[
+                                    if ((_lockedTripId ?? _tripId) != null ||
+                                        (_lockedGroupBudgetId ??
+                                                _groupBudgetId) !=
+                                            null) ...[
                                       Builder(
                                         builder: (context) {
-                                          final trip = context
-                                              .watch<TripController>()
-                                              .findById(
-                                                _lockedTripId ?? _tripId!,
-                                              );
-                                          if (trip == null ||
-                                              trip.members.isEmpty) {
+                                          final scopeMembers = _scopeMembers(
+                                            context,
+                                          );
+                                          if (scopeMembers == null ||
+                                              scopeMembers.isEmpty) {
                                             return Text(
-                                              'Chưa tải được danh sách thành viên của sự kiện nên chưa thể chia khoản chi.',
+                                              'Chưa tải được danh sách thành viên nên chưa thể chia khoản chi.',
                                               key: const ValueKey(
                                                 'split_members_missing',
                                               ),
@@ -1421,14 +1553,14 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                                   }
                                                   _splitTouched = true;
                                                   _split.load(
-                                                    participants: trip.members
+                                                    participants: scopeMembers
                                                         .map((m) => m.userId),
                                                   );
                                                 });
                                           }
                                           return ExpenseSplitSelector(
                                             controller: _split,
-                                            members: trip.members,
+                                            members: scopeMembers,
                                             currentUserId: user?.id,
                                             total: VndAmount.parse(
                                               _amountCtrl.text,

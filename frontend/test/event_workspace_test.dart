@@ -124,7 +124,7 @@ Future<void> _open(
   await tester.pump(const Duration(milliseconds: 1100));
   await signInSeededUser(tester);
   await tester.pumpAndSettle();
-  final ctx = tester.element(find.text('Số dư khả dụng'));
+  final ctx = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
   Navigator.of(ctx).push(
     MaterialPageRoute<void>(builder: (_) => TripDetailPage(tripId: tripId)),
   );

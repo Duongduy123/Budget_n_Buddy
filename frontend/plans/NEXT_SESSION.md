@@ -1,5 +1,7 @@
 # Budget&Buddy — Next Session Handoff
 
+> Historical prototype handoff. Start new work from [PROJECT_CONTEXT](../../docs/PROJECT_CONTEXT.md), [PROJECT_STATUS](../../docs/PROJECT_STATUS.md) and [MVP_FINAL_EXTENSION_PLAN](../../docs/MVP_FINAL_EXTENSION_PLAN.md). The mock-runtime descriptions below are retained historical context, not instructions to reactivate mocks or a legacy frontend.
+
 ## Current State Summary
 All core MVP requirements (FR1 to FR6) are audited, connected, and verified:
 - **FR1 (Auth & Profile)**: Verified with Login, Register, Demo mode, and Profile with settings.

@@ -24,6 +24,7 @@ enum CandidateStatus { pending, saved, skipped, uncertain }
 class CandidateReviewPage extends StatefulWidget {
   final List<ParsedExpenseCandidate> candidates;
   final int? tripId;
+  final int? groupBudgetId;
   final ExpenseInputMode mode;
   final Uint8List? receiptBytes;
 
@@ -32,6 +33,7 @@ class CandidateReviewPage extends StatefulWidget {
     required this.candidates,
     required this.mode,
     this.tripId,
+    this.groupBudgetId,
     this.receiptBytes,
   });
 
@@ -68,6 +70,7 @@ class _CandidateReviewPageState extends State<CandidateReviewPage> {
           initialDraft: candidateDraft(
             widget.candidates[i],
             tripId: widget.tripId,
+            groupBudgetId: widget.groupBudgetId,
             mode: widget.mode,
             receiptBytes: widget.receiptBytes,
           ),

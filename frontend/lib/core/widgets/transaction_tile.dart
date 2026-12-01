@@ -67,7 +67,7 @@ class TransactionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '$catName • ${Formatters.formatDate(transaction.date)}'
-                    '${transaction.tripId != null ? ' • Sự kiện' : ''}',
+                    '${transaction.groupBudgetId != null || transaction.tripId != null ? (transaction.tripId != null ? ' • Sự kiện' : ' • Nhóm') : ''}',
                     style: BbTypography.metadata(size: 12),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

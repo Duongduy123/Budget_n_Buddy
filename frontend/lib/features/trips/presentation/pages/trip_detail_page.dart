@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import '../../../budgets/presentation/widgets/category_limits_dialog.dart';
+import '../../../groups/presentation/controllers/group_budget_controller.dart';
+import '../../../groups/presentation/controllers/group_workspace_controller.dart';
+import '../../../groups/presentation/widgets/member_import_widgets.dart';
 import '../../../payments/presentation/pages/debts_page.dart';
 
 import 'package:flutter/material.dart';
@@ -12,6 +17,9 @@ import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/finance_chart_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/category.dart';
+import '../../../../domain/entities/group_budget.dart';
+import '../../../../domain/repos/group_budget_repo.dart';
+import '../../../../core/utils/financial_refresh.dart';
 import '../../../../domain/entities/transaction.dart';
 import '../../../../domain/entities/trip.dart';
 import '../../../../domain/repos/trip_repo.dart';
@@ -24,6 +32,11 @@ import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_member_dialog.dart';
 import '../../../../core/widgets/persistent_page_layout.dart';
 import '../widgets/event_cover.dart';
+
+// The standalone group workspace reuses this page's private presentation
+// (surfaces, rows, tabs, summary card) so both screens share one visual
+// language. It is a part of this library on purpose: no second copy of them.
+part 'group_detail_page.dart';
 
 // Golden Journey Workspace tokens that are specific to this page (from the
 // approved Design Lab 06 reference). Page atmosphere/surfaces come from
@@ -597,6 +610,25 @@ class _TripDetailPageState extends State<TripDetailPage> {
               ],
             ),
           ),
+        if (canEditBudget)
+          PopupMenuItem<String>(
+            value: 'import',
+            height: 44,
+            child: Row(
+              children: [
+                const Icon(Icons.group_add_outlined, size: 18, color: BbColors.brand),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Thêm từ nhóm khác',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BbTypography.label(size: 12.5, color: BbColors.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
         PopupMenuItem<String>(
           value: 'delete',
           height: 44,
@@ -629,8 +661,37 @@ class _TripDetailPageState extends State<TripDetailPage> {
       await _editBudget(context, trip, tripCtrl);
     } else if (choice == 'limits') {
       await _editCategoryLimits(context, trip, tripCtrl);
+    } else if (choice == 'import') {
+      await _importMembers(context, trip, tripCtrl);
     } else if (choice == 'delete') {
       await _confirmDelete(context, trip, tripCtrl);
+    }
+  }
+
+  /// Adds members selected from the actor's other accessible groups to THIS
+  /// Event through the existing Event member API (identities only).
+  Future<void> _importMembers(
+    BuildContext context,
+    Trip trip,
+    TripController tripCtrl,
+  ) async {
+    final actor = context.read<AuthController>().user?.id;
+    if (actor == null) return;
+    final id = trip.id ?? widget.tripId;
+    final added = await MemberImportSheet.show(
+      context,
+      actorUserId: actor,
+      target: ImportTarget.event(
+        context.read<TripRepo>(),
+        id,
+        groupName: trip.name,
+        groupBudgetId: trip.groupBudgetId,
+      ),
+    );
+    if (added == true) {
+      // The Event's authoritative member list is re-read, never patched locally.
+      await tripCtrl.refresh();
+      if (mounted) await _ws.load(silent: true);
     }
   }
 
@@ -898,7 +959,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
 // ═══════════════════════════════════════════════════════════════════════════
 
 class _Figures {
-  final Trip trip;
+  final int memberCount;
   final int spent;
   final int expenseCount;
   final int? limit; // null => tracking-only
@@ -906,7 +967,7 @@ class _Figures {
   final Map<int, EventMemberSummary> _summaries;
 
   const _Figures._(
-    this.trip,
+    this.memberCount,
     this.spent,
     this.expenseCount,
     this.limit,
@@ -928,7 +989,7 @@ class _Figures {
     }
     final lim = trip.budgetLimit;
     return _Figures._(
-      trip,
+      trip.members.length,
       spent,
       expenses.length,
       (lim != null && lim > 0) ? lim : null,
@@ -936,6 +997,23 @@ class _Figures {
       {for (final s in summaries ?? const <EventMemberSummary>[]) s.userId: s},
     );
   }
+
+  /// Figures of a standalone group (no Event, no Trip involved).
+  factory _Figures.group({
+    required int memberCount,
+    required int spent,
+    required int expenseCount,
+    required int? limit,
+    required Map<int, int> paid,
+    List<EventMemberSummary>? summaries,
+  }) => _Figures._(
+    memberCount,
+    spent,
+    expenseCount,
+    (limit != null && limit > 0) ? limit : null,
+    paid,
+    {for (final s in summaries ?? const <EventMemberSummary>[]) s.userId: s},
+  );
 
   bool get hasLimit => limit != null;
 
@@ -948,8 +1026,8 @@ class _Figures {
 
   /// Budget split by current members (an estimate, not a debt).
   int? get perPerson {
-    if (!hasLimit || trip.members.isEmpty) return null;
-    return (limit! / trip.members.length).round();
+    if (!hasLimit || memberCount == 0) return null;
+    return (limit! / memberCount).round();
   }
 
   EventMemberSummary? summaryOf(int? userId) =>
@@ -968,11 +1046,13 @@ class _Header extends StatelessWidget {
   final GlobalKey menuKey;
   final VoidCallback onBack;
   final VoidCallback onMenu;
+  final String menuLabel;
 
   const _Header({
     required this.menuKey,
     required this.onBack,
     required this.onMenu,
+    this.menuLabel = 'Quản lý sự kiện',
   });
 
   @override
@@ -998,7 +1078,7 @@ class _Header extends StatelessWidget {
             key: menuKey,
             child: BbUtilityCircleButton(
               icon: Icons.more_horiz_rounded,
-              semanticLabel: 'Quản lý sự kiện',
+              semanticLabel: menuLabel,
               onTap: onMenu,
               soft: true,
             ),
@@ -1011,8 +1091,9 @@ class _Header extends StatelessWidget {
 
 class _Crumb extends StatelessWidget {
   final bool sessionLocal;
+  final String label;
 
-  const _Crumb({required this.sessionLocal});
+  const _Crumb({required this.sessionLocal, this.label = 'CHI TIẾT SỰ KIỆN'});
 
   @override
   Widget build(BuildContext context) {
@@ -1021,7 +1102,7 @@ class _Crumb extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'CHI TIẾT SỰ KIỆN',
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: BbTypography.metadata(
@@ -1172,8 +1253,12 @@ class _CoverHero extends StatelessWidget {
 
 class _BudgetSummary extends StatelessWidget {
   final _Figures figures;
+  final String limitTitle;
 
-  const _BudgetSummary({required this.figures});
+  const _BudgetSummary({
+    required this.figures,
+    this.limitTitle = 'Ngân sách sự kiện',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1211,7 +1296,7 @@ class _BudgetSummary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tracking ? 'Tổng đã chi' : 'Ngân sách sự kiện',
+                      tracking ? 'Tổng đã chi' : limitTitle,
                       style: BbTypography.metadata(size: 12, color: _kLabel),
                     ),
                     const SizedBox(height: 4),
@@ -1745,7 +1830,7 @@ class _ExpenseRow extends StatelessWidget {
         ? tx.title
         : (tx.note != null && tx.note!.isNotEmpty
               ? tx.note!
-              : 'Chi tiêu sự kiện');
+              : (tx.tripId != null ? 'Chi tiêu sự kiện' : 'Chi tiêu nhóm'));
     final catName = category?.name;
     final warm = (catName ?? '').toLowerCase().contains('ăn');
     final meta = [
@@ -2192,8 +2277,12 @@ class _BottomAction extends StatelessWidget {
 
 class _NotFound extends StatelessWidget {
   final bool loading;
+  final String message;
 
-  const _NotFound({required this.loading});
+  const _NotFound({
+    required this.loading,
+    this.message = 'Không tìm thấy sự kiện này hoặc đã bị xóa.',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2226,7 +2315,7 @@ class _NotFound extends StatelessWidget {
                     child: loading
                         ? const CircularProgressIndicator(color: _kGreen)
                         : Text(
-                            'Không tìm thấy sự kiện này hoặc đã bị xóa.',
+                            message,
                             textAlign: TextAlign.center,
                             style: BbTypography.subtitle(size: 14),
                           ),

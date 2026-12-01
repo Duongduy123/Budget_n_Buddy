@@ -225,7 +225,7 @@ public class AuthService {
                 tokenDatabase.update("UPDATE debt_offset_proposals SET status='STALE',resolved_at=clock_timestamp() AT TIME ZONE 'UTC' WHERE id=?",proposal);
                 tokenDatabase.update("""
                     INSERT INTO notifications(user_id,notification_type,title,message,offset_proposal_id,financial_event_key)
-                    SELECT party,'OFFSET_STALE','Debt offset','A party closed their account',id,'offset:'||id||':OFFSET_STALE'
+                    SELECT party,'OFFSET_STALE','Bù trừ công nợ','Một bên đã đóng tài khoản nên đề xuất không còn hiệu lực',id,'offset:'||id||':OFFSET_STALE'
                     FROM debt_offset_proposals p CROSS JOIN LATERAL (VALUES(p.proposer_user_id),(p.counterparty_user_id)) AS parties(party)
                     WHERE p.id=?
                     """,proposal);

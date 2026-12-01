@@ -6,6 +6,7 @@ import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/bb_page_width.dart';
 import '../../../../domain/entities/member_payment.dart';
 import '../../../../domain/entities/wallet.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
@@ -133,7 +134,10 @@ class _PaymentPageState extends State<PaymentPage> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: BbPageWidth.padding(
+            context,
+            const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          ),
           children: [
             PendingPaymentsPanel(ctrl: ctrl),
             if (ctrl.lastReceipt != null)

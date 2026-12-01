@@ -14,6 +14,7 @@ import '../../../../core/widgets/finance_chart_panel.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/budget.dart';
+import '../widgets/finance_statistics_section.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
@@ -212,9 +213,10 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
 
   void _showSetBudgetDialog(Budget? currentBudget) {
     final limitCtrl = TextEditingController(
+      // No saved budget: start empty (never an implied default amount).
       text: currentBudget != null && currentBudget.totalLimit > 0
           ? currentBudget.totalLimit.toString()
-          : '5000000',
+          : '',
     );
     showDialog(
       context: context,
@@ -233,6 +235,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
           // no digit filter: the original text is validated (VndAmount), never rewritten
           decoration: const InputDecoration(
             labelText: 'Hạn mức chi tiêu (₫)',
+            hintText: 'Nhập số tiền, ví dụ 5000000',
             suffixText: '₫',
           ),
         ),
@@ -317,6 +320,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
     }
 
     final metrics = BbLayoutMetrics.fromWidth(MediaQuery.sizeOf(context).width);
+    final isDark = BbSurfaceTheme.isDark(context);
     final hasGoal = _goalTarget != null && _goalTarget! > 0;
     final goalRatio = hasGoal ? (_goalSaved / _goalTarget!) : 0.0;
 
@@ -443,7 +447,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                     onTap: _openActivities,
                     child: _MetricTileBody(
                       icon: Icons.north_east_rounded,
-                      label: 'Tổng chi tiêu',
+                      label: 'Chi tiêu đã ghi nhận',
                       amount: Formatters.formatVND(totalSpent),
                     ),
                   );
@@ -477,13 +481,16 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                   // Biến động thu / chi
                   Text(
                     'Biến động chi tiêu',
-                    style: BbTypography.sectionTitle(size: 23),
+                    style: BbTypography.sectionTitle(
+                      size: 23,
+                      color: BbColors.primaryTextOn(isDark),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   DataStatusLine(
                     failed: dashCtrl.state == LoadState.error,
                     message: summary == null
-                        ? 'Chưa tải được số liệu; các số 0 chỉ là chưa có dữ liệu.'
+                        ? 'Chưa tải được số liệu tháng này; các số hiển thị chưa phải số liệu từ máy chủ.'
                         : 'Làm mới thất bại, số liệu có thể đã cũ.',
                     onRetry: () => dashCtrl.load(user!.id),
                   ),
@@ -524,10 +531,18 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
 
                   const SizedBox(height: BbSpacing.sectionGap),
 
+                  // Công nợ và hoàn trả (authoritative /finance/statistics)
+                  const FinanceStatisticsSection(),
+
+                  const SizedBox(height: BbSpacing.sectionGap),
+
                   // Mục tiêu tiết kiệm
                   Text(
                     'Mục tiêu tiết kiệm',
-                    style: BbTypography.sectionTitle(size: 23),
+                    style: BbTypography.sectionTitle(
+                      size: 23,
+                      color: BbColors.primaryTextOn(isDark),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -632,7 +647,10 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                       Expanded(
                         child: Text(
                           'Hạn mức danh mục tháng',
-                          style: BbTypography.sectionTitle(size: 22),
+                          style: BbTypography.sectionTitle(
+                            size: 22,
+                            color: BbColors.primaryTextOn(isDark),
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

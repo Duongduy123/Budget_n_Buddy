@@ -23,8 +23,25 @@ class ApiBudgetRepo implements BudgetRepo {
       ..sort((a, b) => b.monthDate.compareTo(a.monthDate));
   }
 
+  // Identical concurrent reads of the same month share one request (the dashboard and the
+  // budget-progress use case both ask on the same screen). Only an in-flight read is shared:
+  // the entry is removed on completion and on any budget write, so nothing is cached.
+  final Map<String, Future<Budget?>> _inFlightMonth = {};
+
   @override
-  Future<Budget?> getBudgetForMonth(int userId, int year, int month) async {
+  Future<Budget?> getBudgetForMonth(int userId, int year, int month) {
+    final key = '$userId:$year:$month';
+    final running = _inFlightMonth[key];
+    if (running != null) return running;
+    final request = _loadBudgetForMonth(userId, year, month);
+    _inFlightMonth[key] = request;
+    request.whenComplete(() {
+      if (identical(_inFlightMonth[key], request)) _inFlightMonth.remove(key);
+    }).ignore();
+    return request;
+  }
+
+  Future<Budget?> _loadBudgetForMonth(int userId, int year, int month) async {
     final data = await _client.get(
       '${ApiConstants.budgets}/month',
       queryParams: {
@@ -41,6 +58,7 @@ class ApiBudgetRepo implements BudgetRepo {
   @override
   Future<Budget> addBudget(Budget budget) async {
     final body = _toJson(budget);
+    _inFlightMonth.clear();
     final data = await _client.post(ApiConstants.budgets, body: body);
     return ApiFields.decodeWrite(
       () => _fromJson(ApiFields.map(data, 'budget', write: true), write: true),
@@ -50,6 +68,7 @@ class ApiBudgetRepo implements BudgetRepo {
   @override
   Future<Budget> updateBudget(Budget budget) async {
     final body = _toJson(budget);
+    _inFlightMonth.clear();
     final data = await _client.put('${ApiConstants.budgets}/${budget.id}', body: body);
     return ApiFields.decodeWrite(
       () => _fromJson(ApiFields.map(data, 'budget', write: true), write: true),
@@ -58,6 +77,7 @@ class ApiBudgetRepo implements BudgetRepo {
 
   @override
   Future<void> deleteBudget(int id) async {
+    _inFlightMonth.clear();
     await _client.delete('${ApiConstants.budgets}/$id');
   }
 

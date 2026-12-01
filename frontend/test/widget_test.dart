@@ -98,7 +98,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Home R01 + Floating Dock 5 actions
-      expect(find.text('Số dư khả dụng'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_hero_balance_label')), findsOneWidget);
       expect(find.text('Chức năng yêu thích'), findsOneWidget);
       expect(find.text('Quản lý tài chính cá nhân'), findsOneWidget);
       expect(find.text('Trang chủ'), findsOneWidget);
@@ -288,7 +288,7 @@ void main() {
     await signInSeededUser(tester);
     await tester.pumpAndSettle();
 
-    final navContext = tester.element(find.text('Số dư khả dụng'));
+    final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
     Navigator.of(navContext).push(
       MaterialPageRoute(
         builder: (_) => RecordExpensePage(
@@ -323,7 +323,7 @@ void main() {
         await signInSeededUser(tester);
         await tester.pumpAndSettle();
 
-        final navContext = tester.element(find.text('Số dư khả dụng'));
+        final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
         Navigator.of(navContext).pushNamed(AppRoutes.wallets);
         await tester.pumpAndSettle();
 
@@ -355,7 +355,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1100));
     await signInSeededUser(tester);
     await tester.pumpAndSettle();
-    final navContext = tester.element(find.text('Số dư khả dụng'));
+    final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
     Navigator.of(navContext).pushNamed(AppRoutes.wallets);
     await tester.pumpAndSettle();
 
@@ -395,7 +395,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1100));
     await signInSeededUser(tester);
     await tester.pumpAndSettle();
-    final navContext = tester.element(find.text('Số dư khả dụng'));
+    final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
     Navigator.of(navContext).pushNamed(AppRoutes.wallets);
     await tester.pumpAndSettle();
   }
@@ -576,7 +576,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1100));
     await signInSeededUser(tester);
     await tester.pumpAndSettle();
-    final navContext = tester.element(find.text('Số dư khả dụng'));
+    final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
     Navigator.of(navContext).pushNamed(AppRoutes.personalFinance);
     await tester.pumpAndSettle();
 
@@ -599,7 +599,7 @@ void main() {
       tester.widget<RecipeHeroSurface>(find.byType(RecipeHeroSurface)).tone,
       BbRecipeHeroTone.kpi,
     );
-    expect(find.text('Tổng chi tiêu'), findsOneWidget);
+    expect(find.text('Chi tiêu đã ghi nhận'), findsOneWidget);
     expect(find.byType(FinanceComparisonChart), findsOneWidget);
     // Period toggle still switches the chart caption.
     await tester.tap(find.text('Tuần'));
@@ -621,7 +621,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1100));
     await signInSeededUser(tester);
     await tester.pumpAndSettle();
-    final navContext = tester.element(find.text('Số dư khả dụng'));
+    final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
     Navigator.of(navContext).pushNamed(AppRoutes.trips);
     await tester.pumpAndSettle();
 
@@ -667,7 +667,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1100));
       await signInSeededUser(tester);
       await tester.pumpAndSettle();
-      final navContext = tester.element(find.text('Số dư khả dụng'));
+      final navContext = tester.element(find.byKey(const ValueKey('home_hero_balance_label')));
       Navigator.of(navContext).pushNamed(AppRoutes.trips);
       await tester.pumpAndSettle();
 

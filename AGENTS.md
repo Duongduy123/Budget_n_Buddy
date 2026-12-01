@@ -1,5 +1,17 @@
 # Budget&Buddy Branch B — Engineering & Architectural Guardrails
 
+## Monorepo entry point (2026-12-02)
+
+- `backend/` is the Spring Boot backend; `frontend/` is the **only active Flutter frontend**. `frontend-v2/` and the root UI ZIP are retired local artifacts; do not edit, import, delete or build them as active source.
+- Start with [project context](docs/PROJECT_CONTEXT.md) and [status](docs/PROJECT_STATUS.md), then use [the context index](docs/CONTEXT_INDEX.md) to load only the contracts and source needed for the task. Read the scoped `backend/AGENTS.md` or `frontend/AGENTS.md` before editing that area.
+- Canonical domain/API contracts live in `docs/`. Frontend design and original frontend evidence live in `frontend/docs/`. `frontend/docs/backend-reference/` contains historical snapshots, not a second contract authority.
+- Ownership (current, from MVP-FINAL-DELIVERY on 2026-12-02): **Sonnet** is the single unified full-stack implementation agent (backend, frontend, API contracts, migrations, focused tests, isolated live integration, final delivery); **Astra** owns architecture and cross-stack planning; **Sol** performs optional, explicitly bounded independent verification; the **Human Owner** makes business decisions and gives final acceptance. The former Sonnet A (frontend) / Sonnet B (backend) split is retired; those names remain only in historical reports. The backend and frontend work packages of the plan are internal phases of one assignment, not separate agent handoffs. This ownership map does not by itself authorize commit, push, deployment or public activation.
+- The current final extension is recorded in [the domain contract](docs/group-budget/GROUP_BUDGET_DOMAIN_CONTRACT.md) and [the delivery plan](docs/MVP_FINAL_EXTENSION_PLAN.md). The MVP-FINAL-DELIVERY assignment (2026-12-02) authorizes unified full-stack implementation of that extension, an isolated owned integration runtime, and one consolidated validation campaign (see [final delivery report](docs/MVP_FINAL_DELIVERY_REPORT.md) once written). It does not authorize deletion of original repositories, push, deployment, public activation or an automatic commit. Wallet Movement History is Future Development and out of scope.
+- Preserve dirty files and historical reports, source identities, evidence and recorded paths. Date current status separately; do not rewrite old PASS/NOT RUN results as current verification. No automatic commit, public activation or later-stage execution.
+- Run Maven from `backend/`, Flutter from `frontend/`, and the repository-owned integration scripts from the monorepo root when their execution is authorized. Local `.agentsroom/`, `.claude/` and `.vscode/` state is not canonical product context.
+
+The engineering guardrails below remain in force.
+
 ## 1. Concurrency & Background Worker Fencing
 - **Atomic Lease Ownership:** Background workers (alert evaluation, push delivery) must never commit side effects (e.g. notifications, alert states) if their processing lease expired or was superseded.
 - **Lease Coordination:** Fencing must be enforced atomically at the database level using optimistic lease checks (`WHERE processing_lease_until = :claimedLeaseUntil AND processing_lease_until >= clock_timestamp()`).

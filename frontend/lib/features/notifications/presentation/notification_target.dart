@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
 import '../../budgets/presentation/controllers/budget_controller.dart';
 import '../../budgets/presentation/pages/budgets_page.dart';
+import '../../groups/presentation/controllers/group_budget_controller.dart';
 import '../../payments/presentation/controllers/payment_controller.dart';
 import '../../payments/presentation/pages/debts_page.dart';
 import '../../trips/presentation/controllers/trip_controller.dart';
@@ -59,6 +60,24 @@ Future<void> openNotificationTarget(
         return;
       }
     }
+    // A standalone group of this account opens its own workspace (by the
+    // canonical group id; never as an Event).
+    GroupBudgetController? groups;
+    try {
+      groups = Provider.of<GroupBudgetController>(context, listen: false);
+    } catch (_) {
+      groups = null;
+    }
+    final standalone = groups?.findById(groupBudgetId);
+    if (standalone != null && standalone.isStandalone) {
+      await nav.push(
+        MaterialPageRoute(
+          builder: (_) => GroupDetailPage(groupBudgetId: standalone.id),
+        ),
+      );
+      return;
+    }
+    if (!context.mounted) return;
     final pay = context.read<PaymentController>();
     if (!pay.debtsLoaded) await pay.loadAll(user.id);
     if (pay.debts.any((d) => d.groupBudgetId == groupBudgetId)) {
@@ -75,7 +94,12 @@ Future<void> openNotificationTarget(
     if (budgets.budgets.isEmpty) await budgets.load(user.id);
     for (final b in budgets.budgets) {
       if (b.id == budgetId) {
-        budgets.selectMonth(b.monthDate, user.id);
+        final sel = budgets.selectedMonth;
+        // Only a different month needs a new read; the same month was just
+        // loaded (or is loading) above and the screen joins/skips it.
+        if (sel.year != b.monthDate.year || sel.month != b.monthDate.month) {
+          budgets.selectMonth(b.monthDate, user.id);
+        }
         await nav.push(MaterialPageRoute(builder: (_) => const BudgetsPage()));
         return;
       }

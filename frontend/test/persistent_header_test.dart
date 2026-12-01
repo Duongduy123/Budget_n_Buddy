@@ -163,7 +163,7 @@ Offset _at(WidgetTester tester, Finder f) => tester.getTopLeft(f.first);
 
 /// Fixed anchors per page (all live in the fixed header).
 final _anchors = <String, Finder>{
-  'home': find.text('Số dư khả dụng'),
+  'home': find.byKey(const ValueKey('home_hero_balance_label')),
   'finance': find.text('Tổng quan theo kỳ'),
   'events': find.textContaining('Sự kiện của bạn'),
   'profile': find.text('Chỉnh sửa hồ sơ'),
