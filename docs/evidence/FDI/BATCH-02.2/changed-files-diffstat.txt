@@ -1,0 +1,25 @@
+ lib/core/services/api_client.dart                  |  93 +++++++++-
+ lib/data/repos/api_auth_repo.dart                  |  23 +--
+ lib/data/repos/api_budget_repo.dart                |  97 +++++-----
+ lib/data/repos/api_template_repo.dart              |  40 ++--
+ lib/data/repos/api_transaction_repo.dart           | 123 +++++--------
+ lib/data/repos/api_trip_repo.dart                  | 205 ++++++++++-----------
+ lib/data/repos/api_wallet_repo.dart                |  59 +++---
+ lib/domain/entities/budget.dart                    |   5 +-
+ lib/domain/entities/transaction.dart               |  35 ++--
+ lib/domain/entities/trip.dart                      |  43 +++--
+ lib/domain/entities/user.dart                      |   4 +-
+ lib/domain/entities/wallet.dart                    |  14 +-
+ .../controllers/budget_controller.dart             |  18 +-
+ .../budgets/presentation/pages/budgets_page.dart   |  17 +-
+ .../presentation/pages/personal_finance_page.dart  |  15 +-
+ .../controllers/template_controller.dart           |  24 ++-
+ .../widgets/add_custom_template_sheet.dart         |  29 ++-
+ .../controllers/transaction_controller.dart        |  32 +++-
+ .../presentation/pages/record_expense_page.dart    |  25 +--
+ .../widgets/add_transaction_sheet.dart             |  19 +-
+ .../trips/presentation/pages/trip_detail_page.dart |  12 +-
+ .../trips/presentation/widgets/add_trip_sheet.dart |  17 +-
+ .../controllers/wallet_controller.dart             |  27 ++-
+ .../wallets/presentation/pages/wallets_page.dart   |  40 +++-
+ 24 files changed, 594 insertions(+), 422 deletions(-)

@@ -217,3 +217,5 @@ Branch/HEAD remain unchanged. Only FDI-00_REMEDIATION_PLAN.md, FDI-00_DECISION_R
 
 - **T01 (FDI-006, FDI-007, FDI-024): ACCEPTED** with T01.1 (R1-R5) and FDI-CLEAN-01 (runtime mocks removed; R1-M resolved by removal). Local checkpoint commit follows `b432838`; reports in `docs/FDI-02-T01*-REPORT.md` and `docs/FDI-CLEAN-01-*`.
 - Next in order: T02 then T06 (FDI-BATCH-02), pending independent acceptance.
+
+- **Batch 02 (T02 exact whole-VND input, T06 strict response validation): ACCEPTED, PASS (scoped)** (`docs/FDI-BATCH-02-INDEPENDENT-REVIEW-REPORT.md`, final section R.4). FDI-002/013/028 closed; R1-R7 closed. Limitations: exact-token handling only on opted-in financial calls; transfer recovery (T05) and reconciliation (T07) pending; Flutter Web evidence is a stub-transport compiled probe, not a live round trip. Next: T03, T04, T05 (Batch 03).

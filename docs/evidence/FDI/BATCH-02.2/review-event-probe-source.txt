@@ -1,0 +1,48 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:budget_buddy/core/services/api_client.dart';
+import 'package:budget_buddy/core/utils/api_fields.dart';
+import 'package:budget_buddy/data/repos/api_trip_repo.dart';
+import 'package:budget_buddy/domain/entities/trip.dart';
+
+Map<String, Object?> event([Map<String, Object?> extra = const {}]) => {'id':5, 'name':'dummy', 'createdBy':2, 'startDate':'2026-12-01', 'endDate':'2026-12-02', ...extra};
+Trip submitted({int? id, int? limit}) => Trip(id:id, name:'dummy', ownerId:2, startDate:DateTime(2026,12,1), endDate:DateTime(2026,12,2), budgetLimit:limit);
+http.Response json(Object? data) => http.Response(jsonEncode(data), 200);
+
+void main() {
+  test('diagnostic: explicit tracking-only budget is overwritten by embedded detail limit', () async {
+    final repo = ApiTripRepo(client: ApiClient(client: MockClient((r) async {
+      if(r.url.path.endsWith('/budget')) return json({'totalLimit':null});
+      if(r.url.path.endsWith('/members')) return json([]);
+      return json(event({'totalLimit':900000}));
+    })));
+    final result = await repo.getTripById(5);
+    expect(result!.budgetLimit,900000);
+    print('CONFIRMED: authoritative budget totalLimit=null returns embedded 900000, not tracking-only.');
+  });
+  test('diagnostic: submitted limit masks malformed create-response money', () async {
+    var posts=0;
+    final repo = ApiTripRepo(client: ApiClient(client: MockClient((r) async {
+      if(r.method=='POST') {posts++; return json(event({'totalLimit':1.5}));}
+      return json([]);
+    })));
+    final result=await repo.addTrip(submitted(limit:1000));
+    expect(posts,1);
+    expect(result.budgetLimit,1000);
+    print('CONFIRMED: create response totalLimit=1.5 accepted with submitted limit=1000.');
+  });
+  test('diagnostic: malformed update object triggers second budget write before field rejection', () async {
+    final writes=<String>[];
+    final repo = ApiTripRepo(client: ApiClient(client: MockClient((r) async {
+      writes.add('${r.method} ${r.url.path}');
+      if(r.url.path.endsWith('/budget')) return http.Response('',200);
+      return json(event({'name':5}));
+    })));
+    await expectLater(repo.updateTrip(submitted(id:5,limit:1000)),throwsA(isA<ApiDataException>().having((e)=>e.writeOutcomeUnknown,'unknown',isTrue)));
+    expect(writes.length,2);
+    expect(writes.last,endsWith('/budget'));
+    print('CONFIRMED: malformed event update object issues both event PUT and budget PUT before unknown error.');
+  });
+}

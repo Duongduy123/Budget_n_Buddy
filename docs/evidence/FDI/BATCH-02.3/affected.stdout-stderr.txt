@@ -1,0 +1,165 @@
+00:00 +0: loading d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart
+00:00 +0: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "<html>unusable</html>": unknown, one POST, repeat refused
+00:00 +1: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "not json": unknown, one POST, repeat refused
+00:00 +2: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "{"id":": unknown, one POST, repeat refused
+00:00 +3: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "": unknown, one POST, repeat refused
+00:00 +4: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "   ": unknown, one POST, repeat refused
+00:00 +5: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "null": unknown, one POST, repeat refused
+00:00 +6: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes the exception keeps the HTTP status and the write classification
+00:00 +7: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes an unusable 2xx to a READ is a data error but not a write outcome
+00:00 +8: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes wallet transfer, template create, profile and event writes: non-JSON is unknown
+00:00 +9: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes an ordinary type/format error from a malformed field is also unknown
+00:00 +10: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: an older GET cannot clear a newer uncertain outcome transaction: GET started before the malformed 201 completes afterwards
+00:00 +11: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: an older GET cannot clear a newer uncertain outcome wallet: an older load does not clear it; the message is not reconciliation
+00:00 +12: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: an older GET cannot clear a newer uncertain outcome template: an older load does not clear it
+00:00 +13: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes transaction business date: offsets are rejected, offset-free accepted
+00:00 +14: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes a business date is not converted to another day
+00:00 +15: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes event start/end must be exactly YYYY-MM-DD
+00:00 +16: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes audit timestamps keep their accepted nullable UTC handling (offsets allowed)
+00:00 +17: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling getTripById: valid detail; 204 is absence; malformed successes are errors
+00:00 +18: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling getTripById: malformed budget shape is not a tracking-only limit
+00:00 +19: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling malformed member rows are never skipped (detail and list)
+00:00 +20: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling a 404 is still absence; a data error mentioning other text is not
+00:00 +21: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling addTrip returns the SERVER members, never the submitted ones
+00:00 +22: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling addTrip: a failed follow-up member read keeps the confirmed creation, with no invented members
+00:00 +23: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling addTrip/updateTrip: malformed successful responses are unknown outcomes, one write
+00:00 +24: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling HTTP 204 is absence, empty or null 200 is malformed (budget and transaction)
+00:00 +25: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling a malformed list response is not an empty success (200 empty/null/non-list)
+00:00 +26: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4.1-R4.3: event limit overrides and validation order R4.1 an explicit authoritative null stays tracking-only despite an embedded limit
+00:00 +27: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4.1-R4.3: event limit overrides and validation order R4.2 malformed response limit is rejected although the submitted limit is valid
+00:00 +28: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4.1-R4.3: event limit overrides and validation order R4.2 a present response limit (even null) wins; only an omitted field falls back to the submitted limit
+00:00 +29: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4.1-R4.3: event limit overrides and validation order R4.3 an invalid parseable update object stops before the budget PUT
+00:00 +30: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4.1-R4.3: event limit overrides and validation order a valid update still sends the budget PUT and returns the confirmed limit
+00:00 +31: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) decimal, exponent and rounding tokens are rejected before normalization
+00:00 +32: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) unsafe integer tokens, negative money and fractional values are rejected
+00:00 +33: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) canonical integers and the safe maximum are accepted; null where nullable
+00:00 +34: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) signed fields keep their negative values (netBalance) but reject inexact tokens
+00:00 +35: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) ID tokens: inexact and unsafe identities are rejected
+00:00 +36: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) string content and non-money numbers are preserved untouched
+00:00 +37: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) ExactJson mirrors jsonDecode for valid documents
+00:00 +38: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) ExactJson rejects malformed JSON
+00:00 +39: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) inexact numbers are kept as markers; genuine fractions stay doubles
+00:00 +40: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) non-financial calls keep the ordinary decoder and behavior
+00:00 +41: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) a session-managed client still refuses an off-origin financial request
+00:00 +42: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R7: personal category limits are positive when submitted zero and negative category limits send zero requests; positive is exact
+00:00 +43: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R7: personal category limits are positive when submitted legacy zero values are still READ; resubmitting them is refused before any request with a clear message
+00:01 +44: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests parses full backend TripDto JSON correctly
+00:01 +45: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests handles valid endDate and nullable budgetLimit (tracking-only mode)
+00:01 +46: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests Trip.fromJson strictly rejects missing or null endDate
+00:01 +47: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests Trip.fromJson strictly rejects endDate earlier than startDate
+00:01 +48: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests Trip.fromJson strictly rejects decimal IDs, decimal amounts, and non-positive IDs
+00:01 +49: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests TripMember.fromJson strictly rejects decimal, string, and non-positive userIds
+00:01 +50: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests Trip.toJson serializes dates in YYYY-MM-DD format
+00:01 +51: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests TripMember.fromJson parses member fields with role OWNER
+00:01 +52: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests TripMember.fromJson derives isOwner true when role is OWNER even if isOwner key is missing
+00:01 +53: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: Trip & TripMember JSON Deserialization & Serialization Tests TripMember.fromJson derives isOwner false when role is MEMBER
+00:01 +54: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests getTrips calls GET /api/trips and aggregates budget and members
+00:01 +55: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests getTripById returns Trip on 200 and null on 404
+00:01 +56: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests getTrips propagates error when budget request returns 403 or 500
+00:01 +57: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests getTrips propagates error when members request returns 500
+00:01 +58: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests getTripById propagates error when budget or members request fails with 500
+00:01 +59: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests addTrip sends POST /api/trips with strict payload and returns parsed Trip
+00:01 +60: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests updateTrip sends PUT /api/trips/{id} and budget update
+00:01 +61: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests updateTrip partial failure does not report false success and surfaces persisted state
+00:01 +62: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests updateTrip supports switching to tracking-only mode by sending totalLimit null
+00:01 +63: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests addTrip and updateTrip validate endDate before sending HTTP requests
+00:01 +64: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests TripController.addTrip and updateTrip reject null or invalid endDate
+00:01 +65: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests group category limits GET, PUT, and DELETE work accurately
+00:01 +66: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests deleteTrip sends DELETE /api/trips/{id}
+00:01 +67: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests member, budget and transaction endpoints send correct requests
+00:01 +68: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: ApiTripRepo HTTP Integration & Contract Tests ApiTripRepo rethrows on server error (no silent mock fallback)
+00:01 +69: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests initial state is uninitialized
+00:01 +70: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests load populates trips and marks controller loaded
+00:01 +71: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +72: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +73: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +74: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +75: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +76: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +77: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +78: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +79: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +80: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +81: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +82: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +83: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +84: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +85: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +86: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +87: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +88: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +89: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +90: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +91: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests account switch immediately wipes previous user trips
+00:01 +92: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F7: transfer response integrity object, empty, missing-wallet, malformed-wallet and no-body responses are unknown outcomes
+00:01 +93: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +94: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +95: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +96: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +97: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +98: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +99: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +100: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +101: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +102: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +103: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +104: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +105: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +106: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +107: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +108: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +109: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +110: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +111: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +112: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +113: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +114: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +115: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +116: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +117: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +118: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +119: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +120: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +121: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +122: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +123: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +124: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +125: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +126: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +127: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +128: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests race condition: stale response from outdated request is discarded
+00:01 +129: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions a malformed create response: unknown write outcome, one request, no replay
+00:01 +130: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: TripController Lifecycle, State & Concurrency Tests clear wipes trips, user ID, and loaded state on logout
+00:01 +131: d:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: wallets canonical wallets are accepted; zero balance is a real zero
+00:01 +132: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +133: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +134: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +135: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +136: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +137: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +138: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +139: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +140: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +141: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +142: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +143: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +144: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +145: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +146: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +147: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:01 +148: d:/HCMUT/K261/dath-cnpm/ass/fe/test/trip_api_test.dart: API-only repository wiring in BudgetBuddyApp every repository not injected by the test is the real API implementation
+00:02 +149: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:02 +150: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:03 +151: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: Trưởng nhóm comes from the OWNER role, not list position
+00:03 +152: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: members: authoritative totals, outstanding debt, historical members; netBalance is never shown as debt
+00:04 +153: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: expenses use the EVENT ledger (other members' items) with payer names; overview shows the 2 most recent
+00:04 +154: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:04 +155: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: ledger failure shows an error with retry, not personal data
+00:05 +156: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: budget states: over, near, tracking-only, zero
+00:05 +157: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: tracking-only budget never fabricates a remaining amount
+00:05 +158: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: zero budget is treated as tracking-only (no divide by zero)
+00:06 +159: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: session-local (mock) data is disclosed truthfully
+00:06 +160: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: long names and huge values do not overflow (360 and 1280)
+00:07 +161: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:07 +162: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: tab switch does not rebuild the hero or the budget summary
+00:07 +163: All tests passed!

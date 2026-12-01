@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/formatters.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/brand_header.dart';
@@ -178,7 +179,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
         content: TextField(
           controller: limitCtrl,
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          // no digit filter: the original text is validated (VndAmount), never rewritten
           decoration: const InputDecoration(
             labelText: 'Hạn mức chi tiêu (₫)',
             suffixText: '₫',
@@ -191,9 +192,17 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
           ),
           ElevatedButton(
             onPressed: () async {
-              final limit = int.tryParse(limitCtrl.text.trim());
+              final limitResult = VndAmount.parse(limitCtrl.text); // > 0, safe
               final user = context.read<AuthController>().user;
-              if (limit == null || limit <= 0 || user == null) return;
+              if (!limitResult.isValid || user == null) {
+                if (!limitResult.isValid && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(limitResult.message!)),
+                  );
+                }
+                return;
+              }
+              final limit = limitResult.value!;
               final budgetCtrl = context.read<BudgetController>();
               final dashCtrl = context.read<DashboardController>();
               final ok = await budgetCtrl.saveBudget(

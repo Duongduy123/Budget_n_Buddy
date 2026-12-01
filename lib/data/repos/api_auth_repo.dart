@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
+import '../../core/utils/api_fields.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repos/auth_repo.dart';
 
@@ -173,28 +174,28 @@ class ApiAuthRepo implements AuthRepo {
         'notificationsEnabled': user.notificationsEnabled,
         'budgetAlertsEnabled': user.budgetAlertsEnabled,
       },
+      financial: true,
     );
     _check(rev); // a superseded profile write never replaces the cache
-    if (response != null && response is Map<String, dynamic>) {
-      _currentUser = _userFromJson(response);
-      return _currentUser!;
-    }
-    _currentUser = user;
-    return user;
+    // A malformed 2xx must not return the SUBMITTED user as confirmed state; the
+    // write may have committed, so its outcome is unknown (and never replayed).
+    final confirmed = ApiFields.decodeWrite(
+      () => _userFromJson(ApiFields.map(response, 'profile', write: true), write: true),
+    );
+    _currentUser = confirmed;
+    return confirmed;
   }
 
-  User _userFromJson(Map<String, dynamic> json) {
+  User _userFromJson(Map<String, dynamic> json, {bool write = false}) {
     return User(
-      id: (json['id'] as num).toInt(),
+      id: ApiFields.id(json, 'id', write: write),
       name: json['name']?.toString() ?? 'User',
       email: json['email']?.toString() ?? '',
       avatarUrl: json['avatarUrl']?.toString(),
       currency: json['currency']?.toString() ?? 'VND',
       notificationsEnabled: json['notificationsEnabled'] as bool? ?? true,
       budgetAlertsEnabled: json['budgetAlertsEnabled'] as bool? ?? true,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'].toString())
-          : DateTime.now(),
+      createdAt: ApiFields.optionalUtc(json, 'createdAt', write: write),
     );
   }
 

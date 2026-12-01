@@ -1,14 +1,17 @@
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
+import '../../core/services/financial_api.dart';
+import '../../core/utils/api_fields.dart';
+import '../../core/utils/vnd_amount.dart';
 import '../../domain/entities/budget.dart';
 import '../../domain/repos/budget_repo.dart';
 
 /// Production-ready API-backed implementation of BudgetRepo.
 /// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).
 class ApiBudgetRepo implements BudgetRepo {
-  final ApiClient _client;
+  final FinancialApi _client;
 
-  ApiBudgetRepo({ApiClient? client}) : _client = client ?? ApiClient();
+  ApiBudgetRepo({ApiClient? client}) : _client = FinancialApi(client ?? ApiClient());
 
   @override
   Future<List<Budget>> getBudgets(int userId) async {
@@ -16,11 +19,8 @@ class ApiBudgetRepo implements BudgetRepo {
       ApiConstants.budgets,
       queryParams: {'userId': userId.toString()},
     );
-    if (data is List) {
-      return data.map((item) => _fromJson(item as Map<String, dynamic>)).toList()
-        ..sort((a, b) => b.monthDate.compareTo(a.monthDate));
-    }
-    return [];
+    return ApiFields.mapList(data, 'budgets').map(_fromJson).toList()
+      ..sort((a, b) => b.monthDate.compareTo(a.monthDate));
   }
 
   @override
@@ -33,30 +33,27 @@ class ApiBudgetRepo implements BudgetRepo {
         'month': month.toString(),
       },
     );
-    if (data != null && data is Map<String, dynamic>) {
-      return _fromJson(data);
-    }
-    return null;
+    // 204 (no budget for the month) is documented: null. Anything else must be an object.
+    if (data == null) return null;
+    return _fromJson(ApiFields.map(data, 'budget'));
   }
 
   @override
   Future<Budget> addBudget(Budget budget) async {
     final body = _toJson(budget);
     final data = await _client.post(ApiConstants.budgets, body: body);
-    if (data != null && data is Map<String, dynamic>) {
-      return _fromJson(data);
-    }
-    throw Exception('Không nhận được phản hồi tạo ngân sách từ server.');
+    return ApiFields.decodeWrite(
+      () => _fromJson(ApiFields.map(data, 'budget', write: true), write: true),
+    );
   }
 
   @override
   Future<Budget> updateBudget(Budget budget) async {
     final body = _toJson(budget);
     final data = await _client.put('${ApiConstants.budgets}/${budget.id}', body: body);
-    if (data != null && data is Map<String, dynamic>) {
-      return _fromJson(data);
-    }
-    throw Exception('Không thể cập nhật ngân sách trên server.');
+    return ApiFields.decodeWrite(
+      () => _fromJson(ApiFields.map(data, 'budget', write: true), write: true),
+    );
   }
 
   @override
@@ -64,35 +61,53 @@ class ApiBudgetRepo implements BudgetRepo {
     await _client.delete('${ApiConstants.budgets}/$id');
   }
 
-  Budget _fromJson(Map<String, dynamic> json) {
-    final budgetId = (json['id'] as num?)?.toInt();
-    final rawLimits = json['categoryLimits'] as List? ?? [];
-    final categoryLimits = rawLimits.map((lim) {
-      final m = lim as Map<String, dynamic>;
-      return CategoryBudgetLimit(
-        budgetId: budgetId,
-        categoryId: (m['categoryId'] as num).toInt(),
-        limit: (m['limitAmount'] as num?)?.toInt() ?? (m['limit'] as num?)?.toInt() ?? 0,
-      );
-    }).toList();
+  Budget _fromJson(Map<String, dynamic> json, {bool write = false}) {
+    final budgetId = ApiFields.id(json, 'id', write: write);
+    // categoryLimits is an optional list: absent/null means no category limits.
+    final rawLimits = json['categoryLimits'];
+    if (rawLimits != null && rawLimits is! List) {
+      throw ApiDataException('categoryLimits: expected a list', writeOutcomeUnknown: write);
+    }
+    final categoryLimits = <CategoryBudgetLimit>[
+      for (final lim in (rawLimits as List? ?? const []))
+        () {
+          final m = ApiFields.map(lim, 'categoryLimits[]', write: write);
+          // Zero is a valid limit; the amount key is limitAmount (alias: limit).
+          final key = m.containsKey('limitAmount') ? 'limitAmount' : 'limit';
+          return CategoryBudgetLimit(
+            budgetId: budgetId,
+            categoryId: ApiFields.id(m, 'categoryId', write: write),
+            limit: ApiFields.money(m, key, write: write),
+          );
+        }(),
+    ];
+
+    final month = json['month'];
+    if (month is! int || month < 1 || month > 12) {
+      throw ApiDataException('month: not an integer 1-12', writeOutcomeUnknown: write);
+    }
+    final year = json['year'];
+    if (year is! int || year < 1) {
+      throw ApiDataException('year: not a valid year', writeOutcomeUnknown: write);
+    }
 
     return Budget(
       id: budgetId,
-      userId: (json['userId'] as num).toInt(),
-      year: (json['year'] as num?)?.toInt() ?? DateTime.now().year,
-      month: (json['month'] as num?)?.toInt() ?? DateTime.now().month,
-      totalLimit: (json['totalLimit'] as num?)?.toInt() ?? 0,
+      userId: ApiFields.id(json, 'userId', write: write),
+      year: year,
+      month: month,
+      totalLimit: ApiFields.money(json, 'totalLimit', write: write),
       categoryLimits: categoryLimits,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'].toString())
-          : DateTime.now(),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'].toString())
-          : null,
     );
   }
 
   Map<String, dynamic> _toJson(Budget b) {
+    VndAmount.requireValid(b.totalLimit, name: 'totalLimit');
+    for (final lim in b.categoryLimits) {
+      // Personal category limits must be positive (contract section 3); legacy
+      // zero values may still be READ, but are never submitted.
+      VndAmount.requireValid(lim.limit, name: 'categoryLimit');
+    }
     final map = <String, dynamic>{
       'userId': b.userId,
       'year': b.year,
@@ -104,8 +119,6 @@ class ApiBudgetRepo implements BudgetRepo {
                 'limitAmount': lim.limit,
               })
           .toList(),
-      'createdAt': b.createdAt.toIso8601String(),
-      'updatedAt': b.updatedAt?.toIso8601String(),
     };
     if (b.id != null) {
       map['id'] = b.id;

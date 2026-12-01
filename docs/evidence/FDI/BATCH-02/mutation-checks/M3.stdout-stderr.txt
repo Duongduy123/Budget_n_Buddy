@@ -1,0 +1,70 @@
+MUTATION M3 (T02): zero accepted where the endpoint forbids it
+file: lib/core/utils/vnd_amount.dart
+test: test/vnd_amount_test.dart
+direct exit status of the mutated run: 1
+restored sha256 matches original: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart
+00:00 +0: accepted input plain digits, with surrounding whitespace and leading zeros
+00:00 +1: accepted input the safe maximum is accepted exactly
+00:00 +2: rejected input is never turned into another amount "-1"
+00:00 +3: rejected input is never turned into another amount "+1"
+00:00 +4: rejected input is never turned into another amount "1.5"
+00:00 +5: rejected input is never turned into another amount "40000.9"
+00:00 +6: rejected input is never turned into another amount "40000.0"
+00:00 +7: rejected input is never turned into another amount "1e3"
+00:00 +8: rejected input is never turned into another amount "1E3"
+00:00 +9: rejected input is never turned into another amount "40k"
+00:00 +10: rejected input is never turned into another amount "40K"
+00:00 +11: rejected input is never turned into another amount "2tr"
+00:00 +12: rejected input is never turned into another amount "1,000"
+00:00 +13: rejected input is never turned into another amount "1.000"
+00:00 +14: rejected input is never turned into another amount "1 000"
+00:00 +15: rejected input is never turned into another amount "1_000"
+00:00 +16: rejected input is never turned into another amount "abc"
+00:00 +17: rejected input is never turned into another amount "12abc"
+00:00 +18: rejected input is never turned into another amount "abc12"
+00:00 +19: rejected input is never turned into another amount "0x10"
+00:00 +20: rejected input is never turned into another amount "٣٤"
+00:00 +21: rejected input is never turned into another amount "１２"
+00:00 +22: rejected input is never turned into another amount "--5"
+00:00 +23: rejected input is never turned into another amount "5-"
+00:00 +24: rejected input is never turned into another amount "٫5"
+00:00 +25: rejected input is never turned into another amount empty / whitespace-only / null are missing, not zero
+00:00 +26: safe-integer boundary is checked before any numeric conversion max + 1 and max + 2 are rejected
+00:00 +27: safe-integer boundary is checked before any numeric conversion far larger values, including 64-bit and huge strings, are rejected
+00:00 +28: safe-integer boundary is checked before any numeric conversion a 16-digit value just below the maximum is exact
+00:00 +29: endpoint-specific zero and nullable rules zero only where the endpoint documents it
+00:00 +29 -1: endpoint-specific zero and nullable rules zero only where the endpoint documents it [E]
+  Expected: VndAmountError:<VndAmountError.zeroNotAllowed>
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\vnd_amount_test.dart 81:7                      main.<fn>.<fn>
+  
+00:00 +29 -1: endpoint-specific zero and nullable rules optional fields: empty is omitted, but bad text is still an error
+00:00 +29 -2: endpoint-specific zero and nullable rules optional fields: empty is omitted, but bad text is still an error [E]
+  Expected: VndAmountError:<VndAmountError.zeroNotAllowed>
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\vnd_amount_test.dart 93:7                      main.<fn>.<fn>
+  
+00:00 +29 -2: endpoint-specific zero and nullable rules form validator returns null only for valid input
+00:00 +29 -3: endpoint-specific zero and nullable rules form validator returns null only for valid input [E]
+  Expected: not null
+    Actual: <null>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\vnd_amount_test.dart 99:7                      main.<fn>.<fn>
+  
+00:00 +29 -3: int submission-boundary guard rejects out of range and disallowed zero
+00:00 +30 -3: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules form validator returns null only for valid input
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules optional fields: empty is omitted, but bad text is still an error
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules zero only where the endpoint documents it

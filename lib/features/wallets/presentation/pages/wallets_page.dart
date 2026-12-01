@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/formatters.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/amount_text.dart';
@@ -78,6 +79,7 @@ class _WalletsPageState extends State<WalletsPage> {
     String provider = existing?.provider ?? 'MOMO';
     bool linked = existing?.linked ?? false;
     bool isDefault = existing?.defaultWallet ?? false;
+    String? balanceError; // inline validation message; the typed text is kept
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -156,8 +158,9 @@ class _WalletsPageState extends State<WalletsPage> {
                 TextField(
                   controller: balanceCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Số dư hiện tại (₫)',
+                    errorText: balanceError,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -188,7 +191,15 @@ class _WalletsPageState extends State<WalletsPage> {
               child: const Text('Hủy'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                // Opening balance: plain digits, zero allowed, safe bound.
+                final r = VndAmount.parse(balanceCtrl.text, allowZero: true);
+                if (!r.isValid) {
+                  setDialogState(() => balanceError = r.message);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
               child: const Text('Lưu'),
             ),
           ],
@@ -197,8 +208,10 @@ class _WalletsPageState extends State<WalletsPage> {
     );
 
     if (confirmed != true || !mounted) return;
-    final parsedBalance =
-        int.tryParse(balanceCtrl.text.replaceAll(RegExp(r'[^0-9-]'), '')) ?? 0;
+    // Already validated by the dialog; re-parsed from the original text.
+    final balanceResult = VndAmount.parse(balanceCtrl.text, allowZero: true);
+    if (!balanceResult.isValid) return;
+    final parsedBalance = balanceResult.value!;
     final wallet = Wallet(
       id: existing?.id,
       userId: user.id,
@@ -293,6 +306,7 @@ class _WalletsPageState extends State<WalletsPage> {
     int fromId = selected.id ?? wallets.first.id!;
     int toId = wallets.firstWhere((w) => w.id != fromId).id!;
     final amountCtrl = TextEditingController();
+    String? amountError;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -348,8 +362,9 @@ class _WalletsPageState extends State<WalletsPage> {
               TextField(
                 controller: amountCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Số tiền chuyển (₫)',
+                  errorText: amountError,
                 ),
               ),
             ],
@@ -360,7 +375,14 @@ class _WalletsPageState extends State<WalletsPage> {
               child: const Text('Hủy'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                final r = VndAmount.parse(amountCtrl.text); // positive, safe
+                if (!r.isValid) {
+                  setDialogState(() => amountError = r.message);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
               child: const Text('Chuyển'),
             ),
           ],
@@ -369,9 +391,9 @@ class _WalletsPageState extends State<WalletsPage> {
     );
 
     if (ok != true || !mounted) return;
-    final amount =
-        int.tryParse(amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-    if (amount <= 0 || fromId == toId) return;
+    final amountResult = VndAmount.parse(amountCtrl.text);
+    if (!amountResult.isValid || fromId == toId) return;
+    final amount = amountResult.value!;
     final ctrl = context.read<WalletController>();
     _reportFailure(
       await ctrl.transfer(

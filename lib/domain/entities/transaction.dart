@@ -1,3 +1,4 @@
+import '../../core/utils/api_fields.dart';
 class Transaction {
   final int? id;
   final int userId;
@@ -10,7 +11,9 @@ class Transaction {
   final int? walletId;
   final int? tripId;
   final int? paidByUserId;
-  final DateTime createdAt;
+  /// Audit timestamps are display data only and are not guaranteed on write
+  /// responses: absent is a legitimate state (never fabricated).
+  final DateTime? createdAt;
   final DateTime? updatedAt;
 
   const Transaction({
@@ -25,7 +28,7 @@ class Transaction {
     this.walletId,
     this.tripId,
     this.paidByUserId,
-    required this.createdAt,
+    this.createdAt,
     this.updatedAt,
   });
 
@@ -61,24 +64,24 @@ class Transaction {
     );
   }
 
-  /// Maps a backend `TransactionDto` (used by the Event transactions endpoint).
-  factory Transaction.fromJson(Map<String, dynamic> json) {
-    DateTime? parse(dynamic v) =>
-        v == null ? null : DateTime.tryParse(v.toString());
+  /// Maps a backend `TransactionDto`. Identity, amount and date are required
+  /// and validated exactly (FDI-013/028): nothing is defaulted or truncated.
+  /// Audit timestamps are nullable and parsed as UTC; they are never invented.
+  factory Transaction.fromJson(Map<String, dynamic> json, {bool write = false}) {
     return Transaction(
-      id: (json['id'] as num?)?.toInt(),
-      userId: (json['userId'] as num).toInt(),
-      categoryId: (json['categoryId'] as num).toInt(),
-      amount: (json['amount'] as num?)?.toInt() ?? 0,
-      date: parse(json['date']) ?? DateTime.now(),
+      id: ApiFields.id(json, 'id', write: write),
+      userId: ApiFields.id(json, 'userId', write: write),
+      categoryId: ApiFields.id(json, 'categoryId', write: write),
+      amount: ApiFields.money(json, 'amount', write: write),
+      date: ApiFields.localDateTime(json, 'date', write: write),
       title: json['title']?.toString() ?? '',
       note: json['note']?.toString(),
       paymentMethod: json['paymentMethod']?.toString(),
-      walletId: (json['walletId'] as num?)?.toInt(),
-      tripId: (json['tripId'] as num?)?.toInt(),
-      paidByUserId: (json['paidByUserId'] as num?)?.toInt(),
-      createdAt: parse(json['createdAt']) ?? DateTime.now(),
-      updatedAt: parse(json['updatedAt']),
+      walletId: ApiFields.optionalId(json, 'walletId', write: write),
+      tripId: ApiFields.optionalId(json, 'tripId', write: write),
+      paidByUserId: ApiFields.optionalId(json, 'paidByUserId', write: write),
+      createdAt: ApiFields.optionalUtc(json, 'createdAt', write: write),
+      updatedAt: ApiFields.optionalUtc(json, 'updatedAt', write: write),
     );
   }
 }

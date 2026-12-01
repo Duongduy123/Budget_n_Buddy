@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
@@ -107,11 +107,16 @@ class _AddTripSheetState extends State<AddTripSheet> {
     final userId = user.id;
     final userName = user.name;
 
-    int? budgetLimit;
-    final rawBudget = _budgetCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (rawBudget.isNotEmpty) {
-      budgetLimit = int.tryParse(rawBudget);
+    // Optional limit: empty means "no limit"; anything else must be exact
+    // plain digits > 0 within the safe bound (never stripped into another amount).
+    final budgetResult = VndAmount.parse(_budgetCtrl.text, required: false);
+    if (!budgetResult.isValid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(budgetResult.message!)),
+      );
+      return;
     }
+    final int? budgetLimit = budgetResult.value;
 
     final tripCtrl = context.read<TripController>();
     final success = await tripCtrl.addTrip(
@@ -292,7 +297,7 @@ class _AddTripSheetState extends State<AddTripSheet> {
               TextFormField(
                 controller: _budgetCtrl,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                // no digit filter: the original text is validated (VndAmount), never rewritten
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Hạn mức ngân sách nhóm (₫)',

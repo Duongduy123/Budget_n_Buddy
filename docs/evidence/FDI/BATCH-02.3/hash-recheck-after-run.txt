@@ -1,0 +1,8 @@
+lib/domain/entities/trip.dart: OK
+lib/data/repos/api_trip_repo.dart: OK
+test/financial_response_boundary_test.dart: OK
+lib/core/services/api_client.dart: OK
+lib/core/utils/api_fields.dart: OK
+lib/core/utils/exact_json.dart: OK
+test/api_client_session_test.dart: OK
+mismatches=0

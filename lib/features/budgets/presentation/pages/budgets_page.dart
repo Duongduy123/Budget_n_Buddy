@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
@@ -58,7 +58,7 @@ class _BudgetsPageState extends State<BudgetsPage> {
             TextField(
               controller: limitCtrl,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              // no digit filter: the original text is validated (VndAmount), never rewritten
               autofocus: true,
               style: const TextStyle(
                 fontSize: 22,
@@ -80,8 +80,17 @@ class _BudgetsPageState extends State<BudgetsPage> {
           ),
           ElevatedButton(
             onPressed: () async {
-              final limit = int.tryParse(limitCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''));
-              if (limit == null || limit <= 0) return;
+              final limitResult = VndAmount.parse(limitCtrl.text); // > 0, safe
+              if (!limitResult.isValid) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(limitResult.message!),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+                return;
+              }
+              final limit = limitResult.value!;
 
               final authCtrl = context.read<AuthController>();
               final user = authCtrl.user;

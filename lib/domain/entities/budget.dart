@@ -5,7 +5,8 @@ class Budget {
   final int month;
   final int totalLimit; // VND integer
   final List<CategoryBudgetLimit> categoryLimits;
-  final DateTime createdAt;
+  /// The personal Budget DTO carries no audit timestamps: always optional.
+  final DateTime? createdAt;
   final DateTime? updatedAt;
 
   const Budget({
@@ -15,7 +16,7 @@ class Budget {
     required this.month,
     required this.totalLimit,
     this.categoryLimits = const [],
-    required this.createdAt,
+    this.createdAt,
     this.updatedAt,
   });
 

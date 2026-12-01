@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../core/utils/api_fields.dart';
 import '../../../../domain/entities/activity_template.dart';
 import '../../../../domain/repos/template_repo.dart';
 
@@ -10,6 +11,10 @@ class TemplateController extends ChangeNotifier {
   List<ActivityTemplate> _templates = [];
   bool _isLoading = false;
   bool _isSubmitting = false;
+
+  /// A create answered with an unusable 2xx: repeat is refused until a reload.
+  bool _writeOutcomeUnknown = false;
+  int _unknownBarrier = 0; // only a read started after this ticket may clear it
   String? _errorMessage;
 
   List<ActivityTemplate> get templates => _templates;
@@ -77,6 +82,7 @@ class TemplateController extends ChangeNotifier {
         }
         _templates = fetched;
         _errorMessage = null;
+        if (seq > _unknownBarrier) _writeOutcomeUnknown = false;
       } catch (e) {
         if (epoch != _epoch || seq != _readSeq) return;
         _errorMessage = 'Không thể tải danh sách mẫu chi tiêu.';
@@ -95,6 +101,12 @@ class TemplateController extends ChangeNotifier {
     String emoji = '📝',
   }) async {
     if (_closed) return false;
+    if (_writeOutcomeUnknown) {
+      _errorMessage =
+          'Kết quả lần tạo mẫu trước chưa xác định. Hãy tải lại danh sách mẫu để kiểm tra trước khi tạo lại.';
+      notifyListeners();
+      return false;
+    }
     if (name.trim().isEmpty) {
       _errorMessage = 'Tên mẫu không được để trống.';
       notifyListeners();
@@ -130,7 +142,13 @@ class TemplateController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
-      _errorMessage = 'Không thể tạo mẫu chi tiêu mới.';
+      if (e is ApiDataException && e.writeOutcomeUnknown) {
+        _writeOutcomeUnknown = true;
+        _unknownBarrier = _readSeq;
+        _errorMessage = e.toString();
+      } else {
+        _errorMessage = 'Không thể tạo mẫu chi tiêu mới.';
+      }
       _isSubmitting = false;
       notifyListeners();
       return false;
@@ -171,7 +189,9 @@ class TemplateController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
-      _errorMessage = 'Không thể cập nhật mẫu chi tiêu.';
+      _errorMessage = (e is ApiDataException && e.writeOutcomeUnknown)
+          ? e.toString()
+          : 'Không thể cập nhật mẫu chi tiêu.';
       _isSubmitting = false;
       notifyListeners();
       return false;

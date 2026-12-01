@@ -1,35 +1,31 @@
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
+import '../../core/services/financial_api.dart';
+import '../../core/utils/api_fields.dart';
+import '../../core/utils/vnd_amount.dart';
 import '../../domain/entities/activity_template.dart';
 import '../../domain/repos/template_repo.dart';
 
 /// Real API-backed implementation of TemplateRepo.
 /// Connects to Spring Boot /api/templates backed by PostgreSQL.
 class ApiTemplateRepo implements TemplateRepo {
-  final ApiClient _client;
+  final FinancialApi _client;
 
-  ApiTemplateRepo({ApiClient? client}) : _client = client ?? ApiClient();
+  ApiTemplateRepo({ApiClient? client}) : _client = FinancialApi(client ?? ApiClient());
 
   @override
   Future<List<ActivityTemplate>> getTemplates() async {
     final data = await _client.get(ApiConstants.templates);
-    if (data is List) {
-      return data
-          .whereType<Map<String, dynamic>>()
-          .map((m) => _fromJson(m))
-          .toList();
-    }
-    return [];
+    return ApiFields.mapList(data, 'templates').map(_fromJson).toList();
   }
 
   @override
   Future<ActivityTemplate> addTemplate(ActivityTemplate template) async {
     final body = _toJson(template);
     final data = await _client.post(ApiConstants.templates, body: body);
-    if (data is Map<String, dynamic>) {
-      return _fromJson(data);
-    }
-    throw Exception('Failed to create template: unexpected response format');
+    return ApiFields.decodeWrite(
+      () => _fromJson(ApiFields.map(data, 'template', write: true), write: true),
+    );
   }
 
   @override
@@ -39,10 +35,9 @@ class ApiTemplateRepo implements TemplateRepo {
     }
     final body = _toJson(template);
     final data = await _client.put('${ApiConstants.templates}/${template.id}', body: body);
-    if (data is Map<String, dynamic>) {
-      return _fromJson(data);
-    }
-    throw Exception('Failed to update template: unexpected response format');
+    return ApiFields.decodeWrite(
+      () => _fromJson(ApiFields.map(data, 'template', write: true), write: true),
+    );
   }
 
   @override
@@ -53,12 +48,13 @@ class ApiTemplateRepo implements TemplateRepo {
     await _client.delete('${ApiConstants.templates}/$id');
   }
 
-  ActivityTemplate _fromJson(Map<String, dynamic> json) {
+  ActivityTemplate _fromJson(Map<String, dynamic> json, {bool write = false}) {
     return ActivityTemplate(
-      id: (json['id'] as num?)?.toInt(),
+      id: ApiFields.id(json, 'id', write: write),
       name: json['name']?.toString() ?? '',
-      categoryId: (json['categoryId'] as num?)?.toInt() ?? 1,
-      suggestedAmount: (json['suggestedAmount'] as num?)?.toInt(),
+      categoryId: ApiFields.id(json, 'categoryId', write: write),
+      // Optional, nullable suggestion; present values must be exact money.
+      suggestedAmount: ApiFields.optionalMoney(json, 'suggestedAmount', write: write),
       description: json['description']?.toString(),
       emoji: json['emoji']?.toString() ?? '📝',
       isCustom: json['isCustom'] == true,
@@ -66,6 +62,8 @@ class ApiTemplateRepo implements TemplateRepo {
   }
 
   Map<String, dynamic> _toJson(ActivityTemplate template) {
+    final suggested = template.suggestedAmount;
+    if (suggested != null) VndAmount.requireValid(suggested, name: 'suggestedAmount');
     return {
       if (template.id != null) 'id': template.id,
       'name': template.name,

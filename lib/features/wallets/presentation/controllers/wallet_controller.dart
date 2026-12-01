@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/utils/api_fields.dart';
 import '../../../../domain/entities/wallet.dart';
 import '../../../../domain/repos/wallet_repo.dart';
 
@@ -23,6 +24,11 @@ class WalletController extends ChangeNotifier {
 
   /// Re-opens the controller for an authenticated account (no notification).
   void activate() => _closed = false;
+
+  /// A create/transfer answered with an unusable 2xx: the server may have
+  /// applied it. Repeating such a write is refused until a successful reload.
+  bool _writeOutcomeUnknown = false;
+  int _unknownBarrier = 0; // only a read started after this ticket may clear it
 
   /// Account generation: bumped by [clear]; work started under an older
   /// generation never touches state.
@@ -55,6 +61,7 @@ class WalletController extends ChangeNotifier {
     _wallets = [];
     _isLoading = false;
     _error = null;
+    _writeOutcomeUnknown = false;
     notifyListeners();
   }
 
@@ -74,6 +81,7 @@ class WalletController extends ChangeNotifier {
       final fetched = await _repo.getWallets(userId);
       if (epoch != _epoch || seq != _readSeq) return; // stale
       _wallets = fetched;
+      if (seq > _unknownBarrier) _writeOutcomeUnknown = false;
     } catch (e) {
       if (epoch != _epoch || seq != _readSeq) return;
       _error = 'Không thể tải danh sách ví: $e';
@@ -84,8 +92,18 @@ class WalletController extends ChangeNotifier {
 
   /// Runs a write, then reloads. A write that completes after the account
   /// changed is reported to its caller but never reloads or edits state.
-  Future<bool> _write(int userId, Future<void> Function() action) async {
+  Future<bool> _write(
+    int userId,
+    Future<void> Function() action, {
+    bool repeatSensitive = false,
+  }) async {
     if (_closed) return false; // no new writes during/after logout
+    if (repeatSensitive && _writeOutcomeUnknown) {
+      _error =
+          'Kết quả thao tác trước chưa xác định. Số dư sau khi tải lại không chứng minh thao tác đã hay chưa được thực hiện; hãy kiểm tra kỹ trước khi thực hiện lại.';
+      notifyListeners();
+      return false;
+    }
     final epoch = _epoch;
     try {
       await action();
@@ -94,6 +112,10 @@ class WalletController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
+      if (repeatSensitive && e is ApiDataException && e.writeOutcomeUnknown) {
+        _writeOutcomeUnknown = true;
+        _unknownBarrier = _readSeq;
+      }
       _error = e.toString();
       notifyListeners();
       return false;
@@ -101,7 +123,7 @@ class WalletController extends ChangeNotifier {
   }
 
   Future<bool> createWallet(Wallet wallet) =>
-      _write(wallet.userId, () => _repo.createWallet(wallet));
+      _write(wallet.userId, () => _repo.createWallet(wallet), repeatSensitive: true);
 
   Future<bool> updateWallet(Wallet wallet) =>
       _write(wallet.userId, () => _repo.updateWallet(wallet));
@@ -125,5 +147,6 @@ class WalletController extends ChangeNotifier {
       toWalletId: toWalletId,
       amount: amount,
     ),
+    repeatSensitive: true,
   );
 }

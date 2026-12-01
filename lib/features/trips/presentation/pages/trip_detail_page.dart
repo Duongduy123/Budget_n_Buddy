@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/formatters.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/brand_header.dart';
@@ -632,7 +632,7 @@ class _TripDetailPageState extends State<TripDetailPage> {
                 controller: ctrl,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                // no digit filter: the original text is validated (VndAmount), never rewritten
                 decoration: InputDecoration(
                   labelText: 'Hạn mức (₫)',
                   errorText: error,
@@ -648,12 +648,12 @@ class _TripDetailPageState extends State<TripDetailPage> {
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: _kGreen),
               onPressed: () {
-                final v = int.tryParse(ctrl.text.trim());
-                if (v == null || v <= 0) {
-                  setLocal(() => error = 'Nhập số tiền lớn hơn 0');
+                final r = VndAmount.parse(ctrl.text); // > 0, safe
+                if (!r.isValid) {
+                  setLocal(() => error = r.message);
                   return;
                 }
-                Navigator.of(ctx).pop(v);
+                Navigator.of(ctx).pop(r.value);
               },
               child: const Text('Lưu'),
             ),

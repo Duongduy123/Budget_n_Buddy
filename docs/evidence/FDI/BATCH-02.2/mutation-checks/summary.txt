@@ -1,0 +1,13 @@
+R1a R1 exit=1 restored=True failing-test-lines=6 | non-JSON successful write loses unknown classification
+R1b R1 exit=1 restored=True failing-test-lines=1 | an older transaction GET clears the unknown barrier
+R1c R1 exit=1 restored=True failing-test-lines=1 | an older wallet GET clears the unknown barrier
+R1d R1 exit=1 restored=True failing-test-lines=1 | an older template GET clears the unknown barrier
+R1e R1 exit=1 restored=True failing-test-lines=2 | ordinary field type/format error is not an unknown outcome
+R2a R2 exit=1 restored=True failing-test-lines=1 | transaction business date accepts an offset
+R2b R2 exit=1 restored=True failing-test-lines=2 | event date accepts date-time / offset shapes
+R4a R4 exit=1 restored=True failing-test-lines=1 | getTripById treats a malformed body as absence
+R4b R4 exit=1 restored=True failing-test-lines=1 | addTrip substitutes submitted members
+R4c R4 exit=1 restored=True failing-test-lines=3 | a JSON null 200 is accepted as absence
+R7 R7 exit=1 restored=True failing-test-lines=1 | personal zero category limit is submitted
+R6n R6 exit=1 restored=True failing-test-lines=1 | decimal/exponent integral tokens are normalized (native unit level)
+R6web R6 exit=1 restored=True failing-web-checks=7 | compiled Web with plain jsonDecode

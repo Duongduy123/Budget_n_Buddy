@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../core/utils/api_fields.dart';
 import '../../../../domain/entities/transaction.dart';
 import '../../../../domain/usecases/transaction_usecases.dart';
 
@@ -29,6 +30,15 @@ class TransactionController extends ChangeNotifier {
   DateTime? _filterEndDate;
   String _sortBy = 'date_desc';
   bool _isSubmitting = false;
+
+  /// A create answered with an unusable 2xx: the server may have committed it.
+  /// Repeating the create is refused until a successful reload (T07 reconciles).
+  bool _writeOutcomeUnknown = false;
+
+  /// Latest read ticket at the moment the uncertainty was recorded: only a read
+  /// STARTED after it (a ticket above this) may clear the barrier.
+  int _unknownBarrier = 0;
+  bool get writeOutcomeUnknown => _writeOutcomeUnknown;
 
   TransactionLoadState get state => _state;
   List<Transaction> get transactions => _filteredTransactions;
@@ -83,6 +93,7 @@ class TransactionController extends ChangeNotifier {
     _filterEndDate = null;
     _sortBy = 'date_desc';
     _isSubmitting = false;
+    _writeOutcomeUnknown = false;
     notifyListeners();
   }
 
@@ -112,6 +123,9 @@ class TransactionController extends ChangeNotifier {
         _allTransactions = fetched;
         _applyFilters();
         _state = TransactionLoadState.loaded;
+        if (seq > _unknownBarrier) {
+          _writeOutcomeUnknown = false; // a read begun after the uncertain write
+        }
       } catch (e) {
         if (epoch != _epoch || seq != _readSeq) return;
         _errorMessage = 'Không thể tải giao dịch. Vui lòng thử lại.';
@@ -135,6 +149,12 @@ class TransactionController extends ChangeNotifier {
     int? paidByUserId,
   }) async {
     if (_closed || _isSubmitting) return false;
+    if (_writeOutcomeUnknown) {
+      _errorMessage =
+          'Kết quả lần lưu trước chưa xác định. Hãy tải lại danh sách giao dịch để kiểm tra trước khi lưu lại.';
+      notifyListeners();
+      return false;
+    }
     _isSubmitting = true;
     final epoch = _epoch;
     notifyListeners();
@@ -163,7 +183,13 @@ class TransactionController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
-      _errorMessage = 'Không thể thêm giao dịch. Vui lòng thử lại.';
+      if (e is ApiDataException && e.writeOutcomeUnknown) {
+        _writeOutcomeUnknown = true;
+        _unknownBarrier = _readSeq;
+        _errorMessage = e.toString();
+      } else {
+        _errorMessage = 'Không thể thêm giao dịch. Vui lòng thử lại.';
+      }
       _isSubmitting = false;
       notifyListeners();
       return false;
@@ -187,7 +213,9 @@ class TransactionController extends ChangeNotifier {
       return true;
     } catch (e) {
       if (epoch != _epoch) return false;
-      _errorMessage = 'Không thể cập nhật giao dịch. Vui lòng thử lại.';
+      _errorMessage = (e is ApiDataException && e.writeOutcomeUnknown)
+          ? e.toString()
+          : 'Không thể cập nhật giao dịch. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();
       return false;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/category_chip.dart';
 import '../../../../domain/entities/activity_template.dart';
@@ -64,21 +64,18 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    int? suggestedAmount;
-    final rawAmount = _amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (rawAmount.isNotEmpty) {
-      final parsed = int.tryParse(rawAmount);
-      if (parsed == null || parsed <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Số tiền gợi ý phải lớn hơn 0'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-        return;
-      }
-      suggestedAmount = parsed;
+    // Optional suggestion: empty is omitted; otherwise exact plain digits > 0.
+    final amountResult = VndAmount.parse(_amountCtrl.text, required: false);
+    if (!amountResult.isValid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(amountResult.message!),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
     }
+    final int? suggestedAmount = amountResult.value;
 
     if (_selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -327,7 +324,7 @@ class _AddCustomTemplateSheetState extends State<AddCustomTemplateSheet> {
               TextFormField(
                 controller: _amountCtrl,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                // no digit filter: the original text is validated (VndAmount), never rewritten
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Số tiền gợi ý (₫, không bắt buộc)',

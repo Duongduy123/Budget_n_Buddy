@@ -152,3 +152,11 @@ Suggested messages that were *not* used (for reference): `feat(event): implement
 - **API-only runtime:** `main()` runs `BudgetBuddyApp()` with real `Api*` repositories; no mock repositories, `USE_MOCK`, demo login or seeded business data in `lib/`. Fakes live in `test/support/`.
 - **Account lifecycle:** revision-fenced `ApiAuthRepo` with ordered token storage, logout barrier (actor hidden, financial controllers closed), submitted-action state and ordered Buddy persistence for account-scoped state.
 - **Unchanged and still deferred:** FE-SEC transport; live backend/browser verification; the 3 pre-existing baseline test failures (date dependence unconfirmed); FDI findings outside T01 (T02-T22).
+
+## 12. FDI Batch 02 (exact financial input and response boundaries): accepted, scoped
+
+Independently accepted (PASS scoped, 2026-12-01): `docs/FDI-BATCH-02-INDEPENDENT-REVIEW-REPORT.md` (final R.4), reports `docs/FDI-BATCH-02*.md`, evidence `docs/evidence/FDI/BATCH-02*/`. Final focused run 173 passed; earlier 447 native tests and 24 compiled-Web checks reused for unaffected behavior.
+
+- **Input:** `VndAmount` validates the original text (plain digits, 0..9007199254740991, endpoint-specific zero/null); lossy digit filters removed from money fields; repository submission guards send zero requests for invalid amounts.
+- **Responses:** `ApiFields` strict readers; `ApiClient` opt-in `financial` mode (via `FinancialApi`) with `ExactJson` keeping non-exact numeric tokens; 204 is the only absence; unknown write outcomes (`ApiDataException.writeOutcomeUnknown`) with repeat guards; field-specific dates; nullable UTC audit timestamps never sent or invented; event identity and limits validated before further mutations.
+- **Limitations:** other endpoints keep the ordinary decoder; no live-backend or full-app browser verification; T03/T04/T05/T07 pending.

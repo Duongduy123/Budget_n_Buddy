@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/utils/api_fields.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../domain/entities/budget.dart';
 import '../../../../domain/repos/budget_repo.dart';
 import '../../../../domain/usecases/budget_usecases.dart';
@@ -149,10 +151,18 @@ class BudgetController extends ChangeNotifier {
     int? existingId,
   }) async {
     if (_closed || _isSubmitting) return false;
-    if (totalLimit <= 0) {
-      _errorMessage = 'Ngân sách phải lớn hơn 0';
+    if (!VndAmount.isValidAmount(totalLimit)) {
+      _errorMessage = 'Ngân sách phải là số nguyên VND lớn hơn 0 và trong giới hạn cho phép';
       notifyListeners();
       return false;
+    }
+    for (final lim in categoryLimits) {
+      if (!VndAmount.isValidAmount(lim.limit)) {
+        _errorMessage =
+            'Giới hạn danh mục phải là số nguyên VND lớn hơn 0; hãy cập nhật giới hạn danh mục bằng 0 trước khi lưu.';
+        notifyListeners();
+        return false;
+      }
     }
     _isSubmitting = true;
     final epoch = _epoch;
@@ -175,7 +185,9 @@ class BudgetController extends ChangeNotifier {
           : await _budgetRepo.addBudget(budget);
     } catch (e) {
       if (epoch != _epoch) return false;
-      _errorMessage = 'Không thể lưu ngân sách. Vui lòng thử lại.';
+      _errorMessage = (e is ApiDataException && e.writeOutcomeUnknown)
+          ? e.toString() // unknown outcome: not a definite failure
+          : 'Không thể lưu ngân sách. Vui lòng thử lại.';
       _isSubmitting = false;
       notifyListeners();
       return false;

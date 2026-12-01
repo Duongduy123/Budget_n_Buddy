@@ -1,3 +1,5 @@
+import '../../core/utils/api_fields.dart';
+
 class Wallet {
   final int? id;
   final int userId;
@@ -53,21 +55,19 @@ class Wallet {
     );
   }
 
-  factory Wallet.fromJson(Map<String, dynamic> json) {
+  factory Wallet.fromJson(Map<String, dynamic> json, {bool write = false}) {
     return Wallet(
-      id: (json['id'] as num?)?.toInt(),
-      userId: (json['userId'] as num?)?.toInt() ?? 1,
+      id: ApiFields.id(json, 'id', write: write),
+      userId: ApiFields.id(json, 'userId', write: write),
       name: json['name']?.toString() ?? 'Ví',
       walletType: json['walletType']?.toString() ?? 'CASH',
       provider: json['provider']?.toString(),
-      balance: (json['balance'] as num?)?.toInt() ?? 0,
+      balance: ApiFields.money(json, 'balance', write: write),
       currency: json['currency']?.toString() ?? 'VND',
       linked: json['linked'] == true,
       maskedAccount: json['maskedAccount']?.toString(),
       defaultWallet: json['defaultWallet'] == true,
-      lastSyncedAt: json['lastSyncedAt'] != null
-          ? DateTime.tryParse(json['lastSyncedAt'].toString())
-          : null,
+      lastSyncedAt: ApiFields.optionalDate(json, 'lastSyncedAt', write: write),
     );
   }
 

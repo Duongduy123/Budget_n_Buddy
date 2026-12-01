@@ -1,3 +1,5 @@
+import '../../core/utils/api_fields.dart';
+import '../../core/utils/vnd_amount.dart';
 class Trip {
   final int? id;
   final String name;
@@ -7,7 +9,7 @@ class Trip {
   final int? budgetLimit; // VND integer, optional
   final String? description;
   final List<TripMember> members;
-  final DateTime createdAt;
+  final DateTime? createdAt;
   final int? groupBudgetId;
 
   const Trip({
@@ -19,7 +21,7 @@ class Trip {
     this.budgetLimit,
     this.description,
     this.members = const [],
-    required this.createdAt,
+    this.createdAt,
     this.groupBudgetId,
   });
 
@@ -52,10 +54,14 @@ class Trip {
   factory Trip.fromJson(
     Map<String, dynamic> json, {
     int? budgetLimit,
+    // True when [budgetLimit] is an authoritative value even if null (explicit
+    // tracking-only); false means no override was supplied.
+    bool budgetLimitOverride = false,
     List<TripMember>? members,
   }) {
     DateTime parseDate(dynamic val, String fieldName) {
-      if (val is String) {
+      if (val is String &&
+          ApiFields.isValidIso(val, allowOffset: false, allowTime: false)) {
         return DateTime.parse(val);
       }
       throw FormatException('$fieldName is required and must be an ISO date String, got ${val.runtimeType}');
@@ -69,17 +75,24 @@ class Trip {
     }
     final int ownerId = _parseStrictPositiveInt(ownerVal, 'ownerId/createdBy');
 
-    int? totalLimit;
-    if (budgetLimit != null) {
-      if (budgetLimit <= 0) {
+    // Every PRESENT response limit is validated (exact positive integer; a
+    // marker or fraction is rejected) whether or not an override is supplied.
+    final rawLim = json['totalLimit'] ?? json['budgetLimit'];
+    final int? embeddedLimit = rawLim == null
+        ? null
+        : _parseStrictPositiveInt(rawLim, 'totalLimit/budgetLimit');
+    int? totalLimit = embeddedLimit;
+    if (budgetLimitOverride) {
+      if (budgetLimit != null &&
+          (budgetLimit <= 0 || budgetLimit > VndAmount.maxSafe)) {
+        throw FormatException('budgetLimit must be a positive integer, got $budgetLimit');
+      }
+      totalLimit = budgetLimit; // may be an explicit authoritative null
+    } else if (budgetLimit != null) {
+      if (budgetLimit <= 0 || budgetLimit > VndAmount.maxSafe) {
         throw FormatException('budgetLimit must be a positive integer, got $budgetLimit');
       }
       totalLimit = budgetLimit;
-    } else {
-      final lim = json['totalLimit'] ?? json['budgetLimit'];
-      if (lim != null) {
-        totalLimit = _parseStrictPositiveInt(lim, 'totalLimit/budgetLimit');
-      }
     }
 
     List<TripMember> memberList = members ?? const [];
@@ -103,10 +116,7 @@ class Trip {
       throw const FormatException('Trip name is required and cannot be empty');
     }
 
-    DateTime createdAt = DateTime.now();
-    if (json['createdAt'] != null) {
-      createdAt = parseDate(json['createdAt'], 'createdAt');
-    }
+    final createdAt = ApiFields.optionalUtc(json, 'createdAt'); // never invented
 
     return Trip(
       id: id,
@@ -140,7 +150,7 @@ class Trip {
 }
 
 int _parseStrictPositiveInt(dynamic val, String fieldName) {
-  if (val is int && val > 0) {
+  if (val is int && val > 0 && val <= VndAmount.maxSafe) {
     return val;
   }
   throw FormatException('$fieldName must be a positive integer, got ${val.runtimeType} ($val)');
@@ -243,23 +253,22 @@ class EventMemberSummary {
   });
 
   factory EventMemberSummary.fromJson(Map<String, dynamic> json) {
-    int n(dynamic v) => (v as num?)?.toInt() ?? 0;
-    final userIdVal = json['userId'];
-    if (userIdVal is! num) {
-      throw const FormatException('EventMemberSummary userId is required');
-    }
+    // Absent summary figures keep their documented default of 0; a present
+    // value must be an exact in-range integer (never truncated or rounded).
+    int n(String key, {bool signed = false}) =>
+        ApiFields.optionalMoney(json, key, allowNegative: signed) ?? 0;
     return EventMemberSummary(
-      userId: userIdVal.toInt(),
+      userId: ApiFields.id(json, 'userId'),
       name: json['name'] as String? ?? '',
       email: json['email'] as String?,
       role: json['role'] as String?,
-      totalPaid: n(json['totalPaid']),
-      fairShare: n(json['fairShare']),
-      netBalance: n(json['netBalance']),
-      transactionCount: n(json['transactionCount']),
-      outstandingPayable: n(json['outstandingPayable']),
-      outstandingReceivable: n(json['outstandingReceivable']),
-      unallocatedAmount: n(json['unallocatedAmount']),
+      totalPaid: n('totalPaid'),
+      fairShare: n('fairShare'),
+      netBalance: n('netBalance', signed: true),
+      transactionCount: n('transactionCount'),
+      outstandingPayable: n('outstandingPayable'),
+      outstandingReceivable: n('outstandingReceivable'),
+      unallocatedAmount: n('unallocatedAmount'),
       active: json['active'] as bool? ?? true,
     );
   }

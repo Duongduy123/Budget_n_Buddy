@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../../core/constants/formatters.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/services/ai_parser_service.dart';
@@ -558,13 +559,13 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
     if (_isSaving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final rawAmount = int.tryParse(
-      _amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
-    );
-    if (rawAmount == null || rawAmount <= 0) {
-      _showSnack('Vui lòng nhập số tiền hợp lệ lớn hơn 0.', isError: true);
+    // Validate the ORIGINAL text (plain digits, > 0, JS-safe); never strip it.
+    final amountResult = VndAmount.parse(_amountCtrl.text);
+    if (!amountResult.isValid) {
+      _showSnack(amountResult.message!, isError: true);
       return;
     }
+    final rawAmount = amountResult.value!;
 
     final user = context.read<AuthController>().user;
     if (user == null) {
@@ -795,7 +796,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                                 if (_amountCtrl.text.isNotEmpty)
                                                   _DraftChip(
                                                     label:
-                                                        'Số tiền: ${Formatters.formatVND(int.tryParse(_amountCtrl.text) ?? 0)}',
+                                                        'Số tiền: ${Formatters.formatVND(VndAmount.parse(_amountCtrl.text).value ?? 0)}',
                                                   ),
                                               ],
                                             ),
@@ -847,9 +848,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                   child: TextFormField(
                                     controller: _amountCtrl,
                                     keyboardType: TextInputType.number,
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                    ],
+                                    // no digit filter: the original text is validated (VndAmount), never rewritten
                                     style: BbTypography.uiAmount(
                                       size: 16,
                                       color: BbColors.forest,
@@ -868,13 +867,7 @@ class _RecordExpensePageState extends State<RecordExpensePage> {
                                         ),
                                       ),
                                     ),
-                                    validator: (v) {
-                                      final n = int.tryParse(v ?? '');
-                                      if (n == null || n <= 0) {
-                                        return 'Nhập số tiền > 0';
-                                      }
-                                      return null;
-                                    },
+                                    validator: (v) => VndAmount.validate(v),
                                   ),
                                 );
 

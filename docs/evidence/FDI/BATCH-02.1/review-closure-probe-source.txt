@@ -1,0 +1,58 @@
+import 'dart:async';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:budget_buddy/core/services/api_client.dart';
+import 'package:budget_buddy/core/utils/api_fields.dart';
+import 'package:budget_buddy/data/repos/api_transaction_repo.dart';
+import 'package:budget_buddy/domain/usecases/transaction_usecases.dart';
+import 'package:budget_buddy/features/transactions/presentation/controllers/transaction_controller.dart';
+
+TransactionController controller(MockClient client) {
+  final repo = ApiTransactionRepo(client: ApiClient(client: client));
+  return TransactionController(GetTransactions(repo), AddTransaction(repo), UpdateTransaction(repo), DeleteTransaction(repo), SearchAndFilterTransactions());
+}
+Future<bool> submit(TransactionController c) => c.addTransaction(userId: 2, categoryId: 3, amount: 100, date: DateTime(2026, 12, 1), title: 'dummy');
+
+void main() {
+  test('diagnostic: non-JSON successful write bypasses unknown containment', () async {
+    var posts = 0;
+    final c = controller(MockClient((r) async {
+      posts++;
+      return http.Response('<html>unusable</html>', 201);
+    }));
+    expect(await submit(c), isFalse);
+    expect(c.writeOutcomeUnknown, isFalse);
+    expect(c.errorMessage, contains('Vui lòng thử lại'));
+    expect(await submit(c), isFalse);
+    expect(posts, 2);
+    print('CONFIRMED: malformed non-JSON 201 permits a second POST with retry message.');
+    c.dispose();
+  });
+  test('diagnostic: pre-write GET clears the new unknown-write barrier', () async {
+    final oldRead = Completer<http.Response>();
+    final readStarted = Completer<void>();
+    var posts = 0;
+    final c = controller(MockClient((r) async {
+      if (r.method == 'GET') { readStarted.complete(); return oldRead.future; }
+      posts++;
+      return http.Response('{"amount":100}', 201);
+    }));
+    final loading = c.loadTransactions(2);
+    await readStarted.future;
+    expect(await submit(c), isFalse);
+    expect(c.writeOutcomeUnknown, isTrue);
+    oldRead.complete(http.Response('[]', 200));
+    await loading;
+    expect(c.writeOutcomeUnknown, isFalse);
+    expect(await submit(c), isFalse);
+    expect(posts, 2);
+    print('CONFIRMED: GET started before unknown write reopens submission; second POST sent.');
+    c.dispose();
+  });
+  test('diagnostic: forbidden business-date offset still changes financial day', () {
+    final d = ApiFields.date({'date': '2026-12-01T00:30:00+07:00'}, 'date');
+    expect(d, DateTime.utc(2026, 11, 30, 17, 30));
+    print('CONFIRMED: offset-bearing business date accepted and converted from Dec 1 to Nov 30.');
+  });
+}

@@ -1,12 +1,15 @@
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
+import '../../core/services/financial_api.dart';
+import '../../core/utils/api_fields.dart';
+import '../../core/utils/vnd_amount.dart';
 import '../../domain/entities/wallet.dart';
 import '../../domain/repos/wallet_repo.dart';
 
 class ApiWalletRepo implements WalletRepo {
-  final ApiClient _client;
+  final FinancialApi _client;
 
-  ApiWalletRepo({ApiClient? client}) : _client = client ?? ApiClient();
+  ApiWalletRepo({ApiClient? client}) : _client = FinancialApi(client ?? ApiClient());
 
   @override
   Future<List<Wallet>> getWallets(int userId) async {
@@ -14,25 +17,20 @@ class ApiWalletRepo implements WalletRepo {
       ApiConstants.wallets,
       queryParams: {'userId': userId.toString()},
     );
-    if (data is List) {
-      return data
-          .whereType<Map<String, dynamic>>()
-          .map(Wallet.fromJson)
-          .toList();
-    }
-    return [];
+    return ApiFields.mapList(data, 'wallets').map(Wallet.fromJson).toList();
   }
 
   @override
   Future<Wallet> createWallet(Wallet wallet) async {
+    // Opening balance: zero is a documented valid value; unsafe values never leave.
+    VndAmount.requireValid(wallet.balance, name: 'balance', allowZero: true);
     final data = await _client.post(
       '${ApiConstants.wallets}?userId=${wallet.userId}',
       body: wallet.toJson(),
     );
-    if (data is Map<String, dynamic>) {
-      return Wallet.fromJson(data);
-    }
-    throw Exception('Không thể tạo ví trên server');
+    return ApiFields.decodeWrite(
+      () => Wallet.fromJson(ApiFields.map(data, 'wallet', write: true), write: true),
+    );
   }
 
   @override
@@ -44,10 +42,9 @@ class ApiWalletRepo implements WalletRepo {
       '${ApiConstants.wallet(wallet.id!)}?userId=${wallet.userId}',
       body: wallet.toJson(),
     );
-    if (data is Map<String, dynamic>) {
-      return Wallet.fromJson(data);
-    }
-    throw Exception('Không thể cập nhật ví trên server');
+    return ApiFields.decodeWrite(
+      () => Wallet.fromJson(ApiFields.map(data, 'wallet', write: true), write: true),
+    );
   }
 
   @override
@@ -55,10 +52,9 @@ class ApiWalletRepo implements WalletRepo {
     final data = await _client.post(
       '${ApiConstants.walletSync(walletId)}?userId=$userId',
     );
-    if (data is Map<String, dynamic>) {
-      return Wallet.fromJson(data);
-    }
-    throw Exception('Không thể đồng bộ ví');
+    return ApiFields.decodeWrite(
+      () => Wallet.fromJson(ApiFields.map(data, 'wallet', write: true), write: true),
+    );
   }
 
   @override
@@ -75,13 +71,32 @@ class ApiWalletRepo implements WalletRepo {
     required int toWalletId,
     required int amount,
   }) async {
-    await _client.post(
+    VndAmount.requireValid(amount, name: 'amount'); // positive, JS-safe
+    final data = await _client.post(
       '${ApiConstants.walletTransfer}?userId=$userId',
       body: {
         'fromWalletId': fromWalletId,
         'toWalletId': toWalletId,
         'amount': amount,
       },
+    );
+    // Contract: 200 with the two WalletDto objects. A 2xx that does not match is
+    // an unknown outcome (the transfer may be applied), never a confirmed success.
+    final wallets = _transferWallets(data);
+    final ids = wallets.map((w) => w.id).toSet();
+    if (!ids.contains(fromWalletId) || !ids.contains(toWalletId)) {
+      throw const ApiDataException(
+        'transfer response does not contain both wallets',
+        writeOutcomeUnknown: true,
+      );
+    }
+  }
+
+  List<Wallet> _transferWallets(Object? data) {
+    return ApiFields.decodeWrite(
+      () => ApiFields.mapList(data, 'transfer response')
+          .map((j) => Wallet.fromJson(j, write: true))
+          .toList(),
     );
   }
 }

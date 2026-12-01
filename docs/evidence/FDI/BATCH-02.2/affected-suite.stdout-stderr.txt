@@ -1,0 +1,503 @@
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart
+00:00 +0: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "<html>unusable</html>": unknown, one POST, repeat refused
+00:00 +1: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "not json": unknown, one POST, repeat refused
+00:00 +2: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "{"id":": unknown, one POST, repeat refused
+00:00 +3: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "": unknown, one POST, repeat refused
+00:00 +4: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "   ": unknown, one POST, repeat refused
+00:00 +5: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes transaction create, 201 body "null": unknown, one POST, repeat refused
+00:00 +6: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes the exception keeps the HTTP status and the write classification
+00:00 +7: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes an unusable 2xx to a READ is a data error but not a write outcome
+00:00 +8: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes wallet transfer, template create, profile and event writes: non-JSON is unknown
+00:00 +9: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: successful-write decoding failures are unknown outcomes an ordinary type/format error from a malformed field is also unknown
+00:00 +10: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: an older GET cannot clear a newer uncertain outcome transaction: GET started before the malformed 201 completes afterwards
+00:00 +11: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: an older GET cannot clear a newer uncertain outcome wallet: an older load does not clear it; the message is not reconciliation
+00:00 +12: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R1: an older GET cannot clear a newer uncertain outcome template: an older load does not clear it
+00:00 +13: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes transaction business date: offsets are rejected, offset-free accepted
+00:00 +14: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes a business date is not converted to another day
+00:00 +15: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes event start/end must be exactly YYYY-MM-DD
+00:00 +16: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R2: field-specific date shapes audit timestamps keep their accepted nullable UTC handling (offsets allowed)
+00:00 +17: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized impossible dates and clock values are data errors
+00:00 +18: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized impossible dates and clock values are data errors
+00:00 +19: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized impossible dates and clock values are data errors
+00:00 +20: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling malformed member rows are never skipped (detail and list)
+00:00 +21: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized real dates and timestamps are accepted exactly
+00:00 +22: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling a 404 is still absence; a data error mentioning other text is not
+00:00 +23: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized a transaction with 2026-02-30 is not accepted as 2026-03-02
+00:00 +24: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized a transaction with 2026-02-30 is not accepted as 2026-03-02
+00:00 +25: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized a transaction with 2026-02-30 is not accepted as 2026-03-02
+00:00 +26: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F1: calendar dates are validated, not normalized a transaction with 2026-02-30 is not accepted as 2026-03-02
+00:00 +27: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling HTTP 204 is absence, empty or null 200 is malformed (budget and transaction)
+00:00 +28: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling HTTP 204 is absence, empty or null 200 is malformed (budget and transaction)
+00:00 +29: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F2: unsafe identities are rejected ids above 9007199254740991 are data errors; the maximum is accepted
+00:00 +30: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R4: event detail, members, creation and absence handling a malformed list response is not an empty success (200 empty/null/non-list)
+00:00 +31: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F2: unsafe identities are rejected an unsafe wallet owner or transaction id fails the read
+00:00 +32: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) decimal, exponent and rounding tokens are rejected before normalization
+00:00 +33: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) decimal, exponent and rounding tokens are rejected before normalization
+00:00 +34: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F3: profile response errors are unknown write outcomes body {id: 2}
+00:00 +35: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) unsafe integer tokens, negative money and fractional values are rejected
+00:00 +36: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F3: profile response errors are unknown write outcomes body {id: 9007199254740993}
+00:00 +37: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) canonical integers and the safe maximum are accepted; null where nullable
+00:00 +38: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) canonical integers and the safe maximum are accepted; null where nullable
+00:00 +39: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F3: profile response errors are unknown write outcomes body {id: 2, createdAt: bad}
+00:00 +40: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) signed fields keep their negative values (netBalance) but reject inexact tokens
+00:00 +41: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F4: unknown outcome is contained (no second submission) transaction: malformed 201 -> unknown message, second submit sends no POST
+00:00 +42: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F4: unknown outcome is contained (no second submission) transaction: malformed 201 -> unknown message, second submit sends no POST
+00:00 +43: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) string content and non-money numbers are preserved untouched
+00:00 +44: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F4: unknown outcome is contained (no second submission) transaction: a confirmed HTTP failure stays a plain, retryable failure
+00:00 +45: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) ExactJson mirrors jsonDecode for valid documents
+00:00 +46: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F4: unknown outcome is contained (no second submission) wallet transfer/create: unknown outcome blocks a repeat until a reload
+00:00 +47: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F4: unknown outcome is contained (no second submission) wallet transfer/create: unknown outcome blocks a repeat until a reload
+00:00 +48: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) inexact numbers are kept as markers; genuine fractions stay doubles
+00:00 +49: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F4: unknown outcome is contained (no second submission) template create: unknown outcome blocks a repeat until a reload
+00:00 +50: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F4: unknown outcome is contained (no second submission) template create: unknown outcome blocks a repeat until a reload
+00:00 +51: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R6: exact numeric tokens at the financial boundary (native) a session-managed client still refuses an off-origin financial request
+00:00 +52: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F5: event limits are exact before any request addTrip: unsafe or zero limit sends nothing; null and valid are allowed
+00:00 +53: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F5: event limits are exact before any request addTrip: unsafe or zero limit sends nothing; null and valid are allowed
+00:00 +54: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R7: personal category limits are positive when submitted legacy zero values are still READ; resubmitting them is refused before any request with a clear message
+00:00 +55: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_response_boundary_test.dart: R7: personal category limits are positive when submitted legacy zero values are still READ; resubmitting them is refused before any request with a clear message
+00:00 +56: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F6: event list shapes an object where a list is expected is a data error
+00:00 +57: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F6: event list shapes non-object members/rows are never skipped; a real empty list stays empty
+00:00 +58: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F7: transfer response integrity the contracted [source, destination] WalletDto list is a success
+00:00 +59: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F7: transfer response integrity object, empty, missing-wallet, malformed-wallet and no-body responses are unknown outcomes
+00:00 +60: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: F7: transfer response integrity the controller does not report a malformed success as success
+00:00 +61: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent a POST response with null timestamps keeps them null
+00:00 +62: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent absent timestamps also stay null (not the current time)
+00:00 +63: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent offset-free audit timestamps are UTC, with 0 to 6 fraction digits
+00:00 +64: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent a malformed present timestamp is an error, not repaired
+00:00 +65: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent the transaction business date keeps its local, as-stored meaning
+00:00 +66: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent write requests carry no audit timestamps (transaction and budget)
+00:00 +67: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent a personal budget without timestamps (the real DTO) parses
+00:00 +68: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_closure_test.dart: Timestamps: nullable, UTC, never invented, never sent an absent profile createdAt is not invented
+00:00 +69: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: accepted input plain digits, with surrounding whitespace and leading zeros
+00:00 +70: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: accepted input the safe maximum is accepted exactly
+00:00 +71: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "-1"
+00:00 +72: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "+1"
+00:00 +73: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "1.5"
+00:00 +74: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "40000.9"
+00:00 +75: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "40000.0"
+00:00 +76: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "1e3"
+00:00 +77: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "1E3"
+00:00 +78: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "40k"
+00:00 +79: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "40K"
+00:00 +80: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "2tr"
+00:00 +81: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "1,000"
+00:00 +82: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "1.000"
+00:00 +83: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "1 000"
+00:00 +84: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "1_000"
+00:00 +85: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "abc"
+00:00 +86: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "12abc"
+00:00 +87: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "abc12"
+00:00 +88: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "0x10"
+00:00 +89: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "٣٤"
+00:00 +90: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "１２"
+00:00 +91: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "--5"
+00:00 +92: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "5-"
+00:00 +93: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "٫5"
+00:00 +94: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount empty / whitespace-only / null are missing, not zero
+00:00 +95: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: safe-integer boundary is checked before any numeric conversion max + 1 and max + 2 are rejected
+00:00 +96: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: safe-integer boundary is checked before any numeric conversion far larger values, including 64-bit and huge strings, are rejected
+00:00 +97: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: safe-integer boundary is checked before any numeric conversion a 16-digit value just below the maximum is exact
+00:00 +98: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules zero only where the endpoint documents it
+00:00 +99: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules optional fields: empty is omitted, but bad text is still an error
+00:00 +100: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules form validator returns null only for valid input
+00:00 +101: D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: int submission-boundary guard rejects out of range and disallowed zero
+00:00 +102: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: invalid amounts send zero requests (repository boundary) wallet opening balance: unsafe or negative is refused, zero is allowed
+00:00 +103: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: invalid amounts send zero requests (repository boundary) transfer: zero, negative and unsafe amounts are refused
+00:00 +104: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: invalid amounts send zero requests (repository boundary) transaction: zero and unsafe amounts are refused
+00:00 +105: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: invalid amounts send zero requests (repository boundary) budget: total and every personal category limit must be positive and safe
+00:00 +106: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: invalid amounts send zero requests (repository boundary) template suggestion: null is allowed, zero or unsafe is refused
+00:00 +107: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: invalid amounts send zero requests (repository boundary) event limits: unsafe values are refused, zero category limit allowed
+00:00 +108: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: exact integer JSON payloads the safe maximum goes out as a JSON integer, IDs unchanged
+00:00 +109: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: exact integer JSON payloads transaction amount is sent unchanged as an integer
+00:00 +110: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: controllers never change state for an invalid amount wallet transfer with an unsafe amount: false, state untouched, no request
+00:00 +111: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T02: controllers never change state for an invalid amount budget save with unsafe or zero limit: false, no request
+00:00 +112: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions a canonical response is accepted exactly
+00:00 +113: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions the safe maximum amount is accepted; maximum + 1 is a data error
+00:00 +114: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions zero amount keeps its meaning and is not treated as missing
+00:00 +115: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions rejects fractional amount
+00:00 +116: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions rejects string amount
+00:00 +117: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions rejects negative amount
+00:00 +118: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions rejects bool amount
+00:00 +119: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions rejects null amount
+00:00 +120: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions rejects exponent amount
+00:00 +121: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions missing amount / id / userId / categoryId / date are data errors
+00:00 +122: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions invalid or non-positive identity and malformed dates are data errors
+00:00 +123: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions nullable optionals stay null; a valid optional is kept
+00:00 +124: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions non-list 2xx, non-object element and non-JSON are explicit errors
+00:00 +125: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions a legitimate empty list stays empty
+00:00 +126: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions summary: missing/malformed totals are errors, a real zero stays zero
+00:00 +127: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions category spending: absent is empty; bad keys/values are errors
+00:00 +128: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions a malformed create response: unknown write outcome, one request, no replay
+00:00 +129: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: wallets canonical wallets are accepted; zero balance is a real zero
+00:00 +130: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: wallets no fallback owner or balance: missing/invalid fields are data errors
+00:00 +131: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: wallets malformed rows are never silently skipped; non-list is an error
+00:00 +132: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: wallets create with a malformed response is an unknown outcome, not a success
+00:00 +133: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: budgets canonical budget: zero category limit and optional list keep meaning
+00:00 +134: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: budgets a month without a budget (204) is null, not an error
+00:00 +135: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: budgets missing/invalid required fields are data errors
+00:00 +136: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: budgets non-list, non-object and write-shape failures
+00:00 +137: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: templates nullable suggestion and description keep their meaning
+00:00 +138: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: templates no fallback category: missing/invalid identity and money are errors
+00:00 +139: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: profile response a canonical response is returned as the confirmed state
+00:00 +140: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: profile response a malformed 2xx never returns the submitted user as confirmed
+00:00 +141: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: profile response a response without a valid id is a data error
+00:00 +142: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: events, member summaries and limits summary figures: exact integers; absent keeps the documented 0; negative net allowed
+00:00 +143: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: events, member summaries and limits fractional, unsafe or non-numeric summary values and bad ids are data errors
+00:00 +144: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: events, member summaries and limits event transactions: non-list and bad rows are errors, empty stays empty
+00:00 +145: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: events, member summaries and limits an event total limit above the safe bound is rejected
+00:00 +146: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +147: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +148: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +149: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +150: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +151: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +152: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +153: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +154: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +155: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +156: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +157: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +158: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +159: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +160: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +161: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +162: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +163: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +164: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +165: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +166: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +167: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +168: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +169: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +170: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +171: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +172: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +173: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +174: D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +175: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +176: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:01 +177: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +178: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +179: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +180: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +181: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +182: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +183: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +184: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +185: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +186: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +187: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +188: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +189: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +190: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +191: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +192: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +193: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +194: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +195: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +196: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +197: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +198: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +199: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +200: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +201: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +202: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +203: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +204: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +205: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +206: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +207: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +208: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +209: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +210: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +211: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +212: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +213: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +214: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +215: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +216: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +217: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +218: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +219: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +220: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +221: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +222: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +223: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +224: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +225: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +226: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +227: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +228: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +229: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +230: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +231: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +232: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +233: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +234: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +235: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +236: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +237: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +238: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +239: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +240: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +241: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +242: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +243: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +244: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +245: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +246: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +247: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +248: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +249: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +250: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:02 +251: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +252: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +253: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +254: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +255: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +256: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +257: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +258: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +259: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +260: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +261: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +262: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +263: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +264: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +265: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +266: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +267: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +268: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +269: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +270: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +271: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +272: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +273: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +274: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +275: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +275: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:03 +276: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +277: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +278: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +279: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +280: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +281: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +282: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +283: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +284: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +285: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +286: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +287: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +288: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +289: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +290: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +291: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +292: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +293: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +294: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +295: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +296: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +297: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +298: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +299: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +300: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +301: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +302: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +303: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +304: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +305: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +306: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +307: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +307: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_state_isolation_test.dart: R2: visible interaction boundary during a held logout profile edit control is disabled and opens nothing
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:03 +308: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:04 +309: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +310: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +310: D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: controller: logout lifecycle remote step failing still completes local cleanup, outcome unverified
+[Auth] logout remote step failed: Exception: boom
+00:04 +311: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +312: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +313: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +314: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +315: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +316: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +317: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +318: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +319: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +320: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +321: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +322: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +323: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +324: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +325: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +326: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +327: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +328: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +329: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +330: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +331: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +332: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +333: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +334: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +335: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +336: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +337: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +338: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +339: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +340: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +341: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +342: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +343: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +344: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +345: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +346: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +347: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +348: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +349: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +350: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +351: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +352: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +353: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +354: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +355: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +356: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +357: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +358: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +359: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +360: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +361: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +362: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +363: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +364: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +365: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +366: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +367: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +368: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +369: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:04 +370: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +371: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +372: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +373: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +374: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +375: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +376: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +377: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +378: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +379: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +380: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +381: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +382: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:05 +383: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:06 +384: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:06 +384: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:06 +384: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +385: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:06 +385: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests C. Both backend logout and Firebase deleteToken() fail -> application does not falsely report successful remote revocation
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK delete error
+00:06 +386: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:06 +386: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +387: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:06 +387: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +388: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:06 +388: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+00:06 +389: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:06 +390: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:06 +391: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Event Details opens the same 4-option method selector
+00:06 +392: D:/HCMUT/K261/dath-cnpm/ass/fe/test/p3_final_06a_test.dart: A1 Wallet header follows theme polarity light keeps approved ink; dark switches to on-dark tokens
+00:06 +393: D:/HCMUT/K261/dath-cnpm/ass/fe/test/p3_final_06a_test.dart: A1 Wallet header follows theme polarity light keeps approved ink; dark switches to on-dark tokens
+00:06 +394: D:/HCMUT/K261/dath-cnpm/ass/fe/test/p3_final_06a_test.dart: A1 Wallet header follows theme polarity light keeps approved ink; dark switches to on-dark tokens
+00:06 +395: D:/HCMUT/K261/dath-cnpm/ass/fe/test/p3_final_06a_test.dart: A1 Wallet header follows theme polarity light keeps approved ink; dark switches to on-dark tokens
+00:06 +396: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +397: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +398: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:06 +399: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:07 +400: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:07 +401: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:07 +402: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:08 +403: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:08 +404: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Demo login navigates to HomeShell, Dock tabs, Finance, Events, and Expense sheet
+00:08 +405: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +406: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +407: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:08 +408: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:09 +408: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:09 +408: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:09 +408: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:09 +409: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Responsive layout at 320dp and 430dp with Reduced Motion renders without overflow
+00:09 +409: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 4. Cross-user revocation remains forbidden
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:09 +410: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Responsive layout at 320dp and 430dp with Reduced Motion renders without overflow
+00:09 +410: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 5. Failed Firebase deleteToken() does not falsely report successful remote revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK storage error
+00:09 +411: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Responsive layout at 320dp and 430dp with Reduced Motion renders without overflow
+00:09 +411: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 6. HTTP 409 recovery succeeds only when: valid new token obtained, differs from conflicting token, backend registration succeeds
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Successfully recovered with fresh token for user 2.
+00:09 +412: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Responsive layout at 320dp and 430dp with Reduced Motion renders without overflow
+00:09 +413: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:09 +413: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 7. HTTP 409 recovery correctly reports failure when any requirement is unmet
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery failed: Exception: API Error [500]: Internal Server Error
+00:09 +414: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:09 +414: D:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 8. User B registers cleanly after User A confirmed logout
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+[FCM] Successfully registered device subscription with backend for user 2.
+00:09 +415: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:09 +416: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:09 +417: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:09 +418: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: Lưu & thêm tiếp keeps the event context
+00:09 +419: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.2 shared responsive shell and dock align with gutters across 360, 390, 430, and 1280x800
+00:09 +420: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.2 shared responsive shell and dock align with gutters across 360, 390, 430, and 1280x800
+00:09 +421: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.2 shared responsive shell and dock align with gutters across 360, 390, 430, and 1280x800
+00:10 +422: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.2 shared responsive shell and dock align with gutters across 360, 390, 430, and 1280x800
+00:10 +423: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.2 shared responsive shell and dock align with gutters across 360, 390, 430, and 1280x800
+00:10 +424: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.2 shared responsive shell and dock align with gutters across 360, 390, 430, and 1280x800
+00:10 +425: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.2 shared responsive shell and dock align with gutters across 360, 390, 430, and 1280x800
+00:11 +426: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: voice and image drafts carrying an event also lock it
+00:11 +427: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_expense_entry_test.dart: voice and image drafts carrying an event also lock it
+00:11 +428: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: WalletsPage keeps selection by wallet ID and reacts to delete
+00:11 +429: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.3 Home uses LuminousSignatureCard hierarchy, high-contrast balance, and crisp responsive heading
+00:11 +430: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.3 Home uses LuminousSignatureCard hierarchy, high-contrast balance, and crisp responsive heading
+00:11 +431: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P2.4.3 Home uses LuminousSignatureCard hierarchy, high-contrast balance, and crisp responsive heading
+00:12 +432: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:12 +433: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:12 +434: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:12 +435: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:12 +436: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Wallet capacity: 7/8 can add, 8/8 blocked, deletion restores
+00:12 +437: D:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: tab switch does not rebuild the hero or the budget summary
+00:12 +438: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P3.2 Production Wallet migration uses FinancialCardSurface, LuminousSignatureCard, hardware-appropriate emblems, and preserves deck mechanics
+00:13 +439: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P3.2 Production Wallet migration uses FinancialCardSurface, LuminousSignatureCard, hardware-appropriate emblems, and preserves deck mechanics
+00:13 +440: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P3.2 Production Wallet migration uses FinancialCardSurface, LuminousSignatureCard, hardware-appropriate emblems, and preserves deck mechanics
+00:14 +441: D:/HCMUT/K261/dath-cnpm/ass/fe/test/activity_luminous_test.dart: P3.2 Production Wallet migration uses FinancialCardSurface, LuminousSignatureCard, hardware-appropriate emblems, and preserves deck mechanics
+00:14 +442: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Profile (Sage Porcelain) uses recipe materials, no legacy panels
+00:14 +443: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Personal Finance (Glacier Teal): no Golden Wave, recipe KPIs
+00:14 +444: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Event page shows exactly one shared dock and navigates
+00:15 +445: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: Event page (Golden Horizon): recipe, no Golden Wave, safe states
+00:15 +446: D:/HCMUT/K261/dath-cnpm/ass/fe/test/widget_test.dart: FinanceComparisonChart keeps tooltips bounded for first, highest, and last bars
+00:15 +447: All tests passed!

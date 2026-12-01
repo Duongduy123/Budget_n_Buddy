@@ -1,5 +1,7 @@
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
+import '../../core/utils/api_fields.dart';
+import '../../core/utils/vnd_amount.dart';
 import '../../domain/entities/budget.dart';
 import '../../domain/entities/transaction.dart';
 import '../../domain/entities/trip.dart';
@@ -16,14 +18,14 @@ class ApiTripRepo implements TripRepo {
       '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
   static int _parseStrictPositiveInt(dynamic val, String fieldName) {
-    if (val is int && val > 0) {
+    if (val is int && val > 0 && val <= VndAmount.maxSafe) {
       return val;
     }
     throw FormatException('$fieldName must be a positive integer, got ${val.runtimeType} ($val)');
   }
 
   static int _parseStrictNonNegativeInt(dynamic val, String fieldName) {
-    if (val is int && val >= 0) {
+    if (val is int && val >= 0 && val <= VndAmount.maxSafe) {
       return val;
     }
     throw FormatException('$fieldName must be a non-negative integer, got ${val.runtimeType} ($val)');
@@ -36,10 +38,9 @@ class ApiTripRepo implements TripRepo {
 
   @override
   Future<List<Trip>> getTrips(int userId) async {
-    final data = await _client.get(ApiConstants.trips);
-    if (data is List) {
-      final futures = data.map((item) async {
-        final tripJson = item as Map<String, dynamic>;
+    final data = await _client.get(ApiConstants.trips, financial: true);
+    {
+      final futures = ApiFields.mapList(data, 'events').map((tripJson) async {
         final tripId = _parseStrictPositiveInt(tripJson['id'], 'Trip id');
 
         int? budgetLimit;
@@ -47,9 +48,9 @@ class ApiTripRepo implements TripRepo {
         if (tripJson.containsKey('totalLimit') && tripJson['totalLimit'] != null) {
           budgetLimit = _parseStrictPositiveInt(tripJson['totalLimit'], 'totalLimit');
         } else {
-          final budgetData = await _client.get('${ApiConstants.trips}/$tripId/budget');
-          if (budgetData != null && budgetData is Map<String, dynamic>) {
-            final lim = budgetData['totalLimit'];
+          final budgetData = await _client.get('${ApiConstants.trips}/$tripId/budget', financial: true);
+          if (budgetData != null) {
+            final lim = ApiFields.map(budgetData, 'event budget')['totalLimit'];
             if (lim != null) {
               budgetLimit = _parseStrictPositiveInt(lim, 'totalLimit');
             }
@@ -59,23 +60,20 @@ class ApiTripRepo implements TripRepo {
         List<TripMember> members = const [];
         // Use embedded members if provided by backend (eliminates N+1 waterfall)
         if (tripJson.containsKey('members') && tripJson['members'] is List) {
-          members = (tripJson['members'] as List)
-              .whereType<Map<String, dynamic>>()
+          members = ApiFields.mapList(tripJson['members'], 'members')
               .map((m) => TripMember.fromJson(m))
               .toList();
         } else {
-          final membersData = await _client.get('${ApiConstants.trips}/$tripId/members');
-          if (membersData is List) {
-            members = membersData
-                .whereType<Map<String, dynamic>>()
-                .map((m) => TripMember.fromJson(m))
-                .toList();
-          }
+          final membersData = await _client.get('${ApiConstants.trips}/$tripId/members', financial: true);
+          members = ApiFields.mapList(membersData, 'members')
+              .map((m) => TripMember.fromJson(m))
+              .toList();
         }
 
         return Trip.fromJson(
           tripJson,
           budgetLimit: budgetLimit,
+          budgetLimitOverride: true,
           members: members,
         );
       });
@@ -83,7 +81,6 @@ class ApiTripRepo implements TripRepo {
       final trips = await Future.wait(futures);
       return trips..sort((a, b) => b.startDate.compareTo(a.startDate));
     }
-    return [];
   }
 
   @override
@@ -92,36 +89,40 @@ class ApiTripRepo implements TripRepo {
       throw ArgumentError('id must be a positive integer');
     }
     try {
-      final data = await _client.get('${ApiConstants.trips}/$id');
-      if (data == null || data is! Map<String, dynamic>) {
-        return null;
+      final raw = await _client.get('${ApiConstants.trips}/$id', financial: true);
+      // 204 is the only documented absence; a malformed 2xx is a data error.
+      if (raw == null) return null;
+      final data = ApiFields.map(raw, 'event');
+      if (ApiFields.id(data, 'id') != id) {
+        throw const ApiDataException(
+          'event id in the response does not match the requested event',
+        );
       }
 
+      // A budget answer, when present, must be an object; a null totalLimit
+      // is the documented tracking-only state, a malformed shape is an error.
       int? budgetLimit;
-      final budgetData = await _client.get('${ApiConstants.trips}/$id/budget');
-      if (budgetData != null && budgetData is Map<String, dynamic>) {
-        final lim = budgetData['totalLimit'];
+      final budgetData = await _client.get('${ApiConstants.trips}/$id/budget', financial: true);
+      if (budgetData != null) {
+        final lim = ApiFields.map(budgetData, 'event budget')['totalLimit'];
         if (lim != null) {
           budgetLimit = _parseStrictPositiveInt(lim, 'totalLimit');
         }
       }
 
-      List<TripMember> members = const [];
-      final membersData = await _client.get('${ApiConstants.trips}/$id/members');
-      if (membersData is List) {
-        members = membersData
-            .whereType<Map<String, dynamic>>()
-            .map((m) => TripMember.fromJson(m))
-            .toList();
-      }
+      final membersData = await _client.get('${ApiConstants.trips}/$id/members', financial: true);
+      final members = ApiFields.mapList(membersData, 'members')
+          .map((m) => TripMember.fromJson(m))
+          .toList();
 
       return Trip.fromJson(
         data,
         budgetLimit: budgetLimit,
+        budgetLimitOverride: true,
         members: members,
       );
     } catch (e) {
-      if (e.toString().contains('404')) {
+      if (e is! ApiDataException && e.toString().contains('404')) {
         return null;
       }
       rethrow;
@@ -137,6 +138,10 @@ class ApiTripRepo implements TripRepo {
       throw ArgumentError('Ngày kết thúc không thể trước ngày bắt đầu.');
     }
 
+    // Exact whole-VND bound before any request (documented null = no limit).
+    final limit = trip.budgetLimit;
+    if (limit != null) VndAmount.requireValid(limit, name: 'budgetLimit');
+
     final body = <String, dynamic>{
       'name': trip.name,
       'startDate': _formatDate(trip.startDate),
@@ -144,30 +149,41 @@ class ApiTripRepo implements TripRepo {
       if (trip.budgetLimit != null) 'totalLimit': trip.budgetLimit,
     };
 
-    final data = await _client.post(ApiConstants.trips, body: body);
-    if (data != null && data is Map<String, dynamic>) {
-      final tripId = _parseStrictPositiveInt(data['id'], 'Trip id');
+    final data = await _client.post(ApiConstants.trips, body: body, financial: true);
+    // The event is created once the 2xx arrives: from here on a malformed body
+    // is an UNKNOWN write outcome, never a definite failure.
+    final created = ApiFields.decodeWrite(() {
+      final json = ApiFields.map(data, 'event', write: true);
+      _parseStrictPositiveInt(json['id'], 'Trip id');
+      return json;
+    });
+    final tripId = created['id'] as int;
 
-      List<TripMember> members = const [];
-      try {
-        final membersData = await _client.get('${ApiConstants.trips}/$tripId/members');
-        if (membersData is List) {
-          members = membersData
-              .whereType<Map<String, dynamic>>()
-              .map((m) => TripMember.fromJson(m))
-              .toList();
-        }
-      } catch (_) {
-        members = trip.members;
-      }
-
-      return Trip.fromJson(
-        data,
-        budgetLimit: trip.budgetLimit,
-        members: members,
-      );
+    // Members are the server's, never the submitted ones. A failed follow-up
+    // read does not undo the confirmed creation: the list is then unknown
+    // (empty), not substituted from the request.
+    var members = const <TripMember>[];
+    try {
+      final membersData = await _client.get('${ApiConstants.trips}/$tripId/members', financial: true);
+      members = ApiFields.mapList(membersData, 'members')
+          .map((m) => TripMember.fromJson(m))
+          .toList();
+    } catch (_) {
+      members = const [];
     }
-    throw Exception('Không nhận được phản hồi tạo chuyến đi từ server.');
+
+    return ApiFields.decodeWrite(
+      () => Trip.fromJson(
+        created,
+        // The submitted limit is used ONLY when the response omits the field
+        // entirely; any present response value is validated and authoritative.
+        budgetLimit:
+            (created.containsKey('totalLimit') || created.containsKey('budgetLimit'))
+            ? null
+            : trip.budgetLimit,
+        members: members,
+      ),
+    );
   }
 
   @override
@@ -181,6 +197,10 @@ class ApiTripRepo implements TripRepo {
     if (trip.endDate!.isBefore(trip.startDate)) {
       throw ArgumentError('Ngày kết thúc không thể trước ngày bắt đầu.');
     }
+    // Validate before the first request: the budget-limit step runs AFTER the
+    // trip PUT commits, so a late rejection would leave a partial update.
+    final newLimit = trip.budgetLimit;
+    if (newLimit != null) VndAmount.requireValid(newLimit, name: 'budgetLimit');
 
     final body = <String, dynamic>{
       'name': trip.name,
@@ -188,8 +208,22 @@ class ApiTripRepo implements TripRepo {
       'endDate': _formatDate(trip.endDate!),
     };
 
-    final data = await _client.put('${ApiConstants.trips}/${trip.id}', body: body);
-    if (data != null && data is Map<String, dynamic>) {
+    final data = await _client.put('${ApiConstants.trips}/${trip.id}', body: body, financial: true);
+    {
+      final tripJson = ApiFields.decodeWrite(() => ApiFields.map(data, 'event', write: true));
+      // Validate the whole PUT response BEFORE any subsequent mutation.
+      // Identity first: a missing/invalid ID or one belonging to another event
+      // is an unknown write outcome; the budget PUT below is then not sent.
+      ApiFields.decodeWrite(() {
+        final returnedId = ApiFields.id(tripJson, 'id', write: true);
+        if (returnedId != trip.id) {
+          throw const ApiDataException(
+            'event id in the response does not match the updated event',
+            writeOutcomeUnknown: true,
+          );
+        }
+        Trip.fromJson(tripJson, members: trip.members);
+      });
       // Explicitly support updating budget limit, including switching to tracking-only (totalLimit: null)
       try {
         await updateBudgetLimit(trip.id!, trip.budgetLimit);
@@ -197,7 +231,7 @@ class ApiTripRepo implements TripRepo {
         // Fetch actual persisted budget from backend to avoid presenting stale/falsified authoritative data
         int? persistedLimit;
         try {
-          final budgetData = await _client.get('${ApiConstants.trips}/${trip.id}/budget');
+          final budgetData = await _client.get('${ApiConstants.trips}/${trip.id}/budget', financial: true);
           if (budgetData is Map<String, dynamic>) {
             final lim = budgetData['totalLimit'];
             if (lim != null) {
@@ -212,13 +246,15 @@ class ApiTripRepo implements TripRepo {
         );
       }
 
-      return Trip.fromJson(
-        data,
-        budgetLimit: trip.budgetLimit,
-        members: trip.members,
+      return ApiFields.decodeWrite(
+        () => Trip.fromJson(
+          tripJson,
+          budgetLimit: trip.budgetLimit, // confirmed by the budget PUT above
+          budgetLimitOverride: true,
+          members: trip.members,
+        ),
       );
     }
-    throw Exception('Không thể cập nhật chuyến đi trên server.');
   }
 
   @override
@@ -247,8 +283,8 @@ class ApiTripRepo implements TripRepo {
   @override
   Future<void> updateBudgetLimit(int tripId, int? totalLimit) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    if (totalLimit != null && totalLimit <= 0) {
-      throw ArgumentError('totalLimit must be positive if specified');
+    if (totalLimit != null) {
+      VndAmount.requireValid(totalLimit, name: 'totalLimit');
     }
     await _client.put(
       '${ApiConstants.trips}/$tripId/budget',
@@ -259,29 +295,24 @@ class ApiTripRepo implements TripRepo {
   @override
   Future<List<CategoryBudgetLimit>> getGroupCategoryLimits(int tripId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    final data = await _client.get('${ApiConstants.trips}/$tripId/budget/categories');
-    if (data is List) {
-      return data.map((item) {
-        final m = item as Map<String, dynamic>;
-        final budgetId = _parseStrictNullablePositiveInt(m['groupBudgetId'], 'groupBudgetId');
-        final categoryId = _parseStrictPositiveInt(m['categoryId'], 'categoryId');
-        final limit = _parseStrictNonNegativeInt(m['limit'], 'limit');
-
-        return CategoryBudgetLimit(
-          budgetId: budgetId,
-          categoryId: categoryId,
-          limit: limit,
-        );
-      }).toList();
-    }
-    return [];
+    final data = await _client.get('${ApiConstants.trips}/$tripId/budget/categories', financial: true);
+    return ApiFields.mapList(data, 'category limits').map((m) {
+      final budgetId = _parseStrictNullablePositiveInt(m['groupBudgetId'], 'groupBudgetId');
+      final categoryId = _parseStrictPositiveInt(m['categoryId'], 'categoryId');
+      final limit = _parseStrictNonNegativeInt(m['limit'], 'limit');
+      return CategoryBudgetLimit(
+        budgetId: budgetId,
+        categoryId: categoryId,
+        limit: limit,
+      );
+    }).toList();
   }
 
   @override
   Future<void> setGroupCategoryLimit(int tripId, int categoryId, int limit) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
     if (categoryId <= 0) throw ArgumentError('categoryId must be a positive integer');
-    if (limit < 0) throw ArgumentError('limit must be non-negative');
+    VndAmount.requireValid(limit, name: 'limit', allowZero: true);
     await _client.put(
       '${ApiConstants.trips}/$tripId/budget/categories/$categoryId',
       body: {'limit': limit},
@@ -298,14 +329,8 @@ class ApiTripRepo implements TripRepo {
   @override
   Future<List<TripMember>> getMembers(int tripId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    final data = await _client.get('${ApiConstants.trips}/$tripId/members');
-    if (data is List) {
-      return data
-          .whereType<Map<String, dynamic>>()
-          .map((m) => TripMember.fromJson(m))
-          .toList();
-    }
-    return [];
+    final data = await _client.get('${ApiConstants.trips}/$tripId/members', financial: true);
+    return ApiFields.mapList(data, 'members').map((m) => TripMember.fromJson(m)).toList();
   }
 
   @override
@@ -331,26 +356,18 @@ class ApiTripRepo implements TripRepo {
   @override
   Future<List<Transaction>?> getEventTransactions(int tripId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    final data = await _client.get(ApiConstants.eventTransactions(tripId));
-    if (data is List) {
-      return data
-          .whereType<Map<String, dynamic>>()
-          .map(Transaction.fromJson)
-          .toList();
-    }
-    return const [];
+    final data = await _client.get(ApiConstants.eventTransactions(tripId), financial: true);
+    return ApiFields.mapList(data, 'event transactions')
+        .map(Transaction.fromJson)
+        .toList();
   }
 
   @override
   Future<List<EventMemberSummary>?> getMemberSummaries(int tripId) async {
     if (tripId <= 0) throw ArgumentError('tripId must be a positive integer');
-    final data = await _client.get(ApiConstants.eventMemberSummary(tripId));
-    if (data is List) {
-      return data
-          .whereType<Map<String, dynamic>>()
-          .map(EventMemberSummary.fromJson)
-          .toList();
-    }
-    return const [];
+    final data = await _client.get(ApiConstants.eventMemberSummary(tripId), financial: true);
+    return ApiFields.mapList(data, 'member summaries')
+        .map(EventMemberSummary.fromJson)
+        .toList();
   }
 }

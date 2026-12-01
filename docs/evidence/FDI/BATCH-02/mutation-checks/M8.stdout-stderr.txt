@@ -1,0 +1,135 @@
+MUTATION M8 (T06): safe-range check removed from response money
+file: lib/core/utils/api_fields.dart
+test: test/financial_boundary_test.dart
+direct exit status of the mutated run: 1
+restored sha256 matches original: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart
+00:00 +0: T02: invalid amounts send zero requests (repository boundary) wallet opening balance: unsafe or negative is refused, zero is allowed
+00:00 +1: T02: invalid amounts send zero requests (repository boundary) transfer: zero, negative and unsafe amounts are refused
+00:00 +2: T02: invalid amounts send zero requests (repository boundary) transaction: zero and unsafe amounts are refused
+00:00 +3: T02: invalid amounts send zero requests (repository boundary) budget: total must be positive and safe; a zero category limit is allowed
+00:00 +4: T02: invalid amounts send zero requests (repository boundary) template suggestion: null is allowed, zero or unsafe is refused
+00:00 +5: T02: invalid amounts send zero requests (repository boundary) event limits: unsafe values are refused, zero category limit allowed
+00:00 +6: T02: exact integer JSON payloads the safe maximum goes out as a JSON integer, IDs unchanged
+00:00 +7: T02: exact integer JSON payloads transaction amount is sent unchanged as an integer
+00:00 +8: T02: controllers never change state for an invalid amount wallet transfer with an unsafe amount: false, state untouched, no request
+00:00 +9: T02: controllers never change state for an invalid amount budget save with unsafe or zero limit: false, no request
+00:00 +10: T06: transactions a canonical response is accepted exactly
+00:00 +11: T06: transactions the safe maximum amount is accepted; maximum + 1 is a data error
+00:00 +11 -1: T06: transactions the safe maximum amount is accepted; maximum + 1 is a data error [E]
+  Expected: throws <Instance of 'ApiDataException'>
+    Actual: <Instance of 'Future<List<Transaction>>'>
+     Which: emitted [Instance of 'Transaction']
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\financial_boundary_test.dart 317:15           main.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         _CustomZone.registerUnaryCallback
+  test\financial_boundary_test.dart 312:12           main.<fn>.<fn>
+  
+00:00 +11 -1: T06: transactions zero amount keeps its meaning and is not treated as missing
+00:00 +12 -1: T06: transactions rejects fractional amount
+00:00 +13 -1: T06: transactions rejects string amount
+00:00 +14 -1: T06: transactions rejects negative amount
+00:00 +15 -1: T06: transactions rejects bool amount
+00:00 +16 -1: T06: transactions rejects null amount
+00:00 +17 -1: T06: transactions rejects exponent amount
+00:00 +18 -1: T06: transactions missing amount / id / userId / categoryId / date are data errors
+00:00 +19 -1: T06: transactions invalid or non-positive identity and malformed dates are data errors
+00:00 +20 -1: T06: transactions nullable optionals stay null; a valid optional is kept
+00:00 +21 -1: T06: transactions non-list 2xx, non-object element and non-JSON are explicit errors
+00:00 +22 -1: T06: transactions a legitimate empty list stays empty
+00:00 +23 -1: T06: transactions summary: missing/malformed totals are errors, a real zero stays zero
+00:00 +23 -2: T06: transactions summary: missing/malformed totals are errors, a real zero stays zero [E]
+  Expected: throws <Instance of 'ApiDataException'>
+    Actual: <Instance of 'Future<int>'>
+     Which: emitted <9007199254740992>
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\financial_boundary_test.dart 425:15           main.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         _CustomZone.registerUnaryCallback
+  test\financial_boundary_test.dart 420:16           main.<fn>.<fn>
+  
+00:00 +23 -2: T06: transactions category spending: absent is empty; bad keys/values are errors
+00:00 +24 -2: T06: transactions a malformed create response: unknown write outcome, one request, no replay
+00:00 +25 -2: T06: wallets canonical wallets are accepted; zero balance is a real zero
+00:00 +26 -2: T06: wallets no fallback owner or balance: missing/invalid fields are data errors
+00:00 +26 -3: T06: wallets no fallback owner or balance: missing/invalid fields are data errors [E]
+  Expected: throws <Instance of 'ApiDataException'>
+    Actual: <Instance of 'Future<List<Wallet>>'>
+     Which: emitted [Instance of 'Wallet']
+  {balance: 9007199254740992}
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\financial_boundary_test.dart 519:17           main.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         _CustomZone.registerUnaryCallback
+  test\financial_boundary_test.dart 504:11           main.<fn>.<fn>
+  
+00:00 +26 -3: T06: wallets malformed rows are never silently skipped; non-list is an error
+00:00 +27 -3: T06: wallets create with a malformed response is an unknown outcome, not a success
+00:00 +28 -3: T06: budgets canonical budget: zero category limit and optional list keep meaning
+00:00 +29 -3: T06: budgets a month without a budget (204) is null, not an error
+00:00 +30 -3: T06: budgets missing/invalid required fields are data errors
+00:00 +30 -4: T06: budgets missing/invalid required fields are data errors [E]
+  Expected: throws <Instance of 'ApiDataException'>
+    Actual: <Instance of 'Future<List<Budget>>'>
+     Which: emitted [Instance of 'Budget']
+  {totalLimit: 9007199254740992}
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\financial_boundary_test.dart 614:15           main.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         _CustomZone.registerUnaryCallback
+  test\financial_boundary_test.dart 585:9            main.<fn>.<fn>
+  
+00:00 +30 -4: T06: budgets non-list, non-object and write-shape failures
+00:00 +31 -4: T06: templates nullable suggestion and description keep their meaning
+00:00 +32 -4: T06: templates no fallback category: missing/invalid identity and money are errors
+00:00 +32 -5: T06: templates no fallback category: missing/invalid identity and money are errors [E]
+  Expected: throws <Instance of 'ApiDataException'>
+    Actual: <Instance of 'Future<List<ActivityTemplate>>'>
+     Which: emitted [Instance of 'ActivityTemplate']
+  {suggestedAmount: 9007199254740992}
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\financial_boundary_test.dart 677:17           main.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         _CustomZone.registerUnaryCallback
+  test\financial_boundary_test.dart 664:11           main.<fn>.<fn>
+  
+00:00 +32 -5: T06: profile response a canonical response is returned as the confirmed state
+00:00 +33 -5: T06: profile response a malformed 2xx never returns the submitted user as confirmed
+00:00 +34 -5: T06: profile response a response without a valid id is a data error
+00:00 +35 -5: T06: events, member summaries and limits summary figures: exact integers; absent keeps the documented 0; negative net allowed
+00:00 +36 -5: T06: events, member summaries and limits fractional, unsafe or non-numeric summary values and bad ids are data errors
+00:00 +36 -6: T06: events, member summaries and limits fractional, unsafe or non-numeric summary values and bad ids are data errors [E]
+  Expected: throws <Instance of 'ApiDataException'>
+    Actual: <Instance of 'Future<List<EventMemberSummary>?>'>
+     Which: emitted [Instance of 'EventMemberSummary']
+  {unallocatedAmount: 9007199254740992}
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\financial_boundary_test.dart 775:15           main.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         _CustomZone.registerUnaryCallback
+  test\financial_boundary_test.dart 775:9            main.<fn>.<fn>
+  
+00:00 +36 -6: T06: events, member summaries and limits event transactions: non-list and bad rows are errors, empty stays empty
+00:00 +37 -6: T06: events, member summaries and limits an event total limit above the safe bound is rejected
+00:00 +38 -6: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: budgets missing/invalid required fields are data errors
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: events, member summaries and limits fractional, unsafe or non-numeric summary values and bad ids are data errors
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: templates no fallback category: missing/invalid identity and money are errors
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_boundary_test.dart: T06: transactions summary: missing/malformed totals are errors, a real zero stays zero
+  ... and 2 more

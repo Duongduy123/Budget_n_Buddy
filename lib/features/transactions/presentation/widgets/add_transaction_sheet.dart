@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/category_chip.dart';
@@ -116,10 +116,10 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final rawAmount = int.tryParse(
-      _amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
-    );
-    if (rawAmount == null || rawAmount <= 0) {
+    // Validate the ORIGINAL text (plain digits, > 0, JS-safe); never strip it.
+    final amountResult = VndAmount.parse(_amountCtrl.text);
+    final rawAmount = amountResult.value;
+    if (!amountResult.isValid || rawAmount == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Vui lòng nhập số tiền hợp lệ lớn hơn 0'),
@@ -254,7 +254,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
               TextFormField(
                 controller: _amountCtrl,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                // no digit filter: the original text is validated (VndAmount), never rewritten
                 autofocus: widget.initialAmount == null || widget.initialAmount == 0,
                 style: const TextStyle(
                   fontSize: 26,
@@ -273,12 +273,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                   prefixIcon: const Icon(Icons.payments_outlined, color: AppColors.primary),
                   fillColor: AppColors.primaryLight.withValues(alpha: 0.5),
                 ),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) return 'Vui lòng nhập số tiền';
-                  final num = int.tryParse(val.replaceAll(RegExp(r'[^0-9]'), ''));
-                  if (num == null || num <= 0) return 'Số tiền phải lớn hơn 0';
-                  return null;
-                },
+                validator: (val) => VndAmount.validate(val),
               ),
               const SizedBox(height: 16),
 

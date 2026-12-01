@@ -6,7 +6,7 @@ class User {
   final String currency;
   final bool notificationsEnabled;
   final bool budgetAlertsEnabled;
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
   const User({
     required this.id,
@@ -16,7 +16,7 @@ class User {
     this.currency = 'VND',
     this.notificationsEnabled = true,
     this.budgetAlertsEnabled = true,
-    required this.createdAt,
+    this.createdAt,
   });
 
   User copyWith({
