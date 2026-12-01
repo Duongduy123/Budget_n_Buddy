@@ -1,0 +1,46 @@
+MUTATION M2c (R2): repository accepts profile writes during logout
+file: lib/data/repos/api_auth_repo.dart
+restored sha256 matches original: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart
+00:00 +0: repo: remote logout outcome (FDI-024) cookie-only session: one Bearer-less POST with CSRF, confirmed
+00:00 +1: repo: remote logout outcome (FDI-024) Bearer session: one POST, no CSRF bootstrap, confirmed
+00:00 +2: repo: remote logout outcome (FDI-024) no known session: nothing is sent, notAttempted
+00:00 +3: repo: remote logout outcome (FDI-024) server error is unverified, local state still cleared
+00:00 +4: repo: remote logout outcome (FDI-024) timeout is unverified (3 s bound), credentials cleared
+00:03 +5: controller: logout lifecycle marks logout in progress immediately; reentrant calls share one run
+00:03 +6: controller: logout lifecycle remote step failing still completes local cleanup, outcome unverified
+[Auth] logout remote step failed: Exception: boom
+00:03 +7: controller: logout lifecycle unverified outcome is exposed, never reported as confirmed
+00:03 +8: controller: logout lifecycle 401 from the logout request does not start a second logout
+00:03 +9: controller: logout lifecycle the controller itself refuses profile writes during logout (entry guard)
+00:03 +10: controller: logout lifecycle push-unregister hook runs before the remote logout
+00:03 +11: controller: stale authentication completions checkAuth pending while logout runs cannot restore the old account
+00:03 +12: controller: stale authentication completions login pending while logout runs cannot sign the account in
+00:03 +13: controller: stale authentication completions a failed restore clears the previously restored user
+00:03 +14: controller: stale authentication completions a profile update completing after logout does not revive the user
+00:03 +15: controller: stale authentication completions a newer login is not affected by an older, slower restore
+00:03 +16: R1: repository and credential persistence fence A's held token write cannot overtake or overwrite B (storage order)
+00:03 +17: R1: repository and credential persistence fence A response arriving while B is pending installs nothing
+00:03 +18: R1: repository and credential persistence fence B completing first, then A's late answer: B state unchanged
+00:03 +19: R1: repository and credential persistence fence a stale restore failure never clears B's newer credentials
+00:03 +20: R1: repository and credential persistence fence logout start invalidates pending login but keeps the captured credential
+00:03 +21: R1: repository and credential persistence fence a profile write answered after logout began never replaces the cache
+00:03 +22: R2: logout action-entry barrier held logout: zero new profile requests at controller and repository
+00:03 +22 -1: R2: logout action-entry barrier held logout: zero new profile requests at controller and repository [E]
+  Expected: throws <Instance of 'StaleAuthOperation'>
+    Actual: <Instance of 'Future<User>'>
+     Which: emitted <Instance of 'User'>
+  
+  package:matcher                                    expectLater
+  package:flutter_test/src/widget_tester.dart 507:8  expectLater
+  test\account_logout_test.dart 591:15               main.<fn>.<fn>
+  ===== asynchronous gap ===========================
+  dart:async                                         _CustomZone.registerUnaryCallback
+  test\account_logout_test.dart 588:9                main.<fn>.<fn>
+  
+00:03 +22 -1: R2: logout action-entry barrier a profile write already in flight cannot repopulate the user after logout
+00:03 +23 -1: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_logout_test.dart: R2: logout action-entry barrier held logout: zero new profile requests at controller and repository

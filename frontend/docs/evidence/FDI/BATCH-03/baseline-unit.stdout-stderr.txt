@@ -1,0 +1,32 @@
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/unit_test.dart
+00:00 +0: Formatters Unit Tests formatVND formats positive numbers correctly
+00:00 +1: Formatters Unit Tests formatVND formats negative numbers correctly
+00:00 +2: Formatters Unit Tests formatDate and formatFullDate work reliably
+00:00 +3: MockAiParserService Unit Tests parses Grab transport description correctly
+00:01 +4: MockAiParserService Unit Tests parses meal description with amount correctly
+00:02 +5: MockAiParserService Unit Tests parses coffee description correctly
+00:03 +6: SearchAndFilterTransactions Unit Tests filters by categoryId
+00:03 +7: SearchAndFilterTransactions Unit Tests filters by query
+00:03 +8: SearchAndFilterTransactions Unit Tests sorts by amount descending
+00:03 +9: Dashboard and Budget Use Cases Unit Tests GetDashboardSummary calculates totals for demo user
+00:03 +9 -1: Dashboard and Budget Use Cases Unit Tests GetDashboardSummary calculates totals for demo user [E]
+  Expected: a value greater than <0>
+    Actual: <0>
+     Which: is not a value greater than <0>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\unit_test.dart 134:7                           main.<fn>.<fn>
+  
+00:03 +9 -1: Dashboard and Budget Use Cases Unit Tests GetBudgetProgress calculates budget usage correctly
+00:03 +10 -1: TripController and MockTripRepo Unit Tests loads seed trips for demo user
+00:03 +11 -1: TripController and MockTripRepo Unit Tests adds a new trip successfully
+00:03 +12 -1: TripController and MockTripRepo Unit Tests adds and removes a trip member
+00:03 +13 -1: TripController and MockTripRepo Unit Tests deletes a trip
+00:03 +14 -1: Category Identity & Fallback Regression Tests Category.resolve preserves genuine category ID and does not forge fallback 8
+00:03 +15 -1: Category Identity & Fallback Regression Tests AiParserService produces nullable categoryId for ambiguous input without forging ID 8
+00:04 +16 -1: Category Identity & Fallback Regression Tests Category spending JSON object with String keys safely deserializes to Integer keys
+00:04 +17 -1: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/unit_test.dart: Dashboard and Budget Use Cases Unit Tests GetDashboardSummary calculates totals for demo user

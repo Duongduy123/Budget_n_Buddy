@@ -1,0 +1,14 @@
+M1 T02 exit=1 restored=True failing-test-lines=2 | values above the safe maximum are not rejected before conversion
+M2 T02 exit=1 restored=True failing-test-lines=22 | input is no longer required to be plain digits (partial match)
+M3 T02 exit=1 restored=True failing-test-lines=3 | zero accepted where the endpoint forbids it
+M4 T02 exit=1 restored=True failing-test-lines=2 | transfer boundary guard removed (invalid amount reaches the network)
+M5 T02 exit=1 restored=True failing-test-lines=1 | budget total guard removed
+M6 T02 exit=1 restored=True failing-test-lines=1 | transfer dialog strips characters instead of validating the original text
+M7 T06 exit=1 restored=True failing-test-lines=9 | money coerced with toInt (fractional amounts accepted)
+M8 T06 exit=1 restored=True failing-test-lines=6 | safe-range check removed from response money
+M9 T06 exit=1 restored=True failing-test-lines=1 | wallet owner falls back to user 1
+M10 T06 exit=1 restored=True failing-test-lines=1 | malformed profile 2xx returns the submitted user as confirmed
+M11 T06 exit=1 restored=True failing-test-lines=5 | malformed list rows are silently skipped
+M12 T06 exit=1 restored=True failing-test-lines=1 | missing/fractional category limit becomes zero
+M13 T06 exit=1 restored=True failing-test-lines=1 | missing spending total becomes a real-looking zero
+M14 T06 exit=1 restored=True failing-test-lines=1 | missing transaction date becomes now

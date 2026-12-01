@@ -1,0 +1,60 @@
+MUTATION T05g: a new transfer is allowed while one is unresolved
+file: lib/features/wallets/presentation/controllers/wallet_controller.dart
+exit=1
+restored identical: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart
+00:00 +0: T03: member identity comes from the entered email or a real server id addMemberByEmail sends exactly the trimmed email (no id, no name)
+00:00 +1: T03: member identity comes from the entered email or a real server id invalid emails send nothing
+00:00 +2: T03: member identity comes from the entered email or a real server id addMember by real id sends that id; non-positive/unsafe ids send nothing
+00:00 +3: T03: member identity comes from the entered email or a real server id after a confirmed add, members are the SERVER list (nothing local is invented)
+00:00 +4: T03: member identity comes from the entered email or a real server id a failed add (404/400) adds nobody and does not reload
+00:00 +5: T03: member identity comes from the entered email or a real server id confirmed mutation + failed member reload: true, honest message, no fake member
+00:00 +6: T03: member identity comes from the entered email or a real server id malformed member reload is not turned into members
+00:00 +7: T03: member identity comes from the entered email or a real server id the dialog collects only an email and returns it trimmed
+00:00 +8: T04: wallet metadata updates never carry the balance PUT contains only the contracted metadata fields
+00:00 +9: T04: wallet metadata updates never carry the balance opening balance is still sent on creation (zero allowed) and transfers are unchanged
+00:00 +10: T04: wallet metadata updates never carry the balance a changed balance cannot be saved or shown as confirmed (no request)
+00:00 +11: T04: wallet metadata updates never carry the balance an unchanged-balance metadata edit is sent and the list reloaded from the server
+00:00 +12: T05: operation record keys are random, short enough and unique per intent
+00:00 +13: T05: operation record JSON round trip is exact; malformed records are rejected, not repaired
+00:00 +14: T05: operation record repository: key must be 1-100 characters; absent key sends no field
+00:00 +15: T05: transfer intent, persistence and recovery one stable key per intent; exact integer payload; success clears the record
+00:00 +16: T05: transfer intent, persistence and recovery persistence failure produces zero requests
+00:00 +17: T05: transfer intent, persistence and recovery persistence failure with the real preferences store: zero requests
+00:00 +18: T05: transfer intent, persistence and recovery invalid amounts create no intent and send nothing
+00:00 +19: T05: transfer intent, persistence and recovery concurrent confirmations create ONE intent and ONE request
+00:00 +20: T05: transfer intent, persistence and recovery timeout: no automatic replay; explicit recovery resends the identical key and body
+00:00 +21: T05: transfer intent, persistence and recovery a new transfer is refused while an intent is unresolved (no fresh key)
+00:00 +21 -1: T05: transfer intent, persistence and recovery a new transfer is refused while an intent is unresolved (no fresh key) [E]
+  Expected: <1>
+    Actual: <2>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\financial_mutation_safety_test.dart 536:9      main.<fn>.<fn>
+  
+00:00 +21 -1: T05: transfer intent, persistence and recovery a malformed successful response remains uncertain
+00:00 +22 -1: T05: transfer intent, persistence and recovery a valid replay response confirms the operation without a historical receipt
+00:00 +23 -1: T05: transfer intent, persistence and recovery 409 conflict: persisted, no replacement key, no automatic resend; acknowledgement is explicit
+00:00 +23 -2: T05: transfer intent, persistence and recovery 409 conflict: persisted, no replacement key, no automatic resend; acknowledgement is explicit [E]
+  Expected: <1>
+    Actual: <2>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\financial_mutation_safety_test.dart 601:7      main.<fn>.<fn>
+  
+00:00 +23 -2: T05: transfer intent, persistence and recovery 400 is a definitive rejection (record cleared, a new intent may start); 404 on first send too
+00:00 +24 -2: T05: transfer intent, persistence and recovery 404 during RECOVERY stays unresolved (the original may have applied)
+00:00 +25 -2: T05: transfer intent, persistence and recovery the pending operation survives an application restart (durable store)
+00:00 +26 -2: T05: transfer intent, persistence and recovery account switch: B never sees or dispatches A's pending transfer; A gets it back
+00:00 +27 -2: T05: transfer intent, persistence and recovery a late completion cannot touch a newer account's state; A's own record is settled
+00:00 +28 -2: T05: transfer intent, persistence and recovery a record owned by another account or a corrupt record is never restored
+00:00 +29 -2: wallet page: pending transfer panel and read-only balance an unresolved transfer shows a recovery panel; recovery resends the same request
+00:01 +30 -2: wallet page: pending transfer panel and read-only balance the edit dialog shows the balance read-only and the saved PUT omits it
+00:01 +31 -2: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T05: transfer intent, persistence and recovery 409 conflict: persisted, no replacement key, no automatic resend; acknowledgement is explicit
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_mutation_safety_test.dart: T05: transfer intent, persistence and recovery a new transfer is refused while an intent is unresolved (no fresh key)

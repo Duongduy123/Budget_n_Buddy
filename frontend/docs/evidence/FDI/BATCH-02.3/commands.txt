@@ -1,0 +1,2 @@
+flutter test --no-pub --reporter expanded test/financial_response_boundary_test.dart test/trip_api_test.dart test/financial_boundary_closure_test.dart test/financial_boundary_test.dart test/event_workspace_test.dart
+flutter analyze

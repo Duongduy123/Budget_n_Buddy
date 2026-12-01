@@ -1,0 +1,25 @@
+ M lib/app.dart
+ M lib/data/repos/api_auth_repo.dart
+ M lib/data/repos/mock_auth_repo.dart
+ M lib/domain/repos/auth_repo.dart
+ M lib/features/ai_buddy/data/models/buddy_chat_message.dart
+ M lib/features/ai_buddy/presentation/controllers/buddy_controller.dart
+ M lib/features/ai_buddy/presentation/widgets/buddy_action_card.dart
+ M lib/features/auth/presentation/controllers/auth_controller.dart
+ M lib/features/budgets/presentation/controllers/budget_controller.dart
+ M lib/features/dashboard/presentation/controllers/dashboard_controller.dart
+ M lib/features/templates/presentation/controllers/template_controller.dart
+ M lib/features/transactions/presentation/controllers/transaction_controller.dart
+ M lib/features/wallets/presentation/controllers/wallet_controller.dart
+?? docs/FDI-00_DECISION_REGISTER.md
+?? docs/FDI-00_REMEDIATION_PLAN.md
+?? docs/FDI-00_SONNET_A_TASK_CONTRACTS.md
+?? docs/FDI-02-T01-IMPLEMENTATION-REPORT.md
+?? docs/FDI-02-T01-INDEPENDENT-REVIEW-REPORT.md
+?? docs/FDI-02-T01-READINESS-REPORT.md
+?? docs/FRONTEND_DATA_INTEGRITY_AUDIT.md
+?? docs/evidence/FDI/
+?? test/account_logout_test.dart
+?? test/account_state_isolation_test.dart
+?? test/buddy_account_isolation_test.dart
+?? test/support/

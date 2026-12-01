@@ -1,0 +1,30 @@
+[web-test] BEGIN
+[web-test] PASS platform is compiled Flutter Web (kIsWeb)
+[web-test] PASS premise: a plain decoder normalizes 40000.0, 1e3 and 9007199254740990.5 into ints
+[web-test] PASS typed input: safe maximum exact, max+1 and max+2 rejected
+[web-test] PASS decimal/exponent/rounding money token 40000.0 is rejected
+[web-test] PASS decimal/exponent/rounding money token 1e3 is rejected
+[web-test] PASS decimal/exponent/rounding money token 1E3 is rejected
+[web-test] PASS decimal/exponent/rounding money token 9007199254740990.5 is rejected
+[web-test] PASS decimal/exponent/rounding money token 1.0e0 is rejected
+[web-test] PASS unsafe integer money token 9007199254740992 is rejected
+[web-test] PASS unsafe integer money token 9007199254740993 is rejected
+[web-test] PASS unsafe integer money token 9007199254740995 is rejected
+[web-test] PASS negative money token -1 is rejected
+[web-test] PASS fractional money token 150.5 is rejected
+[web-test] PASS inexact and unsafe ID tokens 5.0 and 9007199254740993 are rejected
+[web-test] PASS canonical integers 0, 40000 and the safe maximum are accepted exactly
+[web-test] PASS signed netBalance: -250 accepted, -250.0 rejected
+[web-test] PASS nullable field stays null; zero amount stays zero
+[web-test] PASS string content with number-like text is preserved untouched
+[web-test] PASS non-JSON 201 to a write is an unknown outcome carrying HTTP 201
+[web-test] PASS HTTP 204 is absence for a month budget; empty/null 200 is a data error
+[web-test] PASS transaction business date with an offset is rejected; offset-free accepted
+[web-test] PASS event date-time shape is rejected; YYYY-MM-DD accepted
+[web-test] PASS malformed event detail is an error, 204 is absence
+[web-test] PASS canonical wallet list with an id token 7 is accepted
+[web-test] SUMMARY pass=24 fail=0 expected=24
+[web-test] RESULT OK
+RUNNER pass=24 fail=0 expected=24 finished=true
+RUNNER foreignRequests=[] pageErrors=[]
+RUNNER VERDICT: PASS

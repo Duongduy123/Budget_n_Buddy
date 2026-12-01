@@ -1,0 +1,45 @@
+MUTATION R6web (R6): compiled Web decoding uses plain jsonDecode instead of ExactJson
+file: lib/core/services/api_client.dart
+runner direct exit status: 1 (expected 1)
+restored sha256 matches original: True
+
+BUILD exit=0
+Compiling test/web/exact_number_web_entry.dart for the Web...     
+Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 1472 bytes (99.4% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 7736 bytes (99.5% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Compiling test/web/exact_number_web_entry.dart for the Web...        28.6s
+√ Built C:\Users\Duy\AppData\Local\Temp\claude\16f24e183bf13c5c\f49703f1-c28a-43e8-95be-4ebb6c835d9b\scratchpad\web_b22_mut
+Wasm dry run succeeded. Consider building and testing your application with the `--wasm` flag. See docs for more info: https://docs.flutter.dev/platform-integration/web/wasm
+Use --no-wasm-dry-run to disable these warnings.
+
+
+[web-test] BEGIN
+[web-test] PASS platform is compiled Flutter Web (kIsWeb)
+[web-test] PASS premise: a plain decoder normalizes 40000.0, 1e3 and 9007199254740990.5 into ints
+[web-test] PASS typed input: safe maximum exact, max+1 and max+2 rejected
+[web-test] FAIL decimal/exponent/rounding money token 40000.0 is rejected
+[web-test] FAIL decimal/exponent/rounding money token 1e3 is rejected
+[web-test] FAIL decimal/exponent/rounding money token 1E3 is rejected
+[web-test] FAIL decimal/exponent/rounding money token 9007199254740990.5 is rejected
+[web-test] FAIL decimal/exponent/rounding money token 1.0e0 is rejected
+[web-test] PASS unsafe integer money token 9007199254740992 is rejected
+[web-test] PASS unsafe integer money token 9007199254740993 is rejected
+[web-test] PASS unsafe integer money token 9007199254740995 is rejected
+[web-test] PASS negative money token -1 is rejected
+[web-test] PASS fractional money token 150.5 is rejected
+[web-test] FAIL inexact and unsafe ID tokens 5.0 and 9007199254740993 are rejected
+[web-test] PASS canonical integers 0, 40000 and the safe maximum are accepted exactly
+[web-test] FAIL signed netBalance: -250 accepted, -250.0 rejected
+[web-test] PASS nullable field stays null; zero amount stays zero
+[web-test] PASS string content with number-like text is preserved untouched
+[web-test] PASS non-JSON 201 to a write is an unknown outcome carrying HTTP 201
+[web-test] PASS HTTP 204 is absence for a month budget; empty/null 200 is a data error
+[web-test] PASS transaction business date with an offset is rejected; offset-free accepted
+[web-test] PASS event date-time shape is rejected; YYYY-MM-DD accepted
+[web-test] PASS malformed event detail is an error, 204 is absence
+[web-test] PASS canonical wallet list with an id token 7 is accepted
+[web-test] SUMMARY pass=17 fail=7 expected=24
+[web-test] RESULT FAILED
+RUNNER pass=17 fail=7 expected=24 finished=true
+RUNNER foreignRequests=[] pageErrors=[]
+RUNNER VERDICT: FAIL

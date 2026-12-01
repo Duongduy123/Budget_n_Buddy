@@ -1,0 +1,46 @@
+# Flutter and Dart generated files
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+/build/
+/coverage/
+**/doc/api/
+**/flutter/ephemeral/
+*.symbols
+*.dSYM/
+*.map.json
+
+# Local environment and signing credentials
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+key.properties
+
+# Local editor and agent configuration
+/.vscode/
+/.idea/
+*.iml
+/.agents/
+/skills-lock.json
+/.codex/
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.swp
+*.swo
+
+# Local design download bundles; maintained references live under docs/
+/BudgetBuddy-Design-*.zip
+/BudgetBuddy-Design-Updated/
+/BudgetBuddy-Design-Guidelines-P3-Final/

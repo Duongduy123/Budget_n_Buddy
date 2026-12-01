@@ -1,0 +1,165 @@
+diff --git a/lib/core/services/api_client.dart b/lib/core/services/api_client.dart
+index 429b4e8..b2644c1 100644
+--- a/lib/core/services/api_client.dart
++++ b/lib/core/services/api_client.dart
+@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+ import 'package:http/http.dart' as http;
+ 
+ import '../constants/api_constants.dart';
++import '../utils/api_fields.dart';
++import '../utils/exact_json.dart';
+ import 'http_client_factory.dart'
+     if (dart.library.js_interop) 'http_client_factory_web.dart'
+     if (dart.library.html) 'http_client_factory_web.dart';
+@@ -194,6 +196,7 @@ class ApiClient {
+     Duration timeout, {
+     Map<String, dynamic>? body,
+     bool json = false,
++    bool financial = false,
+   }) async {
+     // Origin confinement (before any CSRF fetch or credential attachment): a
+     // session-managed client only talks to its configured API origin.
+@@ -239,7 +242,7 @@ class ApiClient {
+       _csrfToken = null;
+       _cookies.clear();
+     }
+-    return _handleResponse(res);
++    return _handleResponse(res, financial: financial, write: method != 'GET');
+   }
+ 
+   Future<http.Response> _sendNoRedirect(
+@@ -274,12 +277,18 @@ class ApiClient {
+   }
+ 
+   /// GET request
+-  Future<dynamic> get(String url, {Map<String, String>? queryParams}) {
++  ///
++  /// [financial] opts into the strict response boundary (see [_handleResponse]).
++  Future<dynamic> get(
++    String url, {
++    Map<String, String>? queryParams,
++    bool financial = false,
++  }) {
+     Uri uri = Uri.parse(url);
+     if (queryParams != null && queryParams.isNotEmpty) {
+       uri = uri.replace(queryParameters: queryParams);
+     }
+-    return _send('GET', uri, ApiConstants.timeout);
++    return _send('GET', uri, ApiConstants.timeout, financial: financial);
+   }
+ 
+   /// POST request with optional custom timeout (overrides ApiConstants.timeout)
+@@ -287,40 +296,108 @@ class ApiClient {
+     String url, {
+     Map<String, dynamic>? body,
+     Duration? timeout,
++    bool financial = false,
+   }) => _send(
+     'POST',
+     Uri.parse(url),
+     timeout ?? ApiConstants.timeout,
+     body: body,
+     json: true,
++    financial: financial,
+   );
+ 
+   /// PUT request
+-  Future<dynamic> put(String url, {Map<String, dynamic>? body}) => _send(
++  Future<dynamic> put(
++    String url, {
++    Map<String, dynamic>? body,
++    bool financial = false,
++  }) => _send(
+     'PUT',
+     Uri.parse(url),
+     ApiConstants.timeout,
+     body: body,
+     json: true,
++    financial: financial,
+   );
+ 
+   /// PATCH request
+-  Future<dynamic> patch(String url, {Map<String, dynamic>? body}) => _send(
++  Future<dynamic> patch(
++    String url, {
++    Map<String, dynamic>? body,
++    bool financial = false,
++  }) => _send(
+     'PATCH',
+     Uri.parse(url),
+     ApiConstants.timeout,
+     body: body,
+     json: true,
++    financial: financial,
+   );
+ 
+   /// DELETE request
+   Future<dynamic> delete(String url) =>
+       _send('DELETE', Uri.parse(url), ApiConstants.timeout);
+ 
+-  dynamic _handleResponse(http.Response response) {
++  /// Interprets a response. For an ordinary call a 2xx body is `jsonDecode`d
++  /// (empty body -> null). For a [financial] call (opt-in, authoritative money
++  /// and identity responses) a 2xx is handled strictly, and only AFTER the
++  /// status/credential/generation handling above:
++  ///  * 204 is the documented absence: null.
++  ///  * any other 2xx with an empty body, a JSON null, or a body that is not valid JSON, is an
++  ///    [ApiDataException] (an unknown outcome when [write]), never null/absence;
++  ///  * the body is decoded with [ExactJson], so a number a normal decoder would
++  ///    normalize (decimal/exponent tokens such as `40000.0`, `1e3`,
++  ///    `9007199254740990.5`, or integers beyond 2^53-1) stays an
++  ///    [InexactJsonNumber] that exact-integer readers reject. This matters on
++  ///    Flutter Web, where every JSON number is a JavaScript double.
++  /// Non-2xx handling, 401 callback and error text are unchanged for both modes.
++  dynamic _handleResponse(
++    http.Response response, {
++    bool financial = false,
++    bool write = false,
++  }) {
+     if (response.statusCode >= 200 && response.statusCode < 300) {
+-      if (response.body.isEmpty) return null;
+-      return jsonDecode(utf8.decode(response.bodyBytes));
++      if (!financial) {
++        if (response.body.isEmpty) return null;
++        return jsonDecode(utf8.decode(response.bodyBytes));
++      }
++      if (response.statusCode == 204) return null;
++      final String text;
++      try {
++        text = utf8.decode(response.bodyBytes);
++      } on FormatException {
++        throw ApiDataException(
++          'response body is not valid UTF-8',
++          writeOutcomeUnknown: write,
++          statusCode: response.statusCode,
++        );
++      }
++      if (text.trim().isEmpty) {
++        throw ApiDataException(
++          'empty response body',
++          writeOutcomeUnknown: write,
++          statusCode: response.statusCode,
++        );
++      }
++      final Object? decoded;
++      try {
++        decoded = ExactJson.decode(text);
++      } on FormatException {
++        throw ApiDataException(
++          'response is not valid JSON',
++          writeOutcomeUnknown: write,
++          statusCode: response.statusCode,
++        );
++      }
++      // Absence is only a 204; a literal JSON null in a 200/201 is malformed.
++      if (decoded == null) {
++        throw ApiDataException(
++          'response body is null',
++          writeOutcomeUnknown: write,
++          statusCode: response.statusCode,
++        );
++      }
++      return decoded;
+     } else if (response.statusCode == 401) {
+       onUnauthorized?.call();
+       throw Exception(

@@ -1,0 +1,29 @@
+// Loads the probe web build in installed Chrome and collects "[probe]" console lines.
+const puppeteer = require('puppeteer-core');
+const url = process.argv[2];
+(async () => {
+  const browser = await puppeteer.launch({
+    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    headless: 'new',
+    args: ['--no-sandbox'],
+  });
+  const page = await browser.newPage();
+  const lines = [];
+  const reqs = [];
+  page.on('console', (m) => {
+    const t = m.text();
+    if (t.includes('[probe]')) { lines.push(t); console.log(t); }
+  });
+  page.on('pageerror', (e) => console.log('PAGEERROR', String(e.message).slice(0, 160)));
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.port === '62546') reqs.push(`${r.method()} ${u.pathname}`);
+  });
+  await page.goto(url, { waitUntil: 'load' });
+  const t0 = Date.now();
+  while (Date.now() - t0 < 60000 && !lines.some((l) => l.includes('RESULT'))) {
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  console.log('REQUESTS', JSON.stringify(reqs));
+  await browser.close();
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

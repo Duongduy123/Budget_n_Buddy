@@ -1,0 +1,43 @@
+viewport read-back (login) 390x844
+semantics nodes: 28
+login labels: ["Budget&Buddy","Chào mừng trở lại.","Quản lý tài chính nhẹ nhàng hơn,\ntừng ngày cùng Buddy.","Theo dõi","chi tiêu","Lập ngân sách","thông minh","Chạm đến","mục tiêu","Email","Mật khẩu","Hiện mật khẩu","Quên mật khẩu?","Đăng nhập","Hoặc tiếp tục với","Google","Face ID","Dùng thử ứng dụng · Demo","Bạn mới dùng Budget&Buddy?\nĐăng ký tài khoản"]
+viewport after login 390x640
+shot 01-home-initial
+[measure] home @390x640: body top = 80px, header share = 12.5%, body = 87.5%
+[home] FIXED "Số dư khả dụng" y before/mid/end: 204 gone gone
+[home] BODY  "DigiShop" y before/mid/end: 425 -75 -218
+shot 02-home-scrolled-end
+shot 03-home-notification-sheet
+home-after labels: ["Budget&Buddy","Thông báo, 2 chưa đọc","Hồ sơ cá nhân","THỨ HAI, 30/11/2026","Chào buổi tối.","Tổng quan tài chính của Nguyễn Văn A.","Số dư khả dụng","Đúng tiến độ","1.625.000 ₫","Hạn mức tháng","Chi tiêu tháng","5.000.000 ₫","3.375.000 ₫","Tùy chỉnh","DigiShop","Ghi chép chi tiêu","Nhóm chi tiêu","Tiết kiệm","Ví của tôi","Sự kiện","Tháng","Tuần","T6\nT7\nT8\nT9\nT10\nT11\nThu nhập (₫)\nChi tiêu (₫)\nTheo tháng\nChi tiêu kỳ\n3.375.000 ₫\nHạn mức 5.000.000 ₫\n-25% so kỳ trước","Trang chủ\nTrang chủ","Hoạt động\nHoạt động","Cài đặt\nCài đặt","Thêm chi tiêu mới","Trợ lý\nTrợ lý"]
+shot 04-finance-initial
+[measure] finance @390x640: body top = 66px, header share = 10.3%, body = 89.7%
+[finance] FIXED "Tổng quan theo kỳ" y before/mid/end: 159 gone gone
+[finance] BODY  "Biến động thu / chi" y before/mid/end: 363 -137 gone
+shot 05-finance-scrolled-end
+shot 06-finance-week
+[finance] month/week toggled {"x":319,"y":158,"w":51,"h":28}
+shot 07-profile-from-finance
+shot 08-profile-after-repeat-taps
+[measure] profile @390x640: body top = 66px, header share = 10.3%, body = 89.7%
+[profile] FIXED "Chỉnh sửa hồ sơ" y before/mid/end: 220 gone gone
+[profile] BODY  "Sức khỏe tài chính" y before/mid/end: 397 -103 -184
+shot 09-profile-scrolled-end
+events? labels: ["Budget&Buddy","Thông báo, 2 chưa đọc","Hồ sơ cá nhân","Hồ sơ cá nhân","Tùy chỉnh tài khoản, ngân sách và không gian trải nghiệm.","N","Nguyễn Văn A","demo@budgetbuddy.vn","Chỉnh sửa hồ sơ","Quản lý gói","Sức khỏe tài chính\nTháng này\nKỷ luật ngân sách\n100%\nVí đang quản lý\n3 ví","Tài khoản & Ví\n3 ví đang dùng","Hạn mức ngân sách\nĐã dùng 68%","Thông báo\nĐang bật","Sự kiện chia sẻ\nNgân sách nhóm & tất toán","Bảo mật\nPhiên & sinh trắc học","Giao diện\nSáng Luminous","Trang chủ\nTrang chủ","Hoạt động\nHoạt động","Cài đặt\nCài đặt","Thêm chi tiêu mới","Trợ lý\nTrợ lý"]
+shot 10-events-initial
+[measure] events @390x640: body top = 66px, header share = 10.3%, body = 89.7%
+[events] FIXED "Sự kiện của bạn" y before/mid/end: gone gone gone
+[events] BODY  "Khoản cần tất toán" y before/mid/end: gone gone gone
+shot 11-events-scrolled-end
+shot 12-details-initial
+[measure] details @390x640: body top = 66px, header share = 10.3%, body = 89.7%
+[details] tab y initial (Tổng quan/Thành viên/Chi tiêu): gone gone gone
+!! missing label Chi tiêu
+shot 13-details-expenses-tab
+shot 14-details-scrolled
+[details] tab y after scroll: gone gone gone
+!! missing label Thành viên
+shot 15-details-members-pinned
+[details] tab y after switching tab while scrolled: gone gone gone
+[details] tab y after reverse scroll: gone gone gone
+shot 16-details-reverse
+console errors: []

@@ -1,0 +1,13 @@
+T05a exit=1 restored=True failing=2 | dispatch proceeds even if the record was not persisted
+T05b exit=1 restored=True failing=3 | recovery/dispatch uses a different key than the stored intent
+T05c exit=1 restored=True failing=1 | 409 conflict is not recorded (treated as plain unknown)
+T05d exit=1 restored=True failing=1 | concurrent confirmations are not single-flight
+T05e exit=1 restored=True failing=1 | late completion modifies the newer account state
+T05f exit=0 restored=True failing=0 | 404 during recovery treated as definitive
+T05f exit=1 restored=True failing=1 | 404 during recovery treated as definitive
+T05g exit=1 restored=True failing=2 | a new transfer is allowed while one is unresolved
+T05h exit=1 restored=True failing=1 | a foreign-owned record is restored
+T04a exit=1 restored=True failing=2 | metadata PUT carries the balance
+T04b exit=1 restored=True failing=1 | a changed balance is sent as an update
+T03a exit=1 restored=True failing=1 | a local fake member is added to the server list
+T03b exit=1 restored=True failing=1 | a fabricated user id accompanies the email

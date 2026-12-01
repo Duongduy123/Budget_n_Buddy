@@ -1,0 +1,7 @@
+const assert = require('node:assert/strict');
+for (const token of ['40000.0', '1e3', '9007199254740990.5']) {
+  const value = JSON.parse('{"amount":' + token + '}').amount;
+  assert(Number.isInteger(value) && value >= 0 && value <= 9007199254740991);
+  console.log('token=' + token + ' decoded=' + value + ' integer=true withinSafeMoneyRange=true');
+}
+console.log('CONFIRMED: JSON.parse removes token distinctions and can round a fractional amount into the accepted range. This is a Node numeric diagnostic, not a Flutter browser execution.');

@@ -1,0 +1,43 @@
+MUTATION M6 (T02): transfer dialog strips characters instead of validating the original text
+file: lib/features/wallets/presentation/pages/wallets_page.dart
+test: test/financial_form_validation_test.dart
+direct exit status of the mutated run: 1
+restored sha256 matches original: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart
+00:00 +0: wallet create dialog: opening balance invalid text keeps the dialog open, shows an error and sends nothing
+00:01 +1: wallet create dialog: opening balance an explicit zero opening balance is sent as exactly 0
+00:01 +2: wallet create dialog: opening balance the safe maximum is sent unchanged
+00:01 +3: wallet transfer dialog 40000.9 / -500 / abc / 0 / empty / overflow never become another amount
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TypeWidgetFinder:<Found 0 widgets with type "AlertDialog": []>
+   Which: means none were found but one was expected
+input "40000.9"
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart:196:11)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart line 196
+The test description was:
+  40000.9 / -500 / abc / 0 / empty / overflow never become another amount
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +3 -1: wallet transfer dialog 40000.9 / -500 / abc / 0 / empty / overflow never become another amount [E]
+  Test failed. See exception logs above.
+  The test description was: 40000.9 / -500 / abc / 0 / empty / overflow never become another amount
+  
+00:01 +3 -1: wallet transfer dialog an exact amount is transferred unchanged with the chosen wallets
+00:01 +4 -1: budget limit dialog invalid text keeps the dialog and text and saves nothing; exact text saves
+00:02 +5 -1: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/financial_form_validation_test.dart: wallet transfer dialog 40000.9 / -500 / abc / 0 / empty / overflow never become another amount

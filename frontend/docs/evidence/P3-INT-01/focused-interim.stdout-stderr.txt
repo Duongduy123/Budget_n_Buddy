@@ -1,0 +1,243 @@
+00:00 +0: loading d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart
+00:00 +0: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: calendar buckets are half-open a transaction late on the last day of a week / month stays in it
+00:00 +1: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request budget only from the matching month; no income, no repeated budget
+00:00 +2: d:/HCMUT/K261/dath-cnpm/ass/fe/test/payment_flow_test.dart: entities are strict debt balance must be internally consistent
+00:00 +3: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request a malformed money token is an error, not a rewritten amount
+00:00 +4: d:/HCMUT/K261/dath-cnpm/ass/fe/test/payment_flow_test.dart: entities are strict receipt shape: debt payment needs debt + installment; direct has none
+00:00 +5: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +6: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +7: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +8: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +9: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +10: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +11: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +12: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +13: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +14: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +15: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +16: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +17: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +18: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +19: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +20: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +21: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +22: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +23: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +24: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +25: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +26: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +27: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +28: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +29: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +30: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +31: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +32: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +33: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +34: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +35: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P2: expense-only history from ONE analytics request the chart has no income series and keeps a legitimate zero
+00:00 +36: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +37: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +38: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +39: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +40: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +41: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +42: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +43: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +44: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +45: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +46: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +47: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +48: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +49: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +50: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +51: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +52: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +53: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +54: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +55: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +56: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +57: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +58: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +59: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +60: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +61: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +62: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +63: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +64: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +65: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +66: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +67: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +68: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +69: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +70: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +71: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +72: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +73: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +74: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +75: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +76: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +77: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +78: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +79: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +80: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +81: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +82: d:/HCMUT/K261/dath-cnpm/ass/fe/test/buddy_account_isolation_test.dart: FINAL P1: unsupported actions never execute an unsupported proposal shows no confirm button
+00:00 +83: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +84: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +85: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +86: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +87: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +88: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +89: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +90: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +91: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +92: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +93: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +94: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +95: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +96: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +97: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +98: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +99: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +100: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +101: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +102: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +103: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +104: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +105: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +106: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +107: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +108: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +109: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +110: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +111: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +112: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +113: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +114: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +115: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +116: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +117: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +118: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +119: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +120: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +121: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +121: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:00 +122: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +123: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +124: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:00 +125: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:01 +126: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:01 +127: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:01 +128: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:01 +129: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:01 +130: d:/HCMUT/K261/dath-cnpm/ass/fe/test/final_delivery_test.dart: P3: category limits only selected categories remain; zero is refused; removed amounts are gone
+00:01 +131: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +132: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +133: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +134: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +135: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +136: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +137: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +138: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +139: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +140: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +141: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +142: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +143: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +144: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +145: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +146: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +147: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +148: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +149: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +150: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +151: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +152: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +153: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +154: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +155: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +156: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +157: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +158: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +159: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +160: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +161: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +162: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +163: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +164: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:01 +165: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:02 +166: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:02 +167: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:02 +168: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:02 +169: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: workspace shell: header, hero, summary, 3 tabs, bottom action, no global dock
+00:02 +170: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:02 +171: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +172: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+00:03 +172: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests A. currentToken == null -> Firebase resolves token T -> DELETE fails -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:03 +173: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests B. currentToken == null -> Firebase resolves token T -> DELETE times out -> POST logout includes T
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:03 +174: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:03 +174: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests C. Both backend logout and Firebase deleteToken() fail -> application does not falsely report successful remote revocation
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK delete error
+00:03 +175: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:03 +175: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:03 +176: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:03 +176: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:03 +177: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: empty and error states
+00:03 +177: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+00:04 +178: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:04 +179: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:05 +180: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:05 +181: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:05 +182: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:06 +183: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:06 +184: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+00:06 +184: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 1. Logout POST carries the original deviceToken
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:06 +184: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 2. Failed DELETE followed by successful authenticated logout revokes the correct subscription
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:06 +184: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 3. Logout timeout does not imply successful revocation
+[FCM] Timeout unregistering token from backend: unknown outcome.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +185: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:06 +185: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 4. Cross-user revocation remains forbidden
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+00:06 +186: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:06 +186: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 5. Failed Firebase deleteToken() does not falsely report successful remote revocation
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Error unregistering token from backend: Exception: API Error [500]: Server Error
+[FCM] Non-critical: Failed to delete local FCM token: Exception: Firebase SDK storage error
+00:06 +187: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:06 +187: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 6. HTTP 409 recovery succeeds only when: valid new token obtained, differs from conflicting token, backend registration succeeds
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Successfully recovered with fresh token for user 2.
+00:06 +188: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:07 +188: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 7. HTTP 409 recovery correctly reports failure when any requirement is unmet
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery aborted: acquired token is invalid or identical to conflicting token.
+[FCM] Stale token conflict (HTTP 409). Deleting local token and acquiring fresh FCM token.
+[FCM] Token recovery failed: Exception: API Error [500]: Internal Server Error
+00:07 +189: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:07 +189: d:/HCMUT/K261/dath-cnpm/ass/fe/test/notification_api_test.dart: Slice 4E.3 Final FCM Lifecycle Remediation Tests 8. User B registers cleanly after User A confirmed logout
+[FCM] Successfully registered device subscription with backend for user 1.
+[FCM] Successfully unregistered device token from backend.
+[FCM] Non-critical: Failed to delete local FCM token: [core/no-app] No Firebase App '[DEFAULT]' has been created - call Firebase.initializeApp()
+[FCM] Successfully registered device subscription with backend for user 2.
+00:07 +190: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: delete lives in the management menu and needs confirmation
+00:07 +191: d:/HCMUT/K261/dath-cnpm/ass/fe/test/event_workspace_test.dart: tab switch does not rebuild the hero or the budget summary
+00:07 +192: All tests passed!

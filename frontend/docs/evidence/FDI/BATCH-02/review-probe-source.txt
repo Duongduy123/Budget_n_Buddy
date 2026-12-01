@@ -1,0 +1,89 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:budget_buddy/core/services/api_client.dart';
+import 'package:budget_buddy/core/utils/api_fields.dart';
+import 'package:budget_buddy/data/repos/api_auth_repo.dart';
+import 'package:budget_buddy/data/repos/api_transaction_repo.dart';
+import 'package:budget_buddy/data/repos/api_trip_repo.dart';
+import 'package:budget_buddy/data/repos/api_wallet_repo.dart';
+import 'package:budget_buddy/features/wallets/presentation/controllers/wallet_controller.dart';
+import 'package:budget_buddy/domain/entities/user.dart';
+import 'package:budget_buddy/domain/entities/trip.dart';
+import 'package:budget_buddy/domain/usecases/transaction_usecases.dart';
+import 'package:budget_buddy/features/transactions/presentation/controllers/transaction_controller.dart';
+
+void main() {
+  test('diagnostic: malformed transfer response is reported as success', () async {
+    var posts = 0;
+    final repo = ApiWalletRepo(client: ApiClient(client: MockClient((r) async {
+      if (r.method == 'POST') {
+        posts++;
+        return http.Response('{"wrong":true}', 200);
+      }
+      return http.Response('[]', 200);
+    })));
+    final ctrl = WalletController(repo);
+    expect(await ctrl.transfer(userId: 2, fromWalletId: 1, toWalletId: 3, amount: 100), isTrue);
+    expect(posts, 1);
+    expect(ctrl.error, isNull);
+    print('CONFIRMED: transfer object 200 (contract expects WalletDto list) yields controller true.');
+    ctrl.dispose();
+  });
+  test('diagnostic: impossible transaction dates normalize instead of failing', () {
+    final date = ApiFields.date({'date': '2026-02-30'}, 'date');
+    expect(date, DateTime(2026, 3, 2));
+    print('CONFIRMED: 2026-02-30 accepted as 2026-03-02.');
+  });
+  test('diagnostic: unsafe financial identity is accepted on VM', () {
+    expect(ApiFields.id({'id': 9007199254740993}, 'id'), 9007199254740993);
+    print('CONFIRMED: ApiFields.id accepts 9007199254740993.');
+  });
+  test('diagnostic: malformed profile object loses unknown-write classification', () async {
+    final repo = ApiAuthRepo(client: ApiClient(client: MockClient((_) async => http.Response('{"id":0}', 200))));
+    try {
+      await repo.updateProfile(User(id: 2, name: 'A', email: 'a@x', createdAt: DateTime(2026)));
+      fail('expected data error');
+    } on ApiDataException catch (e) {
+      expect(e.writeOutcomeUnknown, isFalse);
+      print('CONFIRMED: profile id error has writeOutcomeUnknown=false.');
+    }
+  });
+  test('diagnostic: unknown transaction write becomes retryable failure with two POSTs', () async {
+    var posts = 0;
+    final repo = ApiTransactionRepo(client: ApiClient(client: MockClient((_) async {
+      posts++;
+      return http.Response('{"amount":100}', 201);
+    })));
+    final ctrl = TransactionController(GetTransactions(repo), AddTransaction(repo), UpdateTransaction(repo), DeleteTransaction(repo), SearchAndFilterTransactions());
+    Future<bool> submit() => ctrl.addTransaction(userId: 2, categoryId: 3, amount: 100, date: DateTime(2026, 12, 1), title: 'dummy');
+    expect(await submit(), isFalse);
+    expect(ctrl.errorMessage, contains('Vui lòng thử lại'));
+    expect(ctrl.isSubmitting, isFalse);
+    expect(await submit(), isFalse);
+    expect(posts, 2);
+    expect(ctrl.allTransactions, isEmpty);
+    print('CONFIRMED: malformed 201 yields definite retry message; second confirmation sends second POST.');
+    ctrl.dispose();
+  });
+  test('diagnostic: unsafe event-create limit reaches POST before rejection', () async {
+    var posts = 0;
+    final repo = ApiTripRepo(client: ApiClient(client: MockClient((r) async {
+      if (r.method == 'POST') {
+        posts++;
+        expect(jsonDecode(r.body)['totalLimit'], 9007199254740992);
+        return http.Response('{"id":5,"name":"dummy","createdBy":2,"startDate":"2026-12-01","endDate":"2026-12-02"}', 201);
+      }
+      return http.Response('[]', 200);
+    })));
+    await expectLater(repo.addTrip(Trip(name: 'dummy', ownerId: 2, startDate: DateTime(2026,12,1), endDate: DateTime(2026,12,2), budgetLimit: 9007199254740992, createdAt: DateTime(2026))), throwsFormatException);
+    expect(posts, 1);
+    print('CONFIRMED: unsafe totalLimit sent once before response-side rejection.');
+  });
+  test('diagnostic: malformed event list becomes empty success', () async {
+    final repo = ApiTripRepo(client: ApiClient(client: MockClient((_) async => http.Response('{"wrong":true}', 200))));
+    expect(await repo.getTrips(2), isEmpty);
+    print('CONFIRMED: event list object 200 becomes empty list.');
+  });
+}

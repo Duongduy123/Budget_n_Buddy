@@ -1,0 +1,17 @@
+lib/core/widgets/luminous_surfaces.dart
+lib/domain/entities/notification_item.dart
+lib/features/ai_buddy/presentation/controllers/buddy_controller.dart
+lib/features/auth/presentation/pages/profile_page.dart
+lib/features/dashboard/presentation/pages/dashboard_page.dart
+lib/features/notifications/presentation/notification_target.dart
+lib/features/notifications/presentation/pages/notifications_sheet.dart
+lib/features/payments/presentation/controllers/payment_controller.dart
+lib/features/payments/presentation/pages/payment_page.dart
+lib/features/transactions/presentation/pages/record_expense_page.dart
+lib/features/transactions/presentation/pages/transactions_page.dart
+lib/features/transactions/presentation/widgets/expense_split_selector.dart
+lib/features/trips/presentation/pages/trips_page.dart
+lib/features/trips/presentation/widgets/add_trip_sheet.dart
+test/final_delivery_test.dart
+test/payment_flow_test.dart
+test/dark_mode_readability_test.dart

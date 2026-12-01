@@ -1,0 +1,46 @@
+MUTATION M2d (R2): cleared wallet controller still accepts writes
+file: lib/features/wallets/presentation/controllers/wallet_controller.dart
+restored sha256 matches original: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_state_isolation_test.dart
+00:00 +0: WalletController (W1) A completion after logout/B login cannot change B (either order)
+00:00 +1: WalletController (W1) A data never visible while B loads or fails (observed on every notify)
+00:00 +2: WalletController (W1) same-session out-of-order reads: latest wins
+00:00 +3: WalletController (W1) a write finishing after logout does not reload or edit state
+00:00 +4: TemplateController (W2) A completion after logout/B login cannot change B
+00:00 +5: TemplateController (W2) a read started before a write is re-read, not applied
+00:00 +6: DashboardController (W3) A completion after logout/B login cannot change B; no A data on failure
+00:00 +7: DashboardController (W3) same-session latest read wins
+00:00 +8: BudgetController (W4) A completion after logout/B login cannot change B
+00:00 +9: BudgetController (W4) a read started before a save is re-read, not applied
+00:00 +10: TransactionController (W5, W7) A completion after logout/B login cannot change B
+00:00 +11: TransactionController (W5, W7) filters and search are reset for the next account
+00:00 +12: TransactionController (W5, W7) a read started before an add is re-read, not applied (W7)
+00:00 +13: TransactionController (W5, W7) a write finishing after logout does not edit the new account
+00:00 +14: TransactionController (W5, W7) same-session out-of-order reads: latest wins
+00:00 +15: app wiring (central clear, W6) logout wipes every account-scoped controller; same-account notifications do not reload
+00:01 +16: R2: a cleared (logged-out) controller refuses new work wallet: no load, no write; re-opened by activate()
+00:01 +16 -1: R2: a cleared (logged-out) controller refuses new work wallet: no load, no write; re-opened by activate() [E]
+  Expected: false
+    Actual: <true>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\account_state_isolation_test.dart 594:7        main.<fn>.<fn>
+  
+00:01 +16 -1: R2: a cleared (logged-out) controller refuses new work transaction: no add/update/delete/load while closed
+00:01 +17 -1: R2: a cleared (logged-out) controller refuses new work template and dashboard: closed controllers start nothing
+00:01 +18 -1: R2: a cleared (logged-out) controller refuses new work budget: no save/load/refresh while closed
+00:01 +19 -1: R4: one progress revision for load, refresh and save an older refresh cannot overwrite newer post-save progress
+00:01 +20 -1: R4: one progress revision for load, refresh and save a refresh started after a save wins over that save's read
+00:01 +21 -1: R4: one progress revision for load, refresh and save load first, refresh second: the refresh result stands
+00:01 +22 -1: R4: one progress revision for load, refresh and save refresh first, load second: the load result stands
+00:01 +23 -1: R4: one progress revision for load, refresh and save a confirmed save stays confirmed when only the progress read fails
+00:01 +24 -1: R4: one progress revision for load, refresh and save a failed write is still reported as a failed save
+00:01 +25 -1: R4: one progress revision for load, refresh and save corrective re-reads stay bounded (3 reads at most) under repeated writes
+00:01 +26 -1: R2: visible interaction boundary during a held logout profile edit control is disabled and opens nothing
+[Auth] onPreLogout hook timed out after 3 seconds. Proceeding with logout.
+00:01 +27 -1: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/account_state_isolation_test.dart: R2: a cleared (logged-out) controller refuses new work wallet: no load, no write; re-opened by activate()

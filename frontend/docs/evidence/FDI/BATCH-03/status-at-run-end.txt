@@ -1,0 +1,23 @@
+ M lib/app.dart
+ M lib/data/repos/api_trip_repo.dart
+ M lib/data/repos/api_wallet_repo.dart
+ M lib/domain/entities/wallet.dart
+ M lib/domain/repos/trip_repo.dart
+ M lib/domain/repos/wallet_repo.dart
+ M lib/features/trips/presentation/controllers/trip_controller.dart
+ M lib/features/trips/presentation/pages/trip_detail_page.dart
+ M lib/features/trips/presentation/widgets/add_trip_member_dialog.dart
+ M lib/features/wallets/presentation/controllers/wallet_controller.dart
+ M lib/features/wallets/presentation/pages/wallets_page.dart
+ M test/account_state_isolation_test.dart
+ M test/financial_boundary_closure_test.dart
+ M test/financial_form_validation_test.dart
+ M test/financial_response_boundary_test.dart
+ M test/support/mock_trip_repo.dart
+ M test/support/mock_wallet_repo.dart
+ M test/trip_api_test.dart
+?? docs/evidence/FDI/BATCH-03/
+?? lib/data/local/
+?? lib/domain/entities/wallet_transfer_operation.dart
+?? test/financial_mutation_safety_test.dart
+?? test/web/transfer_operation_web_entry.dart

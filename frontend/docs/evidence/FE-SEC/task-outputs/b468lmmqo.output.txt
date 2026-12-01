@@ -1,0 +1,10 @@
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 7736 bytes (99.5% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 1472 bytes (99.4% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Compiling .claude/auth_probe_main.dart for the Web...              82.2s
+√ Built C:\Users\Duy\AppData\Local\Temp\claude\16f24e183bf13c5c\f49703f1-c28a-43e8-95be-4ebb6c835d9b\scratchpad\probe_web
+assets
+canvaskit
+favicon.png
+firebase-messaging-sw.js
+
+[exited with code 0]

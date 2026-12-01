@@ -1,0 +1,13 @@
+F1 F1 exit=1 restored=True failing-test-lines=4 | impossible calendar day normalized (2026-02-30)
+F2 F2 exit=1 restored=True failing-test-lines=3 | unsafe identity accepted
+F3 F3 exit=1 restored=True failing-test-lines=5 | profile object error loses unknown-write classification
+F4a F4 exit=1 restored=True failing-test-lines=1 | unknown transaction write can be resubmitted
+F4b F4 exit=1 restored=True failing-test-lines=1 | unknown wallet transfer/create can be repeated
+F4c F4 exit=1 restored=True failing-test-lines=1 | unknown template create can be repeated
+F5a F5 exit=1 restored=True failing-test-lines=1 | addTrip sends an unsafe limit
+F5b F5 exit=1 restored=True failing-test-lines=1 | updateTrip commits the PUT before rejecting the limit
+F6 F6 exit=1 restored=True failing-test-lines=2 | wrong-shaped member list becomes empty success
+F7 F7 exit=1 restored=True failing-test-lines=3 | transfer response ignored (malformed 2xx = success)
+T1 timestamps exit=1 restored=True failing-test-lines=2 | absent createdAt fabricated as now
+T2 timestamps exit=1 restored=True failing-test-lines=1 | audit timestamp sent in a write request
+T3 timestamps exit=1 restored=True failing-test-lines=1 | offset-free audit timestamp parsed as local, not UTC

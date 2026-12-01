@@ -1,0 +1,244 @@
+MUTATION M2 (T02): input is no longer required to be plain digits (partial match)
+file: lib/core/utils/vnd_amount.dart
+test: test/vnd_amount_test.dart
+direct exit status of the mutated run: 1
+restored sha256 matches original: True
+
+00:00 +0: loading D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart
+00:00 +0: accepted input plain digits, with surrounding whitespace and leading zeros
+00:00 +1: accepted input the safe maximum is accepted exactly
+00:00 +2: rejected input is never turned into another amount "-1"
+00:00 +2 -1: rejected input is never turned into another amount "-1" [E]
+  Expected: false
+    Actual: <true>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\vnd_amount_test.dart 36:9                      main.<fn>.<fn>
+  
+00:00 +2 -1: rejected input is never turned into another amount "+1"
+00:00 +2 -2: rejected input is never turned into another amount "+1" [E]
+  Expected: false
+    Actual: <true>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\vnd_amount_test.dart 36:9                      main.<fn>.<fn>
+  
+00:00 +2 -2: rejected input is never turned into another amount "1.5"
+00:00 +2 -3: rejected input is never turned into another amount "1.5" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1.5
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -3: rejected input is never turned into another amount "40000.9"
+00:00 +2 -4: rejected input is never turned into another amount "40000.9" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  40000.9
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -4: rejected input is never turned into another amount "40000.0"
+00:00 +2 -5: rejected input is never turned into another amount "40000.0" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  40000.0
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -5: rejected input is never turned into another amount "1e3"
+00:00 +2 -6: rejected input is never turned into another amount "1e3" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1e3
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -6: rejected input is never turned into another amount "1E3"
+00:00 +2 -7: rejected input is never turned into another amount "1E3" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1E3
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -7: rejected input is never turned into another amount "40k"
+00:00 +2 -8: rejected input is never turned into another amount "40k" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  40k
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -8: rejected input is never turned into another amount "40K"
+00:00 +2 -9: rejected input is never turned into another amount "40K" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  40K
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -9: rejected input is never turned into another amount "2tr"
+00:00 +2 -10: rejected input is never turned into another amount "2tr" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  2tr
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -10: rejected input is never turned into another amount "1,000"
+00:00 +2 -11: rejected input is never turned into another amount "1,000" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1,000
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -11: rejected input is never turned into another amount "1.000"
+00:00 +2 -12: rejected input is never turned into another amount "1.000" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1.000
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -12: rejected input is never turned into another amount "1 000"
+00:00 +2 -13: rejected input is never turned into another amount "1 000" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1 000
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -13: rejected input is never turned into another amount "1_000"
+00:00 +2 -14: rejected input is never turned into another amount "1_000" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1_000
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +2 -14: rejected input is never turned into another amount "abc"
+00:00 +3 -14: rejected input is never turned into another amount "12abc"
+00:00 +3 -15: rejected input is never turned into another amount "12abc" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  12abc
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +3 -15: rejected input is never turned into another amount "abc12"
+00:00 +3 -16: rejected input is never turned into another amount "abc12" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  abc12
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +3 -16: rejected input is never turned into another amount "0x10"
+00:00 +3 -17: rejected input is never turned into another amount "0x10" [E]
+  Expected: false
+    Actual: <true>
+  
+  package:matcher                                     expect
+  package:flutter_test/src/widget_tester.dart 473:18  expect
+  test\vnd_amount_test.dart 36:9                      main.<fn>.<fn>
+  
+00:00 +3 -17: rejected input is never turned into another amount "٣٤"
+00:00 +4 -17: rejected input is never turned into another amount "１２"
+00:00 +5 -17: rejected input is never turned into another amount "--5"
+00:00 +5 -18: rejected input is never turned into another amount "--5" [E]
+  FormatException: Invalid radix-10 number (at character 2)
+  --5
+   ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +5 -18: rejected input is never turned into another amount "5-"
+00:00 +5 -19: rejected input is never turned into another amount "5-" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  5-
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +5 -19: rejected input is never turned into another amount "٫5"
+00:00 +5 -20: rejected input is never turned into another amount "٫5" [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  ٫5
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 35:29                        main.<fn>.<fn>
+  
+00:00 +5 -20: rejected input is never turned into another amount empty / whitespace-only / null are missing, not zero
+00:00 +6 -20: safe-integer boundary is checked before any numeric conversion max + 1 and max + 2 are rejected
+00:00 +7 -20: safe-integer boundary is checked before any numeric conversion far larger values, including 64-bit and huge strings, are rejected
+00:00 +8 -20: safe-integer boundary is checked before any numeric conversion a 16-digit value just below the maximum is exact
+00:00 +9 -20: endpoint-specific zero and nullable rules zero only where the endpoint documents it
+00:00 +10 -20: endpoint-specific zero and nullable rules optional fields: empty is omitted, but bad text is still an error
+00:00 +10 -21: endpoint-specific zero and nullable rules optional fields: empty is omitted, but bad text is still an error [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  4x
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  test\vnd_amount_test.dart 92:24                        main.<fn>.<fn>
+  
+00:00 +10 -21: endpoint-specific zero and nullable rules form validator returns null only for valid input
+00:00 +10 -22: endpoint-specific zero and nullable rules form validator returns null only for valid input [E]
+  FormatException: Invalid radix-10 number (at character 1)
+  1.5
+  ^
+  
+  dart:core                                              int.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 76:23  VndAmount.parse
+  package:budget_buddy/core/utils/vnd_amount.dart 88:9   VndAmount.validate
+  test\vnd_amount_test.dart 101:24                       main.<fn>.<fn>
+  
+00:00 +10 -22: int submission-boundary guard rejects out of range and disallowed zero
+00:00 +11 -22: Some tests failed.
+
+Failing tests:
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules form validator returns null only for valid input
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: endpoint-specific zero and nullable rules optional fields: empty is omitted, but bad text is still an error
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "+1"
+  D:/HCMUT/K261/dath-cnpm/ass/fe/test/vnd_amount_test.dart: rejected input is never turned into another amount "--5"
+  ... and 18 more

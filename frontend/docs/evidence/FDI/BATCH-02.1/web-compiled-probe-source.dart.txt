@@ -1,0 +1,31 @@
+import 'dart:convert';
+import 'package:budget_buddy/core/utils/api_fields.dart';
+import 'package:budget_buddy/core/utils/vnd_amount.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+void p(String s) => debugPrint('[probe] $s');
+
+Object? dec(String t) => (jsonDecode('{"amount":$t}') as Map<String, dynamic>)['amount'];
+
+String tryMoney(Object? v) {
+  try {
+    return 'ACCEPTED ${ApiFields.money({'amount': v}, 'amount')}';
+  } on ApiDataException {
+    return 'REJECTED';
+  }
+}
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const SizedBox.shrink());
+  p('platform kIsWeb=$kIsWeb');
+  p('input 9007199254740991 -> ${VndAmount.parse('9007199254740991').value}');
+  p('input 9007199254740992 valid=${VndAmount.parse('9007199254740992').isValid}');
+  p('input 9007199254740993 valid=${VndAmount.parse('9007199254740993').isValid}');
+  for (final t in ['9007199254740992', '9007199254740993', '9007199254740995', '40000.0', '1e3', '9007199254740990.5', '150.5']) {
+    final v = dec(t);
+    p('json token=$t decoded=$v type=${v.runtimeType} isInt=${v is int} money=${tryMoney(v)}');
+  }
+  p('RESULT done');
+}

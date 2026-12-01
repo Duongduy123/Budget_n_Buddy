@@ -1,0 +1,4 @@
+lib/data/repos/api_auth_repo.dart:9:/// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).
+lib/data/repos/api_budget_repo.dart:7:/// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).
+lib/data/repos/api_transaction_repo.dart:7:/// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).
+lib/data/repos/api_trip_repo.dart:9:/// Connects to the Spring Boot Java Backend with real data (no silent mock fallback).

@@ -1,0 +1,74 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:budget_buddy/core/services/api_client.dart';
+import 'package:budget_buddy/data/repos/api_wallet_repo.dart';
+import 'package:budget_buddy/data/repos/api_trip_repo.dart';
+import 'package:budget_buddy/data/local/transfer_operation_store.dart';
+import 'package:budget_buddy/domain/entities/wallet_transfer_operation.dart';
+import 'package:budget_buddy/features/wallets/presentation/controllers/wallet_controller.dart';
+import 'package:budget_buddy/features/trips/presentation/controllers/trip_controller.dart';
+
+http.Response wallets()=>http.Response('[{"id":1,"userId":2,"balance":100},{"id":3,"userId":2,"balance":100}]',200);
+Future<bool> send(WalletController c,{int owner=2})=>c.transfer(userId:owner,fromWalletId:1,toWalletId:3,amount:5);
+class HeldStore extends InMemoryTransferOperationStore {
+  final gate=Completer<void>();
+  late WalletTransferOperation old;
+  @override Future<WalletTransferOperation?> load(int userId) async {await gate.future; return old;}
+}
+void main(){
+  test('diagnostic: recovery 400 forgets original uncertainty and permits a new key',()async{
+    final bodies=<Map<String,dynamic>>[];
+    final store=InMemoryTransferOperationStore();
+    final c=WalletController(ApiWalletRepo(client:ApiClient(client:MockClient((r)async{
+      if(r.method!='POST')return wallets();
+      bodies.add(jsonDecode(r.body));
+      if(bodies.length==1)throw TimeoutException('lost');
+      return http.Response('{"message":"Wallet currencies must match"}',400);
+    }))),store:store);
+    await c.loadWallets(2); await send(c); await c.recoverTransfer();
+    expect(c.pendingTransfer,isNull); expect(await store.load(2),isNull);
+    await send(c); expect(bodies.length,3);
+    expect(bodies[0]['idempotencyKey'],bodies[1]['idempotencyKey']);
+    expect(bodies[2]['idempotencyKey'],isNot(bodies[0]['idempotencyKey']));
+    print('CONFIRMED: recovery 400 clears uncertain operation; third POST uses new key.');
+  });
+  test('diagnostic: transfer can overtake restoration and overwrite a pending intent',()async{
+    final store=HeldStore(); store.old=WalletTransferOperation.create(userId:2,fromWalletId:1,toWalletId:3,amount:7);
+    await store.save(store.old);
+    var posts=0;
+    final c=WalletController(ApiWalletRepo(client:ApiClient(client:MockClient((r)async{
+      if(r.method=='POST'){posts++;throw TimeoutException('lost');}return wallets();
+    }))),store:store);
+    final loading=c.loadWallets(2); await Future<void>.delayed(const Duration(milliseconds:20));
+    expect(c.isLoading,isFalse); await send(c);
+    expect(posts,1);expect(c.pendingTransfer!.key,isNot(store.old.key));
+    store.gate.complete();await loading;
+    expect(c.pendingTransfer!.key,isNot(store.old.key));
+    print('CONFIRMED: new intent dispatched and older pending record overwritten before restore completes.');
+  });
+  test('diagnostic: transfer accepts a foreign owner while another account is current',()async{
+    var posts=0;
+    final c=WalletController(ApiWalletRepo(client:ApiClient(client:MockClient((r)async{
+      if(r.method=='POST'){posts++;expect(r.url.queryParameters['userId'],'9');throw TimeoutException('lost');}return wallets();
+    }))));
+    await c.loadWallets(2);await send(c,owner:9);
+    expect(posts,1);expect(c.currentUserId,2);expect(c.pendingTransfer!.userId,9);
+    print('CONFIRMED: current user 2 dispatches and displays a pending operation owned by 9.');
+  });
+  test('diagnostic: late member reload overwrites the next account state',()async{
+    final gate=Completer<http.Response>();final started=Completer<void>();
+    final c=TripController(ApiTripRepo(client:ApiClient(client:MockClient((r)async{
+      if(r.method=='POST')return http.Response('',204);
+      if(r.url.path.endsWith('/members')){started.complete();return gate.future;}
+      return http.Response('[{"id":5,"name":"T","createdBy":2,"startDate":"2026-12-01","endDate":"2026-12-02","totalLimit":1000,"members":[{"userId":9,"name":"new"}]}]',200);
+    }))));
+    await c.load(2);final adding=c.addMemberByEmail(5,'a@x.com');await started.future;
+    c.clear();await c.load(9);
+    gate.complete(http.Response('[{"userId":77,"name":"old-account result"}]',200));await adding;
+    expect(c.currentUserId,9);expect(c.trips.single.members.single.userId,77);
+    print('CONFIRMED: old account membership completion replaces current account Event membership.');
+  });
+}

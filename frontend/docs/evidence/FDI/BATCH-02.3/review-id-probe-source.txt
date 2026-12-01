@@ -1,0 +1,23 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:budget_buddy/core/services/api_client.dart';
+import 'package:budget_buddy/data/repos/api_trip_repo.dart';
+import 'package:budget_buddy/domain/entities/trip.dart';
+
+void main() {
+  test('diagnostic: update response missing event ID passes validation and triggers budget PUT', () async {
+    final writes=<String>[];
+    final repo=ApiTripRepo(client:ApiClient(client:MockClient((r) async {
+      writes.add('${r.method} ${r.url.path}');
+      if(r.url.path.endsWith('/budget')) return http.Response('',204);
+      return http.Response(jsonEncode({'name':'dummy','createdBy':2,'startDate':'2026-12-01','endDate':'2026-12-02'}),200);
+    })));
+    final result=await repo.updateTrip(Trip(id:5,name:'dummy',ownerId:2,startDate:DateTime(2026,12,1),endDate:DateTime(2026,12,2),budgetLimit:1000));
+    expect(result.id,isNull);
+    expect(writes.length,2);
+    expect(writes.last,endsWith('/budget'));
+    print('CONFIRMED: missing required response ID returns success with id=null after event PUT and budget PUT.');
+  });
+}

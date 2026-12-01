@@ -1,0 +1,8 @@
+# native
+flutter test --no-pub --reporter expanded test/financial_response_boundary_test.dart test/financial_boundary_closure_test.dart test/vnd_amount_test.dart test/financial_boundary_test.dart test/financial_form_validation_test.dart test/account_logout_test.dart test/account_state_isolation_test.dart test/buddy_account_isolation_test.dart test/api_client_session_test.dart test/api_client_unauthorized_test.dart test/auth_persistence_test.dart test/buddy_controller_test.dart test/wallet_controller_test.dart test/notification_api_test.dart test/category_state_test.dart test/widget_test.dart test/wallet_carousel_test.dart test/event_workspace_test.dart test/event_expense_entry_test.dart test/p3_final_06a_test.dart test/template_api_test.dart test/trip_api_test.dart test/ai_expense_image_parser_test.dart test/activity_luminous_test.dart
+flutter test --no-pub --reporter expanded test/persistent_header_test.dart test/unit_test.dart
+flutter analyze
+# compiled Flutter Web regression (R6)
+flutter build web --no-pub --no-web-resources-cdn -t test/web/exact_number_web_entry.dart --output <scratchpad>/web_b22_final
+python -m http.server 8768 --bind 127.0.0.1   (cwd = build output)
+NODE_PATH=<scratchpad>/pp/node_modules node test/web/run_exact_number_web.js http://127.0.0.1:8768/ 24 120000
