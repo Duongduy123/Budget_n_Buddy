@@ -1,8 +1,8 @@
 # Backend agent entry point
 
-## Current release-candidate assignment (2026-12-02)
+## Completed release-candidate assignment (2026-12-02)
 
-Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](../docs/PROJECT_STATUS.md). No public deployment, push or registry publication is authorized.
+Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](../docs/PROJECT_STATUS.md). Public deployment and registry publication remain unauthorized; final closure separately authorizes normal source/tag publication.
 
 
 Read [root guardrails](../AGENTS.md), [current status](../docs/PROJECT_STATUS.md), then only the relevant links in [the context index](../docs/CONTEXT_INDEX.md).
@@ -18,3 +18,7 @@ The unified full-stack Sonnet agent owns `backend/`, backend runtime tooling and
 - Use [runtime ownership instructions](../docs/group-budget/FRONTEND-INTEGRATION-RUNTIME.md) only for a newly authorized isolated handoff. A dated port/image in an old report is not a running resource assignment. The implementing agent owns start/stop/cleanup of the runtime it starts and consumes it for live integration.
 
 Implementation uses focused, risk-based tests, with fresh evidence attributed to the actual source and runtime; no repeated full milestone acceptance. Standalone finance remains default-false in code; it is enabled explicitly per isolated runtime. Wallet Movement History (wallet_movements, cash-flow reconstruction) is Future Development: do not build it.
+
+## Final project closure authorization
+
+The Human Owner authorizes documentation consolidation, a local documentation checkpoint, normal non-destructive GitHub source/tag publication and CI inspection for the accepted candidate. Preserve application/build/test inputs and other worktrees. No public deployment, paid provisioning, registry publication or real provider activation is authorized. Publication stops on actual credential/history hazards; no force push or branch-protection bypass.

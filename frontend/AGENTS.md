@@ -1,8 +1,8 @@
 # Frontend agent entry point
 
-## Current release-candidate assignment (2026-12-02)
+## Completed release-candidate assignment (2026-12-02)
 
-Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](../docs/PROJECT_STATUS.md). No public deployment, push or registry publication is authorized.
+Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](../docs/PROJECT_STATUS.md). Public deployment and registry publication remain unauthorized; final closure separately authorizes normal source/tag publication.
 
 
 `frontend/` is the only active Flutter source. Read [root guardrails](../AGENTS.md), [current status](../docs/PROJECT_STATUS.md), and the relevant portion of [the delivery plan](../docs/MVP_FINAL_EXTENSION_PLAN.md). The unified full-stack Sonnet agent owns this subtree together with the backend and contracts (formerly Sonnet A/B, retired and kept only in historical reports); Astra coordinates planning; Sol is optional bounded verification; the Human Owner accepts delivery.
@@ -16,3 +16,7 @@ Sol integrates the committed Product and Release checkpoints only in BudgetBuddy
 - Use the isolated runtime started for the current assignment and its `API_BASE_URL`. Keep browser/API hostname consistent for cookies. Do not start/stop/reconfigure backend or Docker resources. The legacy `test_e2e_smoke.ps1` mutates financial data and predates current auth/lifecycle contracts; it is not relocation validation.
 
 Work runs focused tests and measured P3-FINAL-07 checks; report unmeasured performance and unexecuted platforms honestly. Do not add UI placeholders for deferred Wallet Movement History.
+
+## Final project closure authorization
+
+The Human Owner authorizes documentation consolidation, a local documentation checkpoint, normal non-destructive GitHub source/tag publication and CI inspection for the accepted candidate. Preserve application/build/test inputs and other worktrees. No public deployment, paid provisioning, registry publication or real provider activation is authorized. Publication stops on actual credential/history hazards; no force push or branch-protection bypass.

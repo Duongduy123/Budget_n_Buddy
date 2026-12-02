@@ -1,8 +1,8 @@
 # Budget&Buddy Branch B — Engineering & Architectural Guardrails
 
-## Current release-candidate assignment (2026-12-02)
+## Completed release-candidate assignment (2026-12-02)
 
-Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](docs/PROJECT_STATUS.md). No public deployment, push or registry publication is authorized.
+Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](docs/PROJECT_STATUS.md). Public deployment and registry publication remain unauthorized; final closure separately authorizes normal source/tag publication.
 
 
 ## Monorepo entry point (2026-12-02)
@@ -51,3 +51,7 @@ The engineering guardrails below remain in force.
 ## 5. Database & Flyway Migrations
 - **V1 Immutability:** `V1__initial_schema.sql` is the frozen schema baseline. Never modify V1.
 - **V2+ In-Place Migrations:** Schema evolutions must use new Flyway migrations (`V2__...sql`) with clean in-place alterations, preserving sequences, foreign keys, and audit triggers.
+
+## Final project closure authorization
+
+The Human Owner authorizes documentation consolidation, a local documentation checkpoint, normal non-destructive GitHub source/tag publication and CI inspection for the accepted candidate. Preserve application/build/test inputs and other worktrees. No public deployment, paid provisioning, registry publication or real provider activation is authorized. Publication stops on actual credential/history hazards; no force push or branch-protection bypass.

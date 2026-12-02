@@ -1,6 +1,6 @@
 # Project status
 
-2026-12-02 (Asia/Saigon). **Current workspace: BudgetBuddy_Release, feat/release-engineering; integrated release candidate awaiting Human Owner acceptance.** Current results and source identities: [release candidate report](RELEASE_CANDIDATE_REPORT.md). The former uncommitted-MVP and pre-closure Product reports are historical snapshots.
+2026-12-02 (Asia/Saigon). **Current workspace: BudgetBuddy_Release, feat/release-engineering; accepted integrated release candidate; final documentation/source publication authorized.** Current results and source identities: [release candidate report](RELEASE_CANDIDATE_REPORT.md). The former uncommitted-MVP and pre-closure Product reports are historical snapshots.
 
 | Source | SHA |
 |---|---|
@@ -20,3 +20,5 @@ Sonnet owns production application contracts/source; Sol owns this authorized in
 D1-A: gross recorded expense accounting, repayments neither income nor expense. D2-A: Wallet Movement History remains Future Development, alongside shared funds/group wallets/contributions/cross-Event finance and other previously deferred features. No scope expansion.
 
 Historical evidence: [MVP delivery](MVP_FINAL_DELIVERY_REPORT.md), [Product hardening](MVP_PRODUCT_HARDENING_REPORT.md), [accepted Release baseline](MVP_RELEASE_ENGINEERING_REPORT.md). Their counts and runtime identities are not current validation claims.
+
+Current closure: [project closure report](PROJECT_CLOSURE_REPORT.md). Source publication results and exact documentation commit/tag identities are recorded in the final owner handoff; public deployment and real provider activation remain unauthorized.
