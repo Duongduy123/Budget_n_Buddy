@@ -106,6 +106,16 @@ class ImagePickerHelper {
     return pickImage(source: source);
   }
 
+  /// Whether this platform can take a photo with the camera (false on most
+  /// desktop targets). Gallery selection is always available.
+  static bool get supportsCamera {
+    try {
+      return _picker.supportsImageSource(ImageSource.camera);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Picks an image from the specified source, compresses it, and returns [PickedImageData]
   static Future<PickedImageData?> pickImage({
     required ImageSource source,

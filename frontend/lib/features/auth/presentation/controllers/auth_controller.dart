@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/push_notification_service.dart';
 import '../../../../domain/entities/user.dart';
 import '../../../../domain/repos/auth_repo.dart';
+import '../../../../domain/repos/avatar_repo.dart';
 
 enum AuthState { initial, loading, authenticated, unauthenticated, error }
 
@@ -105,7 +106,7 @@ class AuthController extends ChangeNotifier {
       if (_isStale(seq)) return false;
       _endOp(seq);
       _user = null;
-      _errorMessage = e.toString();
+      _errorMessage = _authFailureText(e, register: false);
       _setState(AuthState.error);
       return false;
     }
@@ -133,7 +134,7 @@ class AuthController extends ChangeNotifier {
       if (_isStale(seq)) return false;
       _endOp(seq);
       _user = null;
-      _errorMessage = e.toString();
+      _errorMessage = _authFailureText(e, register: true);
       _setState(AuthState.error);
       return false;
     }
@@ -225,6 +226,30 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// User-facing text for a failed login/registration. Never shows the raw
+  /// exception or response body (it can carry server internals); a rejected
+  /// credential is told apart from a security/transport failure.
+  static String _authFailureText(Object e, {required bool register}) {
+    final t = e.toString();
+    if (t.contains('API Error [401]')) {
+      return register
+          ? 'Không thể đăng ký. Vui lòng thử lại.'
+          : 'Email hoặc mật khẩu không đúng';
+    }
+    if (t.contains('API Error [403]')) {
+      return 'Yêu cầu bị từ chối vì lý do bảo mật. Hãy tải lại trang rồi thử lại.';
+    }
+    if (t.contains('API Error [400]') || t.contains('API Error [409]')) {
+      return register
+          ? 'Thông tin đăng ký không hợp lệ hoặc email đã được sử dụng.'
+          : 'Thông tin đăng nhập không hợp lệ.';
+    }
+    if (t.contains('API Error [')) {
+      return 'Máy chủ tạm thời không phản hồi đúng. Vui lòng thử lại sau.';
+    }
+    return 'Không kết nối được máy chủ. Kiểm tra kết nối mạng rồi thử lại.';
+  }
+
   Future<void> updateProfile(User user) async {
     // Entry barrier: no profile write unless an account is authenticated and
     // no logout is running (a disabled button is not relied on).
@@ -241,6 +266,109 @@ class AuthController extends ChangeNotifier {
       if (logouts != _logoutCount || _loggingOut) return;
       _errorMessage = 'Cập nhật thất bại. Vui lòng thử lại.';
       notifyListeners();
+    }
+  }
+
+  // ---- Avatar -------------------------------------------------------------
+
+  bool _avatarBusy = false;
+  AvatarFailure? _avatarFailure;
+  String? _avatarMessage;
+
+  /// True while an avatar upload/removal request is in flight.
+  bool get avatarBusy => _avatarBusy;
+
+  /// Why the last avatar operation failed (null after a success / before any).
+  AvatarFailure? get avatarFailure => _avatarFailure;
+  String? get avatarMessage => _avatarMessage;
+
+  /// Whether the active repository supports avatar upload.
+  bool get canManageAvatar => _authRepo is AvatarRepo;
+
+  void clearAvatarStatus() {
+    _avatarFailure = null;
+    _avatarMessage = null;
+  }
+
+  /// Uploads [bytes] as the avatar. Returns true only when the server
+  /// confirmed a profile; on every failure the previous avatar stays in
+  /// [user]. A completion that arrives after logout is discarded.
+  Future<bool> uploadAvatar({
+    required Uint8List bytes,
+    required String filename,
+    required String contentType,
+  }) => _runAvatar(
+    (repo) => repo.uploadAvatar(
+      bytes: bytes,
+      filename: filename,
+      contentType: contentType,
+    ),
+  );
+
+  Future<bool> removeAvatar() => _runAvatar((repo) => repo.removeAvatar());
+
+  /// Re-reads the profile (resolves an unknown upload outcome). Returns true
+  /// when the server answered.
+  Future<bool> reloadProfile() async {
+    final Object repo = _authRepo;
+    if (repo is! AvatarRepo || !isAuthenticated || _avatarBusy) return false;
+    final logouts = _logoutCount;
+    _avatarBusy = true;
+    notifyListeners();
+    try {
+      final fresh = await repo.reloadProfile();
+      if (logouts != _logoutCount || _loggingOut) return false;
+      if (fresh != null) {
+        _user = fresh;
+        clearAvatarStatus();
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    } finally {
+      if (logouts == _logoutCount) {
+        _avatarBusy = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<bool> _runAvatar(Future<User> Function(AvatarRepo repo) op) async {
+    final Object repo = _authRepo;
+    if (repo is! AvatarRepo || !isAuthenticated || _avatarBusy) return false;
+    final logouts = _logoutCount;
+    final actor = _user?.id;
+    _avatarBusy = true;
+    clearAvatarStatus();
+    notifyListeners();
+    try {
+      final updated = await op(repo);
+      if (logouts != _logoutCount || _loggingOut || !isAuthenticated) {
+        return false; // never bring a closed session back
+      }
+      if (actor != null && updated.id != actor) return false;
+      _user = updated;
+      return true;
+    } on AvatarException catch (e) {
+      if (logouts == _logoutCount && !_loggingOut) {
+        _avatarFailure = e.failure;
+        _avatarMessage = e.message;
+      }
+      return false;
+    } on StaleAuthOperation {
+      return false;
+    } catch (_) {
+      if (logouts == _logoutCount && !_loggingOut) {
+        _avatarFailure = AvatarFailure.outcomeUnknown;
+        _avatarMessage = 'Không xác nhận được kết quả; hãy kiểm tra lại.';
+      }
+      return false;
+    } finally {
+      if (logouts == _logoutCount) {
+        _avatarBusy = false;
+        notifyListeners();
+      }
     }
   }
 

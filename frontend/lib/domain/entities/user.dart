@@ -28,12 +28,13 @@ class User {
     bool? notificationsEnabled,
     bool? budgetAlertsEnabled,
     DateTime? createdAt,
+    bool clearAvatar = false,
   }) {
     return User(
       id: id ?? this.id,
       name: name ?? this.name,
       email: email ?? this.email,
-      avatarUrl: avatarUrl ?? this.avatarUrl,
+      avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
       currency: currency ?? this.currency,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       budgetAlertsEnabled: budgetAlertsEnabled ?? this.budgetAlertsEnabled,

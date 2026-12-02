@@ -7,6 +7,7 @@ import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/data_status_line.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../domain/entities/finance_statistics.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../controllers/finance_statistics_controller.dart';
@@ -112,29 +113,16 @@ class _FinanceStatisticsSectionState extends State<FinanceStatisticsSection> {
   Widget _placeholder(FinanceStatisticsController ctrl) {
     final loading = ctrl.state == StatisticsLoadState.loading ||
         ctrl.state == StatisticsLoadState.initial;
+    // First load: card-shaped bones with the loaded layout (one wide card and
+    // a 2x2 grid), never a spinner row or a zero.
+    if (loading) {
+      return const _StatsSkeleton(key: ValueKey('stats_loading'));
+    }
     return SupportingGlassSurface(
       recipe: BbPageRecipe.finance,
       borderRadius: BbRadii.card,
       padding: const EdgeInsets.all(18),
-      child: loading
-          ? Row(
-              key: const ValueKey('stats_loading'),
-              children: [
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Đang tải số liệu công nợ…',
-                    style: BbTypography.body(size: 13.5, color: BbColors.muted),
-                  ),
-                ),
-              ],
-            )
-          : Column(
+      child: Column(
               key: const ValueKey('stats_error'),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -407,6 +395,63 @@ class _PeopleList extends StatelessWidget {
                   ),
                 ),
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Initial-load placeholder for the statistics block: the same glass card chrome
+/// and rhythm as the loaded block (1 wide card, then a 2x2 grid, 12 dp gaps).
+class _StatsSkeleton extends StatelessWidget {
+  const _StatsSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card({required double height, bool wide = false}) =>
+        SupportingGlassSurface(
+          recipe: BbPageRecipe.finance,
+          borderRadius: BbRadii.card,
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            height: height,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SkeletonBone.line(width: 130, height: 13),
+                const SizedBox(height: 10),
+                const SkeletonBone(width: 120, height: 24, radius: 8),
+                const Spacer(),
+                const SkeletonBone.line(height: 11),
+                if (wide) ...[
+                  const SizedBox(height: 6),
+                  const SkeletonBone.line(width: 180, height: 11),
+                ],
+              ],
+            ),
+          ),
+        );
+    return SkeletonSection(
+      semanticLabel: 'Đang tải số liệu công nợ',
+      child: Column(
+        children: [
+          card(height: 112, wide: true),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: card(height: 104)),
+              const SizedBox(width: 12),
+              Expanded(child: card(height: 104)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: card(height: 104)),
+              const SizedBox(width: 12),
+              Expanded(child: card(height: 104)),
+            ],
+          ),
         ],
       ),
     );

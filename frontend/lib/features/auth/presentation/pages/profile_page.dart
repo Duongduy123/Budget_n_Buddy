@@ -8,6 +8,8 @@ import '../../../../core/design/theme_controller.dart';
 import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
+import '../../../../core/widgets/user_avatar.dart';
+import '../widgets/avatar_sheet.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../budgets/presentation/pages/budgets_page.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
@@ -174,26 +176,53 @@ class ProfilePage extends StatelessWidget {
                 kind: _ProfileSurfaceKind.hero,
                 child: Row(
                   children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [BbColors.forestLight, BbColors.forest],
-                        ),
-                        border: Border.all(color: BbColors.white, width: 2),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        (user?.name.isNotEmpty ?? false)
-                            ? user!.name.substring(0, 1).toUpperCase()
-                            : 'B',
-                        style: BbTypography.pageDisplay(
-                          size: 30,
-                          color: BbColors.white,
+                    Semantics(
+                      button: user != null && authCtrl.canManageAvatar,
+                      label: 'Đổi ảnh đại diện',
+                      child: GestureDetector(
+                        key: const ValueKey('profile_avatar'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: (user == null || !authCtrl.canManageAvatar)
+                            ? null
+                            : () => AvatarSheet.show(context),
+                        child: SizedBox(
+                          width: 68,
+                          height: 68,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              UserAvatar(
+                                avatarUrl: user?.avatarUrl,
+                                size: 68,
+                                fallback: UserInitialCircle(
+                                  name: user?.name ?? '',
+                                  size: 68,
+                                ),
+                              ),
+                              if (user != null && authCtrl.canManageAvatar)
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: BbColors.sage,
+                                      border: Border.all(
+                                        color: BbColors.white,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.photo_camera_rounded,
+                                      size: 13,
+                                      color: BbColors.white,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

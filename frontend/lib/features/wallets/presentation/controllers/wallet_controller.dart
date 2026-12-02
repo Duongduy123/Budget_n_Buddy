@@ -94,7 +94,26 @@ class WalletController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadWallets(int userId) async {
+  /// Completes when the wallet read in flight finishes (any outcome).
+  Completer<void>? _readDone;
+
+  /// Reads the wallets from the server. The default is ALWAYS a fresh read (it
+  /// is also the authoritative reload after writes). Only start-up callers that
+  /// merely need the data to exist pass [coalesce]: they join a read already in
+  /// flight for the same account instead of sending a duplicate request.
+  Future<void> loadWallets(int userId, {bool coalesce = false}) {
+    if (coalesce && !_closed && _currentUserId == userId && _isLoading) {
+      final running = _readDone;
+      if (running != null) return running.future;
+    }
+    final done = Completer<void>();
+    _readDone = done;
+    return _loadWallets(userId).whenComplete(() {
+      if (!done.isCompleted) done.complete();
+    });
+  }
+
+  Future<void> _loadWallets(int userId) async {
     if (_closed) return;
     if (_currentUserId != userId) {
       // Account switch: the previous account's wallets, pending transfer and

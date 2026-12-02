@@ -33,12 +33,31 @@ class ApiConstants {
       ? _baseUrlOverride.replaceAll(RegExp(r'/+$'), '')
       : 'http://$defaultHost:$port/api';
 
+  /// Why a distributable (release-mode) native build must not start, or null when the
+  /// configuration is acceptable. A release build must carry an explicit
+  /// `--dart-define=API_BASE_URL=https://...`: the development fallback (plain HTTP to
+  /// 10.0.2.2/localhost) is never shipped. Debug/profile builds are not restricted.
+  static String? get releaseConfigurationProblem {
+    final url = _baseUrlOverride.trim();
+    if (url.isEmpty) {
+      return 'API_BASE_URL was not provided at build time (--dart-define=API_BASE_URL=https://<host>/api).';
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      return 'API_BASE_URL must be an https:// URL for a release build.';
+    }
+    return null;
+  }
+
   /// Endpoints
   static String get health => '$baseUrl/health';
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
   static String get authLogout => '$baseUrl/auth/logout';
   static String get authMe => '$baseUrl/auth/me';
+
+  /// Current-user avatar (`POST` multipart part `file`, `DELETE` to remove).
+  static String get authMeAvatar => '$baseUrl/auth/me/avatar';
   static String get transactions => '$baseUrl/transactions';
   static String get transactionsAnalytics => '$baseUrl/transactions/analytics';
   static String get budgets => '$baseUrl/budgets';

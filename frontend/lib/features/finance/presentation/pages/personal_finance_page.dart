@@ -13,6 +13,7 @@ import '../../../../core/widgets/data_status_line.dart';
 import '../../../../core/widgets/finance_chart_panel.dart';
 import '../../../../core/widgets/ivory_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../domain/entities/budget.dart';
 import '../widgets/finance_statistics_section.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
@@ -294,6 +295,8 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
     final notifCtrl = context.watch<NotificationController>();
 
     final summary = dashCtrl.summary;
+    // First load only (no authoritative summary yet): bones, never fake zeros.
+    final pfInitial = summary == null && dashCtrl.state != LoadState.error;
     final budgetProgress = budgetCtrl.currentProgress;
     final totalSpent = summary?.currentMonthTotal ?? 0;
     final budgetLimit = summary?.budgetLimit ?? walletCtrl.totalBalance;
@@ -438,6 +441,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                           ? 'Hạn mức tháng'
                           : 'Tổng số dư ví',
                       amount: Formatters.formatVND(budgetLimit),
+                      loading: pfInitial,
                     ),
                   );
                   final expenseCard = RecipeHeroSurface(
@@ -449,6 +453,7 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                       icon: Icons.north_east_rounded,
                       label: 'Chi tiêu đã ghi nhận',
                       amount: Formatters.formatVND(totalSpent),
+                      loading: pfInitial,
                     ),
                   );
                   if (narrow) {
@@ -521,10 +526,16 @@ class _PersonalFinancePageState extends State<PersonalFinancePage> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        FinanceComparisonChart(
-                          points: chartPoints,
-                          height: 150,
-                        ),
+                        if (pfInitial)
+                          const SkeletonSection(
+                            semanticLabel: 'Đang tải biểu đồ chi tiêu',
+                            child: SkeletonBone(height: 150, radius: 12),
+                          )
+                        else
+                          FinanceComparisonChart(
+                            points: chartPoints,
+                            height: 150,
+                          ),
                       ],
                     ),
                   ),
@@ -778,16 +789,21 @@ class _MetricTileBody extends StatelessWidget {
   final IconData icon;
   final String label;
   final String amount;
+  final bool loading;
 
   const _MetricTileBody({
     required this.icon,
     required this.label,
     required this.amount,
+    this.loading = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return SkeletonWhen(
+      loading: loading,
+      label: 'Đang tải số liệu',
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -820,6 +836,25 @@ class _MetricTileBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
+        if (loading) ...const [
+          // Label and amount are unknown until the summary arrives (the label
+          // depends on whether a budget exists), so both are bones.
+          SizedBox(
+            height: 16,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SkeletonBone.line(width: 92, height: 12),
+            ),
+          ),
+          SizedBox(height: 4),
+          SizedBox(
+            height: 31,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SkeletonBone(width: 120, height: 24, radius: 8),
+            ),
+          ),
+        ] else ...[
         Text(
           label,
           style: BbTypography.metadata(size: 12, color: BbColors.mutedStrong),
@@ -836,7 +871,9 @@ class _MetricTileBody extends StatelessWidget {
             ),
           ),
         ),
+        ],
       ],
+      ),
     );
   }
 }

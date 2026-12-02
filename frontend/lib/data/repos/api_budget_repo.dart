@@ -23,22 +23,35 @@ class ApiBudgetRepo implements BudgetRepo {
       ..sort((a, b) => b.monthDate.compareTo(a.monthDate));
   }
 
-  // Identical concurrent reads of the same month share one request (the dashboard and the
-  // budget-progress use case both ask on the same screen). Only an in-flight read is shared:
-  // the entry is removed on completion and on any budget write, so nothing is cached.
-  final Map<String, Future<Budget?>> _inFlightMonth = {};
+  // Identical reads of the same month in one burst share one request (the dashboard and the
+  // budget-progress use case both ask on the same screen within milliseconds). A read is
+  // shared while it is in flight and for [burstWindow] after it succeeded; a failed read is
+  // never shared; every budget write clears the entries (before AND after the write), so this
+  // is request coalescing for a burst, not a cache.
+  ///
+  /// The default is [Duration.zero] (in-flight sharing only, so tests and any other embedder
+  /// always get a cold read). The production entry point (`main()`) sets 500 ms.
+  static Duration burstWindow = Duration.zero;
+  final Map<String, _MonthRead> _monthReads = {};
 
   @override
   Future<Budget?> getBudgetForMonth(int userId, int year, int month) {
     final key = '$userId:$year:$month';
-    final running = _inFlightMonth[key];
-    if (running != null) return running;
-    final request = _loadBudgetForMonth(userId, year, month);
-    _inFlightMonth[key] = request;
-    request.whenComplete(() {
-      if (identical(_inFlightMonth[key], request)) _inFlightMonth.remove(key);
-    }).ignore();
-    return request;
+    final shared = _monthReads[key];
+    if (shared != null &&
+        (shared.finishedAt == null ||
+            DateTime.now().difference(shared.finishedAt!) < burstWindow)) {
+      return shared.future;
+    }
+    final read = _MonthRead(_loadBudgetForMonth(userId, year, month));
+    _monthReads[key] = read;
+    read.future.then<void>(
+      (_) => read.finishedAt = DateTime.now(),
+      onError: (Object _) {
+        if (identical(_monthReads[key], read)) _monthReads.remove(key);
+      },
+    );
+    return read.future;
   }
 
   Future<Budget?> _loadBudgetForMonth(int userId, int year, int month) async {
@@ -58,8 +71,8 @@ class ApiBudgetRepo implements BudgetRepo {
   @override
   Future<Budget> addBudget(Budget budget) async {
     final body = _toJson(budget);
-    _inFlightMonth.clear();
-    final data = await _client.post(ApiConstants.budgets, body: body);
+    _monthReads.clear();
+    final data = await _client.post(ApiConstants.budgets, body: body).whenComplete(_monthReads.clear);
     return ApiFields.decodeWrite(
       () => _fromJson(ApiFields.map(data, 'budget', write: true), write: true),
     );
@@ -68,8 +81,8 @@ class ApiBudgetRepo implements BudgetRepo {
   @override
   Future<Budget> updateBudget(Budget budget) async {
     final body = _toJson(budget);
-    _inFlightMonth.clear();
-    final data = await _client.put('${ApiConstants.budgets}/${budget.id}', body: body);
+    _monthReads.clear();
+    final data = await _client.put('${ApiConstants.budgets}/${budget.id}', body: body).whenComplete(_monthReads.clear);
     return ApiFields.decodeWrite(
       () => _fromJson(ApiFields.map(data, 'budget', write: true), write: true),
     );
@@ -77,8 +90,12 @@ class ApiBudgetRepo implements BudgetRepo {
 
   @override
   Future<void> deleteBudget(int id) async {
-    _inFlightMonth.clear();
-    await _client.delete('${ApiConstants.budgets}/$id');
+    _monthReads.clear();
+    try {
+      await _client.delete('${ApiConstants.budgets}/$id');
+    } finally {
+      _monthReads.clear();
+    }
   }
 
   Budget _fromJson(Map<String, dynamic> json, {bool write = false}) {
@@ -145,4 +162,12 @@ class ApiBudgetRepo implements BudgetRepo {
     }
     return map;
   }
+}
+
+/// One shared month-budget read and, once it succeeded, when it finished.
+class _MonthRead {
+  final Future<Budget?> future;
+  DateTime? finishedAt;
+
+  _MonthRead(this.future);
 }

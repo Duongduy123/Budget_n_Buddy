@@ -12,6 +12,7 @@ import '../../../../domain/entities/member_payment.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../groups/presentation/controllers/group_budget_controller.dart';
 import '../../../trips/presentation/controllers/trip_controller.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../controllers/payment_controller.dart';
 import 'payment_page.dart';
 
@@ -134,9 +135,9 @@ class _DebtsPageState extends State<DebtsPage> {
                   onAction: ctrl.refresh,
                 ),
               if (ctrl.isLoadingDebts && !ctrl.debtsLoaded)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator()),
+                const SkeletonRows(
+                  count: 3,
+                  semanticLabel: 'Đang tải khoản nợ',
                 )
               else if (ctrl.debtsLoaded && all.isEmpty)
                 const EmptyState(

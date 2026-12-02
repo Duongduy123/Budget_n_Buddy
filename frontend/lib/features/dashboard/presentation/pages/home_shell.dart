@@ -22,6 +22,12 @@ class _HomeShellState extends State<HomeShell> implements HomeShellHandle {
   late int _currentIndex;
   Route<dynamic>? _route;
 
+  /// Tabs built so far. A tab is built the first time it is selected and then
+  /// kept alive by the [IndexedStack] (state/scroll preserved). Unvisited tabs
+  /// are not built, so they do no layout, no `initState` loads and no requests
+  /// at app start (Activity used to re-request the transactions Home loads).
+  final Set<int> _built = <int>{};
+
   @override
   Route<dynamic>? get route => _route;
 
@@ -47,11 +53,15 @@ class _HomeShellState extends State<HomeShell> implements HomeShellHandle {
   void initState() {
     super.initState();
     _currentIndex = widget.initialTab.clamp(0, 3);
+    _built.add(_currentIndex);
     HomeShellRegistry.register(this);
   }
 
   void _onTabSelected(int index) {
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+      _built.add(index);
+    });
   }
 
   @override
@@ -72,30 +82,38 @@ class _HomeShellState extends State<HomeShell> implements HomeShellHandle {
             IndexedStack(
               index: _currentIndex,
               children: [
-                TickerMode(
-                  enabled: _currentIndex == 0,
-                  child: DashboardPage(
-                    onNavigateToTransactions: () => _onTabSelected(1),
-                    onNavigateToBudgets: () => _onTabSelected(0),
-                    onNavigateToProfile: () => _onTabSelected(2),
-                    onOpenRecordExpense: () =>
-                        AddExpenseModeSheet.show(context),
-                  ),
-                ),
-                TickerMode(
-                  enabled: _currentIndex == 1,
-                  child: TransactionsPage(
-                    onNavigateToProfile: () => _onTabSelected(2),
-                  ),
-                ),
-                TickerMode(
-                  enabled: _currentIndex == 2,
-                  child: const ProfilePage(),
-                ),
-                TickerMode(
-                  enabled: _currentIndex == 3,
-                  child: const BuddyChatPage(),
-                ),
+                _built.contains(0)
+                    ? TickerMode(
+                        enabled: _currentIndex == 0,
+                        child: DashboardPage(
+                          onNavigateToTransactions: () => _onTabSelected(1),
+                          onNavigateToBudgets: () => _onTabSelected(0),
+                          onNavigateToProfile: () => _onTabSelected(2),
+                          onOpenRecordExpense: () =>
+                              AddExpenseModeSheet.show(context),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+                _built.contains(1)
+                    ? TickerMode(
+                        enabled: _currentIndex == 1,
+                        child: TransactionsPage(
+                          onNavigateToProfile: () => _onTabSelected(2),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+                _built.contains(2)
+                    ? TickerMode(
+                        enabled: _currentIndex == 2,
+                        child: const ProfilePage(),
+                      )
+                    : const SizedBox.shrink(),
+                _built.contains(3)
+                    ? TickerMode(
+                        enabled: _currentIndex == 3,
+                        child: const BuddyChatPage(),
+                      )
+                    : const SizedBox.shrink(),
               ],
             ),
             if (!keyboardOpen)

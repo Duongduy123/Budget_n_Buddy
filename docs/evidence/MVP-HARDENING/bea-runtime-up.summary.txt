@@ -1,0 +1,12 @@
+ Container bbit-hard-bea-02-postgres Waiting 
+ Container bbit-hard-bea-02-postgres Healthy 
+ Container bbit-hard-bea-02-backend Starting 
+ Container bbit-hard-bea-02-backend Started 
+RUNTIME READY
+  run id:   hard-bea-02
+  project:  bbit-hard-bea-02
+  base URL: http://127.0.0.1:63097/api
+  standalone finance: true
+  record:   backend/target/bbit-runs/hard-bea-02/runtime.txt
+  teardown: bash scripts/compose-smoke/runtime.sh down hard-bea-02
+exit 0

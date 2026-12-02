@@ -1,0 +1,65 @@
+PASS P0 personal budget with category limit created  [201 {'id': 1, 'userId': 4, 'year': 2026, 'month': 12, 'totalLimit': 100000, 'categoryLimits': [{'budgetI]
+PASS P1 category threshold: one CATEGORY_OVERRUN for the owner (60000 >= 50000)  [1]
+PASS P1b category notification carries budgetId/categoryId/amounts and Vietnamese text  [{'budgetId': 1, 'categoryId': 2, 'observedAmount': 60000, 'thresholdAmount': 50000, 'title': 'Cảnh báo vượt Hạn mức danh mục'}]
+PASS P1c no total-budget notification yet (60000 < 100000)
+PASS P2 total threshold: one BUDGET_OVERRUN (110000 >= 100000)  [1]
+PASS P3 further spending while breached creates no duplicate notification (same episode)  [1/1]
+PASS P3b DB: one row per (alert_state_id, breach_episode)
+PASS P4 recovery below limits emits no notification  [2]
+PASS P5 new breach after recovery = new episode, exactly one more notification  [[1, 2]]
+PASS G0 group expense accepted  [201 {'id': 5, 'userId': 4, 'categoryId': 2, 'amount': 120000, 'date': '2026-12-02T10:00:00', 'note': Non]
+PASS G1 Notif A (active member) got exactly one GROUP_OVERRUN with groupBudgetId  [1]
+PASS G2 Notif A got exactly one GROUP_CATEGORY_OVERRUN with categoryId
+PASS G1 Notif B (active member) got exactly one GROUP_OVERRUN with groupBudgetId  [1]
+PASS G2 Notif B got exactly one GROUP_CATEGORY_OVERRUN with categoryId
+PASS G1 Notif C (active member) got exactly one GROUP_OVERRUN with groupBudgetId  [1]
+PASS G2 Notif C got exactly one GROUP_CATEGORY_OVERRUN with categoryId
+PASS G3 group notification text is Vietnamese and names amounts  [Cảnh báo vượt tổng ngân sách Nhóm cảnh báo]
+PASS G4 repeated evaluation creates no duplicates for remaining members
+PASS D0 partial payment accepted  [200]
+PASS D1 recipients: sender gets PAYMENT_SENT, creditor gets PAYMENT_RECEIVED, nobody else
+PASS D2 payment notifications carry paymentId = receipt id  [1 vs 1]
+PASS D3 same-key replay did not duplicate notifications
+PASS D4 payment notification text is Vietnamese  [Bạn đã chuyển 10.000 VND. Biên lai #1]
+PASS R1 unread count equals unread inbox size  [{'unreadCount': 7} vs 7]
+PASS R2 mark-read is idempotent and keeps first readAt
+PASS R3 unread count decremented by one  [{'unreadCount': 6}]
+PASS R4 another user cannot mark someone else's notification (403)  [403]
+PASS R5 another user cannot read someone else's notification (403)  [403]
+PASS R6 read-all clears unread count  [{'unreadCount': 0}]
+PASS R7 B's inbox unaffected by A's read-all
+PASS R8 account isolation: C sees no A/B alerts (only own fan-out)
+PASS T0 group archived after settlement  [204]
+PASS T1 notification of an archived group still readable and carries groupBudgetId (client decides routing)
+   archived group GET -> 404 {'code': 'GROUP_NOT_FOUND', 'message': 'GROUP_NOT_FOUND', 'status': 404}
+PASS T2 archived group detail is not served as an active group (404/403/409) so the client can show 'closed'  [404]
+   archived group summary -> 404 {'code': 'GROUP_NOT_FOUND', 'message': 'Group not found', 'status': 404}
+PASS T3 archived summary is not silently empty-success (no fabricated data)  [404]
+PASS F0 UNREGISTERED -> prune subscription, FAILED: notification status=FAILED attempts=1  [FAILED|1|ALL_SUBSCRIPTIONS_EXPIRED]
+PASS F0b subscription pruned  [0]
+PASS F0c inbox notification exists regardless of device delivery result
+PASS F1 INVALID_ARGUMENT -> FAILED, preserve: notification status=FAILED attempts=1  [FAILED|1|Invalid payload or message argument]
+PASS F1b subscription preserved  [1]
+PASS F1c inbox notification exists regardless of device delivery result
+PASS F2 SENDER_ID_MISMATCH -> FAILED, preserve: notification status=FAILED attempts=1  [FAILED|1|Sender ID mismatch (server configuration mismatch)]
+PASS F2b subscription preserved  [1]
+PASS F2c inbox notification exists regardless of device delivery result
+PASS F3 THIRD_PARTY_AUTH_ERROR -> FAILED, preserve: notification status=FAILED attempts=1  [FAILED|1|Third-party authentication error]
+PASS F3b subscription preserved  [1]
+PASS F3c inbox notification exists regardless of device delivery result
+PASS F4 UNAVAILABLE -> retry with backoff, preserve: notification status=PENDING attempts=1  [PENDING|1|Push service temporarily unavailable]
+PASS F4b subscription preserved  [1]
+PASS F4c inbox notification exists regardless of device delivery result
+PASS F5 QUOTA_EXCEEDED -> retry with backoff, preserve: notification status=PENDING attempts=1  [PENDING|1|Push quota exceeded]
+PASS F5b subscription preserved  [1]
+PASS F5c inbox notification exists regardless of device delivery result
+PASS F6 healthy device -> SENT: notification status=SENT attempts=1  [SENT|1|]
+PASS F6b subscription preserved  [1]
+PASS F6c inbox notification exists regardless of device delivery result
+PASS F8 notification status API distinguishes inbox state from delivery (status field present)
+PASS F9 owner sees only their own subscription (token echoed to its owner only; accepted existing contract)
+PASS F10 another user's subscription listing never contains that device token
+PASS F11 another user cannot delete someone else's subscription by id (403/404)  [403]
+PASS F11b subscription still present after the rejected delete
+
+SUMMARY 61/61 PASS; FAIL: []

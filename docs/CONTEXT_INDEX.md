@@ -7,6 +7,8 @@ Read only the layer needed for the assigned work. Paths below are monorepo paths
 | Every task | [Root AGENTS](../AGENTS.md), [project context](PROJECT_CONTEXT.md), [status](PROJECT_STATUS.md), then [backend AGENTS](../backend/AGENTS.md) or [frontend AGENTS](../frontend/AGENTS.md) |
 | Final extension execution | [MVP final extension plan](MVP_FINAL_EXTENSION_PLAN.md); two packages, decisions, API delta and acceptance |
 | Final delivery outcome | [MVP final delivery report](MVP_FINAL_DELIVERY_REPORT.md): implemented scope, live evidence, test results, limitations, Future Development |
+| Report preparation (architecture, ERD, rules, workflows, evidence, future work) | [Report-reference entry point](report-reference/README.md): documents 01-19 with status labels and PENDING hardening blocks |
+| Product hardening outcome | [MVP product hardening report](MVP_PRODUCT_HARDENING_REPORT.md), [shared interface for Sol](HARDENING_SHARED_INTERFACE.md), [OpenAPI artifacts](api/openapi.yaml) |
 | Migration/path provenance | [Monorepo migration report](MONOREPO_MIGRATION_REPORT.md) |
 | Group business rules | [Domain contract](group-budget/GROUP_BUDGET_DOMAIN_CONTRACT.md), [technical design](group-budget/GROUP_BUDGET_TECHNICAL_DESIGN.md), [group alert rules](business-rules/GROUP_BUDGET_ALERT_RULES.md) |
 | Existing API and financial semantics | [FE/BE contract](FRONTEND-BACKEND-CONTRACT.md), [financial action contract](FRONTEND-FINANCIAL-ACTION-CONTRACT.md), [timestamp/recovery clarification](group-budget/FDI-CONTRACT-CLARIFICATION-T06-B02.md) |

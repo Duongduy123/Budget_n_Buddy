@@ -246,6 +246,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
             ctx,
             tripId: id(args['tripId']),
             groupBudgetId: id(args['groupBudgetId']),
+            paymentId: id(args['paymentId']),
           );
         }
       } else if (route == AppRoutes.notifications) {

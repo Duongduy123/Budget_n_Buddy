@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_typography.dart';
 import '../design/design_tokens.dart';
+import 'user_avatar.dart';
 
 class _BbCanvasShellScope extends InheritedWidget {
   const _BbCanvasShellScope({required super.child});
@@ -1061,6 +1062,10 @@ class BbUtilityCircleButton extends StatelessWidget {
   final bool showDot;
   final bool soft;
 
+  /// Optional server-confirmed avatar shown in place of [icon] (same 36 dp
+  /// circle, so the header geometry is unchanged). Falls back to [icon].
+  final String? avatarUrl;
+
   const BbUtilityCircleButton({
     super.key,
     required this.icon,
@@ -1068,6 +1073,7 @@ class BbUtilityCircleButton extends StatelessWidget {
     this.onTap,
     this.showDot = false,
     this.soft = false,
+    this.avatarUrl,
   });
 
   @override
@@ -1101,7 +1107,17 @@ class BbUtilityCircleButton extends StatelessWidget {
                       ),
                       boxShadow: BbShadows.ui,
                     ),
-                    child: Icon(icon, size: 18.5, color: BbColors.utilityIcon),
+                    child: UserAvatar.isDisplayable(avatarUrl)
+                        ? UserAvatar(
+                            avatarUrl: avatarUrl,
+                            size: 34,
+                            fallback: Icon(
+                              icon,
+                              size: 18.5,
+                              color: BbColors.utilityIcon,
+                            ),
+                          )
+                        : Icon(icon, size: 18.5, color: BbColors.utilityIcon),
                   ),
                   if (showDot)
                     Positioned(

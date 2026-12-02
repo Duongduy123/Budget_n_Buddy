@@ -33,3 +33,22 @@ Sonnet = unified full-stack implementation; Astra = architecture/cross-stack pla
 Wallet Movement History and cash-flow reporting; shared GroupFund/group wallets/contributions/fund transfers; attach/detach of existing groups to Events; advanced Event/standalone forecasting and monthly standalone budgets; allocated-share Personal Budget accounting; previously deferred optional features. See [plan section 7](MVP_FINAL_EXTENSION_PLAN.md).
 
 Use the [context index](CONTEXT_INDEX.md) to load evidence progressively. Historical reports keep their original source/runtime identities and limitations.
+
+## Product Hardening (branch `feat/product-hardening`, 2026-12-02)
+
+Uncommitted working-tree changes on top of MVP checkpoint `370c6f5`. Outcome, evidence and limitations: [MVP product hardening report](MVP_PRODUCT_HARDENING_REPORT.md); shared contracts for Sol: [HARDENING_SHARED_INTERFACE.md](HARDENING_SHARED_INTERFACE.md); report material: [report-reference](report-reference/README.md); proposed checkpoint manifest: [PRODUCT_HARDENING_CHECKPOINT_SCOPE.md](checkpoints/PRODUCT_HARDENING_CHECKPOINT_SCOPE.md).
+
+| Area | Status |
+|---|---|
+| Endpoints / auth / CSRF | Verified live 53/53; `/v3/api-docs.yaml` matcher and opaque-500 error mapping fixed; multipart client added |
+| Skeletons / performance | Implemented; cold-boot duplicate reads removed (measured); latency/frame metrics UNVERIFIED |
+| Notifications | Verified live 61/61 (simulated push); FCM payload now carries `paymentId`/`offsetProposalId`; real FCM delivery NOT RUN |
+| Avatar / Cloudinary | Implemented (`POST`/`DELETE /api/auth/me/avatar`, Flyway **V20**); verified without credentials and with a test double; real Cloudinary NOT RUN |
+| OpenAPI / Swagger | 144 operations; `docs/api/openapi.json|yaml`; deterministic export; disabled under `release` |
+| Mobile | Config fixes statically validated; Android build/device NOT RUN (no SDK); iOS not buildable on Windows |
+| Tests (Product tree) | `flutter analyze` clean; before the secure-storage closure `flutter test` was 757 passed / 4 skipped / 0 failed, after it 8 token-persistence tests need conversion (Sol-owned, listed in shared interface 7.3) |
+| Native token storage | Closure: platform secure storage (`flutter_secure_storage`); Web persists none; legacy plaintext deleted; real Keystore/Keychain NOT RUN; 8 existing tests need Sol's conversion (shared interface 7.3) |
+| Release guard | Release-mode native builds without an `https://` `API_BASE_URL` refuse to start; CI enforcement is Sol's |
+| Runtime | `bbit-hardening-01` (mine, running); the former leftover `bbit-hard-bea-01` was removed after an ownership check |
+
+Migrations: V1..V20. Wallet Movement History and the other Future Development items remain out of scope (D1-A, D2-A unchanged).

@@ -29,6 +29,7 @@ Future<void> openNotificationTarget(
   int? groupBudgetId,
   int? budgetId,
   int? paymentId,
+  int? offsetProposalId,
 }) async {
   final nav = Navigator.of(context);
   final user = context.read<AuthController>().user;
@@ -44,14 +45,25 @@ Future<void> openNotificationTarget(
     );
     return;
   }
-  if (paymentId != null && paymentId > 0) {
-    // A payment notification opens the own debts/receipts screen (the
-    // receipt list is loaded from the server there); no id is guessed.
+  if ((paymentId != null && paymentId > 0) ||
+      (offsetProposalId != null && offsetProposalId > 0)) {
+    // A payment or debt-offset notification opens the own debts/receipts
+    // screen (the lists are loaded from the server there); no id is guessed.
     await nav.push(MaterialPageRoute(builder: (_) => const DebtsPage()));
     return;
   }
+  // A load below may complete after the account changed: never open (or
+  // report on) another account's resources.
+  bool sameAccount() =>
+      context.mounted && context.read<AuthController>().user?.id == user.id;
+
   if (groupBudgetId != null && groupBudgetId > 0) {
-    final trips = context.read<TripController>().trips;
+    // A cold start (push click before the lists were read) must not look like
+    // "unavailable": read the account's Event and group lists first.
+    final tripCtrl = context.read<TripController>();
+    if (!tripCtrl.isLoaded) await tripCtrl.load(user.id);
+    if (!context.mounted || !sameAccount()) return;
+    final trips = tripCtrl.trips;
     for (final t in trips) {
       if (t.groupBudgetId == groupBudgetId && t.id != null) {
         await nav.push(
@@ -68,6 +80,8 @@ Future<void> openNotificationTarget(
     } catch (_) {
       groups = null;
     }
+    if (groups != null && !groups.isLoaded) await groups.load(user.id);
+    if (!context.mounted || !sameAccount()) return;
     final standalone = groups?.findById(groupBudgetId);
     if (standalone != null && standalone.isStandalone) {
       await nav.push(
@@ -80,18 +94,22 @@ Future<void> openNotificationTarget(
     if (!context.mounted) return;
     final pay = context.read<PaymentController>();
     if (!pay.debtsLoaded) await pay.loadAll(user.id);
+    if (!context.mounted || !sameAccount()) return;
     if (pay.debts.any((d) => d.groupBudgetId == groupBudgetId)) {
       await nav.push(MaterialPageRoute(builder: (_) => const DebtsPage()));
       return;
     }
+    // Archived groups leave every active list and a former member loses access:
+    // both look the same from here, so the wording covers both.
     await unavailable(
-      'Thông báo này thuộc một nhóm mà bạn chưa có quyền xem hoặc không còn truy cập được.',
+      'Nhóm trong thông báo này không còn khả dụng: có thể đã được lưu trữ hoặc bạn không còn là thành viên.',
     );
     return;
   }
   if (budgetId != null && budgetId > 0) {
     final budgets = context.read<BudgetController>();
     if (budgets.budgets.isEmpty) await budgets.load(user.id);
+    if (!sameAccount()) return;
     for (final b in budgets.budgets) {
       if (b.id == budgetId) {
         final sel = budgets.selectedMonth;

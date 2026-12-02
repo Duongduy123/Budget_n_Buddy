@@ -67,6 +67,13 @@ public class FcmPushSender implements PushSender {
         if (notification.getCategoryId() != null) {
             data.put("categoryId", String.valueOf(notification.getCategoryId()));
         }
+        // Payment / settlement targets (device tap routes to the receipt or the offset proposal).
+        if (notification.getPaymentId() != null) {
+            data.put("paymentId", String.valueOf(notification.getPaymentId()));
+        }
+        if (notification.getOffsetProposalId() != null) {
+            data.put("offsetProposalId", String.valueOf(notification.getOffsetProposalId()));
+        }
         if (notification.getObservedAmount() != null) {
             data.put("observedAmount", String.valueOf(notification.getObservedAmount()));
         }

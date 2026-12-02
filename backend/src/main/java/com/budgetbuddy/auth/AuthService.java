@@ -157,9 +157,9 @@ public class AuthService {
         if (request.getName() != null && !request.getName().trim().isEmpty()) {
             user.setName(request.getName().trim());
         }
-        if (request.getAvatarUrl() != null) {
-            user.setAvatarUrl(request.getAvatarUrl());
-        }
+        // avatarUrl is no longer an input: arbitrary URL text is never accepted as an avatar source. The avatar is
+        // changed only through POST/DELETE /api/auth/me/avatar (uploaded bytes). The field is ignored so clients that
+        // echo a stale profile keep working; the response always carries the authoritative avatarUrl.
         if (request.getCurrency() != null && !request.getCurrency().trim().isEmpty()) {
             user.setCurrency(request.getCurrency().trim().toUpperCase());
         }

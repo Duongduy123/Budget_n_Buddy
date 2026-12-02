@@ -45,8 +45,11 @@ class GetDashboardSummary {
   GetDashboardSummary(this._transactionRepo, this._budgetRepo);
 
   Future<DashboardSummary> call(int userId, int year, int month) async {
-    final transactions = await _transactionRepo.getTransactionsByMonth(userId, year, month);
-    final budget = await _budgetRepo.getBudgetForMonth(userId, year, month);
+    // Independent reads: sent together, not one after the other.
+    final (transactions, budget) = await (
+      _transactionRepo.getTransactionsByMonth(userId, year, month),
+      _budgetRepo.getBudgetForMonth(userId, year, month),
+    ).wait;
 
     final totalSpending = transactions.fold<int>(0, (sum, t) => sum + t.amount);
     final categoryBreakdown = <int, int>{};

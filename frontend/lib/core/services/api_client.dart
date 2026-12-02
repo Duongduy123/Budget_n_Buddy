@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' show Random;
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:http/http.dart' as http;
@@ -337,6 +339,76 @@ class ApiClient {
   /// DELETE request
   Future<dynamic> delete(String url) =>
       _send('DELETE', Uri.parse(url), ApiConstants.timeout);
+
+  /// `multipart/form-data` POST with ONE file part (avatar upload).
+  ///
+  /// Same transport policy as every other write: origin confinement, no
+  /// redirect following, CSRF header for a Bearer-less (cookie) session only,
+  /// Bearer otherwise, authentication-generation fence, one send and no replay.
+  /// The body is built here so that the only `Content-Type` header is the
+  /// `multipart/form-data` one carrying its boundary (never `application/json`).
+  /// A 2xx is decoded strictly (a write whose answer cannot be read is an
+  /// unknown outcome); error text/401 handling is unchanged.
+  Future<dynamic> postMultipart(
+    String url, {
+    required String field,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final uri = Uri.parse(url);
+    if (_csrfEnabled && !_sameOrigin(uri)) {
+      throw Exception(
+        'API Error [origin]: request target is outside the configured API origin',
+      );
+    }
+    final generation = _generation;
+    final needsCsrf = _csrfEnabled && !_hasBearer;
+    final extra = <String, String>{};
+    if (needsCsrf) {
+      await _ensureCsrf(generation);
+      if (generation != _generation) throw StateError('Account changed');
+      if (_csrfToken != null) extra[_csrfHeaderName] = _csrfToken!;
+    }
+    final boundary = '----bbupload${_boundaryToken()}';
+    final safeName = filename.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final safeField = field.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    final safeType = contentType.replaceAll(RegExp(r'[^A-Za-z0-9./+-]'), '');
+    final head = utf8.encode(
+      '--$boundary\r\n'
+      'Content-Disposition: form-data; name="$safeField"; filename="$safeName"\r\n'
+      'Content-Type: $safeType\r\n\r\n',
+    );
+    final tail = utf8.encode('\r\n--$boundary--\r\n');
+    final body = BytesBuilder(copy: false)
+      ..add(head)
+      ..add(bytes)
+      ..add(tail);
+    extra['Content-Type'] = 'multipart/form-data; boundary=$boundary';
+    final req = http.Request('POST', uri)
+      ..followRedirects = false
+      ..headers.addAll(_buildHeaders(uri, extra: extra))
+      ..bodyBytes = body.takeBytes();
+    final res = await http.Response.fromStream(
+      await _client.send(req),
+    ).timeout(timeout);
+    if (generation != _generation) throw StateError('Account changed');
+    _captureCookies(res, uri);
+    if (needsCsrf && res.statusCode == 403) {
+      _csrfToken = null;
+      _cookies.clear();
+    }
+    return _handleResponse(res, financial: true, write: true);
+  }
+
+  static String _boundaryToken() {
+    final r = Random.secure();
+    return List.generate(
+      24,
+      (_) => r.nextInt(16).toRadixString(16),
+    ).join();
+  }
 
   /// Interprets a response. For an ordinary call a 2xx body is `jsonDecode`d
   /// (empty body -> null). For a [financial] call (opt-in, authoritative money

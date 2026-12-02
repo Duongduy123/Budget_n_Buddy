@@ -1,0 +1,2 @@
+   url: https://res.cloudinary.com/demo-cloud/image/upload/c_fill,f_auto,g_auto,h_256,q_auto,w_256/v1733000000/budgetbuddy/avatars/user-7-0123456789abcdef0123456789abcdef
+SUMMARY bad=0

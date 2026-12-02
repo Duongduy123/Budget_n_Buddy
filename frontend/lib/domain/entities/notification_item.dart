@@ -11,6 +11,7 @@ class NotificationItem {
   final int? groupBudgetId;
   final int? tripId;
   final int? paymentId;
+  final int? offsetProposalId;
   final int? categoryId;
   final int? observedAmount;
   final int? thresholdAmount;
@@ -27,6 +28,7 @@ class NotificationItem {
     this.groupBudgetId,
     this.tripId,
     this.paymentId,
+    this.offsetProposalId,
     this.categoryId,
     this.observedAmount,
     this.thresholdAmount,
@@ -73,6 +75,7 @@ class NotificationItem {
       groupBudgetId: (json['groupBudgetId'] as num?)?.toInt(),
       tripId: (json['tripId'] as num?)?.toInt(),
       paymentId: (json['paymentId'] as num?)?.toInt(),
+      offsetProposalId: (json['offsetProposalId'] as num?)?.toInt(),
       categoryId: (json['categoryId'] as num?)?.toInt(),
       observedAmount: (json['observedAmount'] as num?)?.toInt(),
       thresholdAmount: (json['thresholdAmount'] as num?)?.toInt(),
@@ -92,6 +95,7 @@ class NotificationItem {
       if (groupBudgetId != null) 'groupBudgetId': groupBudgetId,
       if (tripId != null) 'tripId': tripId,
       if (paymentId != null) 'paymentId': paymentId,
+      if (offsetProposalId != null) 'offsetProposalId': offsetProposalId,
       if (categoryId != null) 'categoryId': categoryId,
       if (observedAmount != null) 'observedAmount': observedAmount,
       if (thresholdAmount != null) 'thresholdAmount': thresholdAmount,
@@ -110,6 +114,7 @@ class NotificationItem {
     int? groupBudgetId,
     int? tripId,
     int? paymentId,
+    int? offsetProposalId,
     int? categoryId,
     int? observedAmount,
     int? thresholdAmount,
@@ -126,6 +131,7 @@ class NotificationItem {
       groupBudgetId: groupBudgetId ?? this.groupBudgetId,
       tripId: tripId ?? this.tripId,
       paymentId: paymentId ?? this.paymentId,
+      offsetProposalId: offsetProposalId ?? this.offsetProposalId,
       categoryId: categoryId ?? this.categoryId,
       observedAmount: observedAmount ?? this.observedAmount,
       thresholdAmount: thresholdAmount ?? this.thresholdAmount,

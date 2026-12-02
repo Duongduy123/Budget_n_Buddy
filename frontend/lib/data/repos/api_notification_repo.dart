@@ -1,5 +1,6 @@
 import '../../core/constants/api_constants.dart';
 import '../../core/services/api_client.dart';
+import '../../core/utils/api_fields.dart';
 import '../../domain/entities/notification_item.dart';
 import '../../domain/repos/notification_repo.dart';
 
@@ -57,11 +58,13 @@ class ApiNotificationRepo implements NotificationRepo {
     final dynamic response = await _client.get(ApiConstants.notificationsUnreadCount);
     if (response is Map<String, dynamic>) {
       final count = response['unreadCount'];
-      if (count is num) {
+      if (count is int && count >= 0) return count;
+      if (count is num && count >= 0 && count == count.truncate()) {
         return count.toInt();
       }
     }
-    return 0;
+    // An unreadable count is an error, never a fabricated zero.
+    throw const ApiDataException('unread count: expected {"unreadCount": n}');
   }
 
   @override
