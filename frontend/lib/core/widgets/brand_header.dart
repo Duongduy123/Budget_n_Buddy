@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../design/app_typography.dart';
 import '../navigation/header_actions.dart';
+import '../../features/auth/presentation/controllers/auth_controller.dart';
 import 'persistent_page_layout.dart';
 import '../design/design_tokens.dart';
 import 'landscape/landscape_config.dart';
@@ -83,6 +85,9 @@ class BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The signed-in account's server-confirmed avatar (null without a provider,
+    // e.g. isolated widget tests; a null/absent avatar keeps the person icon).
+    final avatarUrl = Provider.of<AuthController?>(context)?.user?.avatarUrl;
     return SizedBox(
       height: 44,
       child: Row(
@@ -118,6 +123,7 @@ class BrandHeader extends StatelessWidget {
               icon: Icons.person_outline_rounded,
               semanticLabel: 'Hồ sơ cá nhân',
               onTap: onAvatarTap ?? () => HeaderActions.openProfile(context),
+              avatarUrl: avatarUrl,
             ),
           ],
         ],
@@ -479,7 +485,12 @@ class HomeHeroHeader extends StatelessWidget {
               if (part == BbHeaderPart.appBar)
                 const SizedBox(height: 0)
               else if (bottomOverlapCard != null) ...[
-                const SizedBox(height: 16),
+                // This header is fixed: on a short viewport (e.g. 1280x800) the
+                // gap above the hero card tightens (12 dp, was 16) so the header
+                // stays under half the height; taller viewports keep 16 dp.
+                SizedBox(
+                  height: MediaQuery.sizeOf(context).height < 820 ? 12 : 16,
+                ),
                 bottomOverlapCard!,
               ] else
                 const SizedBox(height: 14),

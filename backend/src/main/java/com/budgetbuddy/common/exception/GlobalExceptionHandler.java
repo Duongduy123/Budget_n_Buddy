@@ -124,8 +124,32 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.getStatusCode()).body(body);
     }
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    /**
+     * Framework-raised client errors (415 unsupported media type, 405 method, 400 missing parameter/part or type
+     * mismatch, 413 upload too large, 404 unknown route) must keep their real status instead of becoming 500.
+     * Bodies keep the existing {timestamp,status,error,message} shape; nothing from the request is echoed.
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneralException(Exception ex) {
+        if (ex instanceof org.springframework.web.multipart.MaxUploadSizeExceededException) {
+            return clientError(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "Uploaded content is too large", null);
+        }
+        if (ex instanceof org.springframework.web.ErrorResponse errorResponse) {
+            HttpStatus status = HttpStatus.resolve(errorResponse.getStatusCode().value());
+            if (status != null && status.is4xxClientError()) {
+                return clientError(status, null, status.getReasonPhrase(), errorResponse.getHeaders());
+            }
+        }
+        if (ex instanceof org.springframework.beans.TypeMismatchException) {
+            return clientError(HttpStatus.BAD_REQUEST, null, "Invalid parameter value", null);
+        }
+        if (ex instanceof org.springframework.web.multipart.MultipartException) {
+            return clientError(HttpStatus.BAD_REQUEST, null, "Invalid multipart request", null);
+        }
+        // Unexpected server fault: keep the opaque response but leave a trace (class + message only, no request data).
+        log.error("Unhandled exception {}: {}", ex.getClass().getName(), ex.getMessage(), ex);
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.INTERNAL_SERVER_ERROR.value());
@@ -133,5 +157,17 @@ public class GlobalExceptionHandler {
         body.put("message", "An unexpected error occurred");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }
-}
 
+    private static ResponseEntity<Map<String, Object>> clientError(HttpStatus status, String code, String message,
+                                                                   org.springframework.http.HttpHeaders headers) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("status", status.value());
+        if (code != null) body.put("code", code);
+        body.put("error", message);
+        body.put("message", message);
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(status);
+        if (headers != null && !headers.isEmpty()) builder.headers(headers);
+        return builder.body(body);
+    }
+}

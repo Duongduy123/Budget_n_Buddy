@@ -509,3 +509,56 @@ Payment, debt-offset and group-archive notifications are created in Vietnamese (
 ### Release configuration checklist (no deployment performed)
 
 Effective Spring profiles `postgres,release`; Hibernate DDL none and Flyway on (V1..V19); H2 console, Swagger/OpenAPI off; Secure/HttpOnly/SameSite=Lax cookies; explicit HTTPS-only `BUDGETBUDDY_ALLOWED_ORIGINS` (no wildcard/loopback); real TLS/proxy termination with forwarded headers; non-demo database credentials and backups; declared `budgetbuddy.ai.mode` and push mode (`transport-mode=real` fails closed without FCM credentials); `.env` never committed; standalone finance flag set deliberately. TLS, provider and deployment verification are **not performed** until an environment is assigned.
+
+## MVP-PRODUCT-HARDENING addendum (2026-12-02) — current-user avatar
+
+Supersedes any earlier statement that `avatarUrl` can be set through `PUT /api/auth/me`. Schema: Flyway **V20** `user_avatar_asset` adds `users.avatar_public_id` (so the migration set is V1..V20; this overrides "V1..V19" in the release checklist above).
+
+| Endpoint | Behaviour |
+|---|---|
+| `POST /api/auth/me/avatar` | `multipart/form-data`, one part `file` (JPEG, PNG or WebP). Authenticated (Bearer, or session cookie + `X-XSRF-TOKEN`). The user id comes from the authenticated principal, never from the request. Returns **200** with the same user object as `GET /api/auth/me`; `avatarUrl` is a Cloudinary **HTTPS** delivery URL (256x256 face-aware derivative, versioned: it changes on every replacement). The Cloudinary public id is never returned |
+| `DELETE /api/auth/me/avatar` | **200** + user with `avatarUrl: null`. Idempotent; works even when Cloudinary is not configured |
+| `PUT /api/auth/me`, `PUT /api/auth/users/{id}` | `avatarUrl` in the body is **ignored** (arbitrary URL text is never an avatar source); other fields behave as before |
+
+Validation (real bytes, never extension or client MIME): magic bytes must be JPEG/PNG/WebP; a declared `Content-Type` may only be absent, `application/octet-stream` or the matching image type; bytes <= 5 MiB; decoded width and height <= 4096 px (dimensions read from the header before any decode); JPEG/PNG are decoded (subsampled) so truncated/malformed data is rejected; WebP is validated structurally (animated WebP rejected). A remote URL is not an accepted input.
+
+Errors (`{timestamp,status,code,error,message}`): `400 INVALID_IMAGE`, `413 IMAGE_TOO_LARGE`, `401` (missing/invalid credentials; an invalid Bearer never falls back to a cookie identity), `403` (session cookie without valid CSRF token), `502 AVATAR_UPLOAD_FAILED` (Cloudinary rejected/failed; avatar unchanged), `503 AVATAR_STORAGE_NOT_CONFIGURED` (any `CLOUDINARY_*` variable blank/invalid; the rest of the API is unaffected), `500 AVATAR_PERSISTENCE_FAILED` (database write failed after the remote upload; the new asset is deleted best-effort and the avatar is unchanged).
+
+Replacement order: validate -> upload new asset -> short DB transaction (user row locked) -> after commit delete the old asset, only if its stored public id is in the caller's own namespace `budgetbuddy/avatars/user-<id>-`. A failed upload or failed persistence never replaces the current avatar; a failed delete of the old asset leaves an orphan (logged, not an error). Account closure best-effort deletes the user's asset. Server configuration: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (secrets, server only), multipart limit 5 MB file / 6 MB request.
+
+
+## MVP-PRODUCT-HARDENING addendum (2026-12-02) — security configuration, error statuses, OpenAPI, notifications
+
+### Authentication, CSRF and session behaviour (verified live; evidence `docs/evidence/MVP-HARDENING/bea_security_checks.py`)
+
+- `GET /api/auth/csrf` (public) → `{token, headerName:"X-XSRF-TOKEN"}`, bound to the `SESSION` cookie (`HttpOnly; SameSite=Lax; Path=/`, plus `Secure` under `release`).
+- Every non-safe request authenticated by **cookie** needs `X-XSRF-TOKEN`, including `login`, `register`, `logout` and multipart uploads; missing/wrong → **403**, no effect. A valid **Bearer** is exempt. An invalid/empty/expired/revoked Bearer (or a non-Bearer `Authorization` scheme) → **401**, never a fallback to the cookie session; when both valid credentials are sent the Bearer identity wins.
+- Login/register rotate the session id (the CSRF token value stays stable inside the session; refetch it after login/register/logout). Logout invalidates the session and revokes the Bearer issued with it. Session idle timeout 15 min (→ 401, re-login recovers); Bearer lifetime 12 h.
+- Preserved: payment idempotency keys, unknown-write handling, no automatic replay of uncertain financial writes by the client.
+
+| Environment | Profile / settings |
+|---|---|
+| Development | `postgres`; plain HTTP; CORS patterns `http://localhost:*`, `http://127.0.0.1:*` with credentials; Swagger/OpenAPI public |
+| Isolated integration (`scripts/compose-smoke/runtime.sh`) | as development, simulated AI/push, loopback-only port; `BBIT_ALLOWED_ORIGINS` only applies under `release` |
+| Production | `postgres,release`; HTTPS; `BUDGETBUDDY_ALLOWED_ORIGINS` = explicit https origins (no wildcard/localhost/path); Secure cookies; Swagger/OpenAPI disabled; `ddl-auto=none` + Flyway. `ReleaseConfigurationGuard` refuses startup otherwise |
+
+**Preferred deployment is same-origin** (one https origin serving the Flutter Web build at `/` and the API at `/api`): cookies are first-party and CORS is effectively unused. Cross-origin web works only with the explicit https origin; mobile uses Bearer. Never disable CSRF globally or open CORS wider to make a client work. Documentation used: Spring Security 6.3 / Spring Boot 3.3.5 (`HttpSessionCsrfTokenRepository`, `CsrfTokenRequestAttributeHandler`, `CorsConfigurationSource`).
+
+### Error status mapping
+
+Framework-detected client errors now keep their status instead of the former opaque 500: unsupported media type **415**, wrong method **405**, missing/ill-typed parameter **400**, unknown route **404**, oversized multipart upload **413** (the 415/405/400/404 cases were verified live; the 413 mapping is in code and, on the only multipart route, in `AvatarExceptionAdvice`). Body shape unchanged: `{timestamp,status,error,message,code?}`. Unexpected exceptions remain an opaque 500 (and are logged server-side). Avatar-route multipart errors keep `INVALID_IMAGE` / `IMAGE_TOO_LARGE` (see the avatar addendum).
+
+### OpenAPI / Swagger
+
+Generated from the running application (springdoc 2.6, OpenAPI 3.0.1): `GET /v3/api-docs`, `GET /v3/api-docs.yaml`, `GET /swagger-ui.html` in development/test; disabled under `release`. Documents Bearer, cookie and CSRF schemes, whole-VND integer fields, status codes, idempotency, the Event/GroupBudget distinction and the multipart avatar upload. Checked-in export: `docs/api/openapi.json|yaml`; procedure and CI check in `docs/HARDENING_SHARED_INTERFACE.md` section 3.
+
+### Notifications
+
+Inbox rows (`/api/notifications`) are persisted by alert/payment/offset flows independently of device delivery; `status` is the push-delivery state, `readAt`/`isRead` the inbox state. Targets: `budgetId`/`groupBudgetId`/`categoryId`/`paymentId`/`offsetProposalId`; the FCM data payload now also carries `paymentId` and `offsetProposalId`. A closed/archived group target answers `404 GROUP_NOT_FOUND` on `GET /group-budgets/{id}` (clients show it as closed). Push error semantics are unchanged (UNREGISTERED prunes; INVALID_ARGUMENT / SENDER_ID_MISMATCH / THIRD_PARTY_AUTH_ERROR fail without pruning; UNAVAILABLE / INTERNAL / QUOTA_EXCEEDED retry with bounded backoff and keep the subscription).
+
+**Real push setup (configuration only — real delivery is NOT verified; it needs credentials and a device):** set `BUDGETBUDDY_PUSH_TRANSPORT_MODE=real`, supply a Firebase service account via `BUDGETBUDDY_PUSH_FCM_CREDENTIALS_PATH` (file outside the repository) or `BUDGETBUDDY_PUSH_FCM_CREDENTIALS_JSON` (JSON/Base64) or `GOOGLE_APPLICATION_CREDENTIALS`, optionally `BUDGETBUDDY_PUSH_FCM_PROJECT_ID`, keep `BUDGETBUDDY_PUSH_WORKER_ENABLED=true`; the clients need their Firebase `--dart-define`s (`FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`). In `real` mode missing/invalid credentials make startup fail with `IllegalStateException` (no silent simulation); `simulated` needs no credentials or network. Never log or commit credentials or device tokens.
+
+## PRODUCT-FINAL-CLOSURE addendum (2026-12-02) — native authentication storage and mobile API configuration
+
+- **Native Bearer token storage.** The Bearer token returned by `POST /api/auth/login|register` is persisted on Android/iOS only in platform secure storage (`flutter_secure_storage`: Android Keystore / iOS Keychain). The wire contract is unchanged (still `Authorization: Bearer`, CSRF-exempt; no refresh token, no backend change). Flutter Web never persists a token: it relies on the HttpOnly `SESSION` cookie plus `X-XSRF-TOKEN`. A previously stored plaintext token is deleted, never migrated (one re-login). A storage failure never falls back to plaintext. Details: `docs/HARDENING_SHARED_INTERFACE.md` section 7.1.
+- **Mobile API configuration.** The API origin is a build-time define (`--dart-define=API_BASE_URL=...`). A distributable (release-mode) native build must define an `https://` URL; otherwise the app refuses to run (no request is made). Debug/profile builds may use `http://10.0.2.2:<port>/api` (emulator) or `adb reverse` plus `http://127.0.0.1:<port>/api`; cleartext is permitted only in the debug/profile Android configuration for those loopback hosts.

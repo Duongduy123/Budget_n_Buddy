@@ -9,6 +9,7 @@ import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../core/widgets/persistent_page_layout.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../domain/entities/group_budget.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../controllers/group_budget_controller.dart';
@@ -34,10 +35,7 @@ class GroupsPage extends StatelessWidget {
         text: 'Vui lòng đăng nhập để xem nhóm chi tiêu.',
       );
     } else if (ctrl.isLoading && !ctrl.isLoaded) {
-      body = const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      body = const _GroupCardsSkeleton();
     } else if (ctrl.errorMessage != null && !ctrl.isLoaded) {
       body = _Message(
         icon: Icons.error_outline,
@@ -158,6 +156,52 @@ class GroupsPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// First-load placeholder: three cards with the real `_GroupCard` chrome
+/// (glass surface, radius 16, 14 dp padding, 42 dp tile) and a 10 dp gap.
+class _GroupCardsSkeleton extends StatelessWidget {
+  const _GroupCardsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card() => const SupportingGlassSurface(
+      recipe: BbPageRecipe.event,
+      borderRadius: 16,
+      padding: EdgeInsets.all(14),
+      child: Row(
+        children: [
+          SkeletonBone(width: 42, height: 42, radius: 13),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBone.line(width: 140, height: 15),
+                SizedBox(height: 6),
+                SkeletonBone.line(width: 200, height: 12),
+              ],
+            ),
+          ),
+          SizedBox(width: 24),
+        ],
+      ),
+    );
+    return SkeletonSection(
+      semanticLabel: 'Đang tải nhóm chi tiêu',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          card(),
+          const SizedBox(height: 10),
+          card(),
+          const SizedBox(height: 10),
+          card(),
+          const SizedBox(height: 10),
+        ],
       ),
     );
   }

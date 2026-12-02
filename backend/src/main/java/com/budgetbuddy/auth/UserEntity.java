@@ -54,6 +54,10 @@ public class UserEntity {
     @Column(name = "avatar_url")
     private String avatarUrl;
 
+    /** Server-generated Cloudinary public id of the avatar uploaded through the avatar endpoint (V20). Never exposed in DTOs. */
+    @Column(name = "avatar_public_id")
+    private String avatarPublicId;
+
     @Column(name = "notifications_enabled", nullable = false)
     private boolean notificationsEnabled = true;
 
@@ -157,6 +161,14 @@ public class UserEntity {
 
     public void setAvatarUrl(String avatarUrl) {
         this.avatarUrl = avatarUrl;
+    }
+
+    public String getAvatarPublicId() {
+        return avatarPublicId;
+    }
+
+    public void setAvatarPublicId(String avatarPublicId) {
+        this.avatarPublicId = avatarPublicId;
     }
 
     public boolean isNotificationsEnabled() {

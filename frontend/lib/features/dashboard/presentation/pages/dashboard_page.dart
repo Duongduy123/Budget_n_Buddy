@@ -11,6 +11,7 @@ import '../../../../core/widgets/brand_header.dart';
 import '../../../../core/widgets/landscape/landscape_time_controller.dart';
 import '../../../../core/widgets/finance_chart_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../domain/entities/trip.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../budgets/presentation/controllers/budget_controller.dart';
@@ -76,7 +77,8 @@ class _DashboardPageState extends State<DashboardPage> {
       context.read<TransactionController>().loadTransactions(user.id);
       context.read<NotificationController>().load(user.id);
       context.read<TripController>().load(user.id);
-      context.read<WalletController>().loadWallets(user.id);
+      // The app already started this account's wallet read on sign-in: join it.
+      context.read<WalletController>().loadWallets(user.id, coalesce: true);
     }
   }
 
@@ -423,7 +425,7 @@ class _DashboardPageState extends State<DashboardPage> {
       topPadding: topPad,
       bottomOverlapCard:
           (dashCtrl.state == LoadState.loading && summary == null)
-          ? _buildHeroSkeleton()
+          ? _buildHeroSkeleton(metrics.isCompact)
           : (dashCtrl.state == LoadState.error && summary == null)
           ? SizedBox(
               width: double.infinity,
@@ -720,6 +722,15 @@ class _DashboardPageState extends State<DashboardPage> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final stackVertically = constraints.maxWidth < 330;
+                        // First load only: no authoritative summary exists yet,
+                        // so show bones instead of a fake "0 ₫" and flat chart.
+                        // A background refresh keeps the loaded numbers.
+                        if (summary == null &&
+                            dashCtrl.state != LoadState.error) {
+                          return _PersonalFinanceCardBones(
+                            stacked: stackVertically,
+                          );
+                        }
                         final summaryBlock = Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1033,19 +1044,137 @@ class _DashboardPageState extends State<DashboardPage> {
         .toList();
   }
 
-  Widget _buildHeroSkeleton() {
-    return Container(
-      height: 158,
-      decoration: BoxDecoration(
-        color: BbColors.cardS1,
-        borderRadius: BorderRadius.circular(BbRadii.signatureCard),
-        border: Border.all(color: BbColors.glassBorderSubtle, width: 1),
-      ),
-      child: const Center(
-        child: CircularProgressIndicator(color: BbColors.emeraldActive),
+  /// Initial-load placeholder for the hero card: the REAL card chrome with the
+  /// same padding and vertical rhythm as the loaded card (label row + status
+  /// pill, hero amount, divider, two metrics), so no layout shift. Bones carry
+  /// no text, so no amount can be faked.
+  Widget _buildHeroSkeleton(bool compact) {
+    final hPad = compact ? 16.0 : 19.0;
+    final vPad = compact ? 16.0 : 18.0;
+    return LuminousSignatureCard(
+      recipe: BbPageRecipe.home,
+      padding: EdgeInsets.fromLTRB(hPad, vPad, hPad, vPad),
+      child: const SkeletonSection(
+        semanticLabel: 'Đang tải tổng quan tài chính',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 27,
+              child: Row(
+                children: [
+                  SkeletonBone.line(width: 120, height: 14),
+                  Spacer(),
+                  SkeletonBone(width: 96, height: 26, radius: BbRadii.pill),
+                ],
+              ),
+            ),
+            SizedBox(height: 8),
+            SizedBox(
+              height: 42,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SkeletonBone(width: 190, height: 32, radius: 10),
+              ),
+            ),
+            SizedBox(height: 14),
+            Divider(color: BbColors.detailDividerCool, height: 1, thickness: 1),
+            SizedBox(height: 12),
+            SizedBox(
+              height: 36,
+              child: Row(
+                children: [
+                  SkeletonBone.circle(28),
+                  SizedBox(width: 8),
+                  Expanded(child: _HeroMetricBones()),
+                  SizedBox(width: 1),
+                  SkeletonBone.circle(28),
+                  SizedBox(width: 8),
+                  Expanded(child: _HeroMetricBones()),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Initial-load content of the Home "Chi tiêu kỳ" card: same two layouts, chart
+/// height (124/120), divider and summary-block rhythm as the loaded card.
+class _PersonalFinanceCardBones extends StatelessWidget {
+  final bool stacked;
+
+  const _PersonalFinanceCardBones({required this.stacked});
+
+  @override
+  Widget build(BuildContext context) {
+    const summary = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 18,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SkeletonBone.line(width: 64, height: 12),
+          ),
+        ),
+        SizedBox(height: 8),
+        SkeletonBone.line(width: 56, height: 11),
+        SizedBox(height: 6),
+        SkeletonBone(width: 110, height: 22, radius: 7),
+        SizedBox(height: 10),
+        SkeletonBone.line(width: 96, height: 11),
+        SizedBox(height: 8),
+        SkeletonBone(width: 84, height: 22, radius: BbRadii.pill),
+      ],
+    );
+    return SkeletonSection(
+      semanticLabel: 'Đang tải chi tiêu kỳ',
+      child: stacked
+          ? const Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SkeletonBone(height: 120, radius: 12),
+                Divider(height: 22, color: BbColors.detailDividerCool),
+                summary,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Expanded(
+                  flex: 52,
+                  child: SkeletonBone(height: 124, radius: 12),
+                ),
+                Container(
+                  width: 1,
+                  height: 118,
+                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  color: BbColors.detailDividerCool,
+                ),
+                const Expanded(flex: 48, child: summary),
+              ],
+            ),
+    );
+  }
+}
+
+/// Two stacked text lines (label + amount) of one hero metric.
+class _HeroMetricBones extends StatelessWidget {
+  const _HeroMetricBones();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SkeletonBone.line(width: 72, height: 11),
+      SizedBox(height: 6),
+      SkeletonBone.line(width: 96, height: 14),
+    ],
+  );
 }
 
 class _HeroMetricCol extends StatelessWidget {

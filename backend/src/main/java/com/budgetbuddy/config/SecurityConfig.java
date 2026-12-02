@@ -81,7 +81,7 @@ public class SecurityConfig {
                             .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/csrf",
                                     "/api/health", "/error").permitAll();
                     // The H2 console is never exposed (spring.h2.console.enabled=false); its permit entry was removed.
-                    if (docsPublic) auth.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                    if (docsPublic) auth.requestMatchers("/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     auth.anyRequest().authenticated();
                 });
 

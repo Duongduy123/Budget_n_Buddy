@@ -1,7 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- INTERNET must be in the main manifest: only the debug/profile manifests had it, so a release
+         build could not reach the API. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Runtime permission on Android 13+ (API 33) for the FCM/inbox notification prompt. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Voice expense entry (speech_to_text, vi_VN). Requested at use time by the plugin. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Camera/gallery receipt and avatar selection use image_picker's system intents / photo picker,
+         so no CAMERA or storage permission is declared. Biometric login: USE_BIOMETRIC is merged
+         from local_auth_android. -->
     <application
-        android:label="budget_buddy"
+        android:label="Budget&amp;Buddy"
         android:name="${applicationName}"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -40,6 +51,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Package visibility (Android 11+) for speech_to_text recognition services. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Budget Buddy</string>
+	<string>Budget&amp;Buddy</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,6 +24,20 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Budget&amp;Buddy cần camera để chụp hóa đơn và ảnh đại diện.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Budget&amp;Buddy cần truy cập thư viện ảnh để chọn hóa đơn và ảnh đại diện.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Budget&amp;Buddy cần micro để nhập chi tiêu bằng giọng nói.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Budget&amp;Buddy dùng nhận dạng giọng nói để chuyển lời nói thành chi tiêu.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Budget&amp;Buddy dùng Face ID để đăng nhập nhanh và an toàn.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

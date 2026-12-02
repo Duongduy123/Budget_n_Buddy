@@ -26,7 +26,86 @@ import '../../../transactions/presentation/pages/record_expense_page.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_sheet.dart';
 import '../widgets/event_cover.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import 'trip_detail_page.dart';
+
+/// First-load content of the Events overview card: same 20 dp padding and
+/// label / hero amount / detail line / 60 dp ring rhythm as the loaded card.
+class _EventsOverviewBones extends StatelessWidget {
+  const _EventsOverviewBones();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SkeletonSection(
+      semanticLabel: 'Đang tải ngân sách sự kiện',
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 22,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SkeletonBone.line(width: 150, height: 12),
+                  ),
+                ),
+                SizedBox(height: 8),
+                SizedBox(
+                  height: 41,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SkeletonBone(width: 170, height: 32, radius: 10),
+                  ),
+                ),
+                SizedBox(height: 8),
+                SkeletonBone.line(width: 130, height: 14),
+              ],
+            ),
+          ),
+          SizedBox(width: 14),
+          SkeletonBone.circle(60),
+        ],
+      ),
+    );
+  }
+}
+
+/// First-load placeholder for the Event list: two cover-card shaped bones
+/// (BbRadii.card, card shadow, 16 dp padding), 12 dp apart like the real list.
+class _EventCardsSkeleton extends StatelessWidget {
+  const _EventCardsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card() => Container(
+      height: 150,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: BbColors.surface,
+        borderRadius: BorderRadius.circular(BbRadii.card),
+        boxShadow: BbShadows.card,
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SkeletonBone.line(width: 170, height: 18),
+          SizedBox(height: 8),
+          SkeletonBone.line(width: 120, height: 12),
+          Spacer(),
+          SkeletonBone.line(width: 110, height: 14),
+          SizedBox(height: 10),
+          SkeletonBone(height: 7, radius: 4),
+        ],
+      ),
+    );
+    return SkeletonSection(
+      semanticLabel: 'Đang tải danh sách sự kiện',
+      child: Column(children: [card(), const SizedBox(height: 12), card(), const SizedBox(height: 12)]),
+    );
+  }
+}
 
 class TripsPage extends StatefulWidget {
   const TripsPage({super.key});
@@ -156,7 +235,10 @@ class _TripsPageState extends State<TripsPage> {
                     LuminousSignatureCard(
                       recipe: BbPageRecipe.event,
                       padding: const EdgeInsets.all(20),
-                      child: Row(
+                      // First load: bones instead of a fake "0 ₫" budget total.
+                      child: (tripCtrl.isLoading && trips.isEmpty)
+                          ? const _EventsOverviewBones()
+                          : Row(
                         children: [
                           Expanded(
                             child: Column(
@@ -308,14 +390,7 @@ class _TripsPageState extends State<TripsPage> {
                         const SizedBox(height: 12),
 
                         if (tripCtrl.isLoading && trips.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 40),
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                color: BbColors.forest,
-                              ),
-                            ),
-                          )
+                          const _EventCardsSkeleton()
                         else if (trips.isEmpty &&
                             tripCtrl.errorMessage != null &&
                             !tripCtrl.isLoaded)

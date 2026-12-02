@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/utils/write_outcome.dart';
@@ -15,6 +16,9 @@ class TripController extends ChangeNotifier {
 
   List<Trip> _trips = [];
   bool _isLoading = false;
+
+  /// Completes when the Event-list read in flight finishes (any outcome).
+  Completer<void>? _readDone;
   bool _isSubmitting = false;
   String? _errorMessage;
   int? _currentUserId;
@@ -112,6 +116,12 @@ class TripController extends ChangeNotifier {
     if (!force && _currentUserId == userId && _isLoaded && !_isLoading) {
       return;
     }
+    // A non-forced caller (Home asking again at start-up) joins the read that is
+    // already in flight for this account instead of sending a second request.
+    if (!force && _currentUserId == userId && _isLoading) {
+      final running = _readDone;
+      if (running != null) return running.future;
+    }
 
     // Account switch or initial load: wipe immediately
     if (_currentUserId != userId) {
@@ -125,6 +135,8 @@ class TripController extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     final int requestId = ++_activeRequestId;
+    final done = Completer<void>();
+    _readDone = done;
     notifyListeners();
 
     try {
@@ -144,6 +156,8 @@ class TripController extends ChangeNotifier {
       _errorMessage = 'Không thể tải danh sách chuyến đi.';
       _isLoading = false;
       notifyListeners();
+    } finally {
+      if (!done.isCompleted) done.complete();
     }
   }
 

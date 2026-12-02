@@ -19,8 +19,43 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../transactions/presentation/pages/record_expense_page.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../controllers/wallet_controller.dart';
 import '../widgets/wallet_card_stack.dart';
+
+/// First-load placeholder for the wallet deck: one card slot with the deck's
+/// exact geometry (width factor, aspect, stage extra) plus the pagination row,
+/// so the real deck replaces it without a layout shift. No amounts, no names.
+class _WalletDeckSkeleton extends StatelessWidget {
+  const _WalletDeckSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stageW = constraints.maxWidth;
+        final cardW = stageW * kWalletDeckWidthFactor;
+        final cardH = cardW / kWalletDeckAspect;
+        return SkeletonSection(
+          semanticLabel: 'Đang tải danh sách ví',
+          child: Column(
+            children: [
+              SizedBox(
+                height: cardH + kWalletDeckStageExtra,
+                child: Center(
+                  child: SkeletonBone(width: cardW, height: cardH, radius: 22),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const SkeletonBone.line(width: 150, height: 12),
+              const SizedBox(height: 24),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
 
 class WalletsPage extends StatefulWidget {
   const WalletsPage({super.key});
@@ -515,7 +550,13 @@ class _WalletsPageState extends State<WalletsPage> {
 
                             // Design 3: total sits directly on the Aurora Aqua canvas.
                             Center(
-                              child: Column(
+                              child: SkeletonWhen(
+                                // First load: no authoritative wallets yet, so
+                                // no "0 ₫" total and no "0/8 ví" pill.
+                                loading:
+                                    walletCtrl.isLoading && stackWallets.isEmpty,
+                                label: 'Đang tải tổng tài sản',
+                                child: Column(
                                 children: [
                                   Text(
                                     'Tổng tài sản các ví',
@@ -528,6 +569,25 @@ class _WalletsPageState extends State<WalletsPage> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
+                                  if (walletCtrl.isLoading &&
+                                      stackWallets.isEmpty) ...[
+                                    const SizedBox(
+                                      height: 41,
+                                      child: Center(
+                                        child: SkeletonBone(
+                                          width: 190,
+                                          height: 32,
+                                          radius: 10,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const SkeletonBone(
+                                      width: 64,
+                                      height: 26,
+                                      radius: BbRadii.pill,
+                                    ),
+                                  ] else ...[
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: AmountText(
@@ -556,6 +616,7 @@ class _WalletsPageState extends State<WalletsPage> {
                                       ),
                                     ),
                                   ),
+                                  ],
                                   if (overCapacity) ...[
                                     const SizedBox(height: 6),
                                     Text(
@@ -571,6 +632,7 @@ class _WalletsPageState extends State<WalletsPage> {
                                     ),
                                   ],
                                 ],
+                              ),
                               ),
                             ),
                             const SizedBox(height: 18),
@@ -639,14 +701,7 @@ class _WalletsPageState extends State<WalletsPage> {
                       ),
 
                       if (walletCtrl.isLoading && stackWallets.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 48),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: BbColors.forest,
-                            ),
-                          ),
-                        )
+                        const _WalletDeckSkeleton()
                       else if (stackWallets.isEmpty &&
                           walletCtrl.error != null &&
                           user != null)

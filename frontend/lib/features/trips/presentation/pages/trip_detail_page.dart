@@ -31,6 +31,7 @@ import '../controllers/event_workspace_controller.dart';
 import '../controllers/trip_controller.dart';
 import '../widgets/add_trip_member_dialog.dart';
 import '../../../../core/widgets/persistent_page_layout.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../widgets/event_cover.dart';
 
 // The standalone group workspace reuses this page's private presentation
@@ -2116,17 +2117,10 @@ class _LoadingBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Ledger rows not loaded yet (initial load only): row-shaped bones with the
+    // expense-row rhythm instead of a spinner; no amounts or names are faked.
     return const _Surface(
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
-        child: Center(
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.4, color: _kGreen),
-          ),
-        ),
-      ),
+      child: SkeletonRows(count: 3, semanticLabel: 'Đang tải chi tiêu'),
     );
   }
 }

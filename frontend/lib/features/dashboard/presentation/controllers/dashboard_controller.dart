@@ -68,9 +68,12 @@ class DashboardController extends ChangeNotifier {
     _state = LoadState.loading;
     notifyListeners();
     try {
-      final summary = await _getDashboardSummary(
-          userId, _selectedMonth.year, _selectedMonth.month);
-      final trend = await _getMonthlyTrend(userId, months: 6);
+      // The month summary and the 6-month trend are independent reads: send
+      // both at once (a failure of either is still a failed load).
+      final (summary, trend) = await (
+        _getDashboardSummary(userId, _selectedMonth.year, _selectedMonth.month),
+        _getMonthlyTrend(userId, months: 6),
+      ).wait;
       if (epoch != _epoch || seq != _readSeq) return; // stale
       _summary = summary;
       _monthlyTrend = trend;

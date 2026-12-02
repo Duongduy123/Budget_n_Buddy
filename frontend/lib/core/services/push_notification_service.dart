@@ -382,6 +382,9 @@ class PushNotificationService {
         'tripId': data['tripId'],
         'groupBudgetId': data['groupBudgetId'],
       });
+    } else if (data.containsKey('paymentId') && data['paymentId'] != null) {
+      // Payment/settlement notification: opens the own debts and receipts.
+      onNavigate!('/trips', {'paymentId': data['paymentId']});
     } else {
       onNavigate!('/notifications', {});
     }
@@ -405,6 +408,7 @@ class PushNotificationService {
     final budgetId = parseInt(data['budgetId']);
     final groupBudgetId = parseInt(data['groupBudgetId']);
     final tripId = parseInt(data['tripId']);
+    final paymentId = parseInt(data['paymentId']);
     final categoryId = parseInt(data['categoryId']);
     final observedAmount = parseInt(data['observedAmount']);
     final thresholdAmount = parseInt(data['thresholdAmount']);
@@ -438,6 +442,7 @@ class PushNotificationService {
       budgetId: budgetId,
       groupBudgetId: groupBudgetId,
       tripId: tripId,
+      paymentId: paymentId,
       categoryId: categoryId,
       observedAmount: observedAmount,
       thresholdAmount: thresholdAmount,

@@ -1,0 +1,9 @@
+PASS U1 unconfigured: upload -> 503 AVATAR_STORAGE_NOT_CONFIGURED  [503 AVATAR_STORAGE_NOT_CONFIGURED]
+PASS U2 unconfigured: avatar unchanged (null) and no fabricated URL
+PASS U3 unconfigured: DELETE is idempotent 200 avatarUrl null  [200]
+PASS U4 unconfigured: 503 even for invalid input (checked first, file never read)  [503]
+PASS U5 anonymous upload -> 401  [401]
+PASS U6 PUT /auth/me with arbitrary avatarUrl: 200 and ignored  [200]
+PASS U7 application started and healthy without CLOUDINARY_*  [200]
+
+SUMMARY 7/7 PASS; FAIL: []

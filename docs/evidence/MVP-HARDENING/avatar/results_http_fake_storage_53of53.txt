@@ -1,0 +1,55 @@
+PASS 1 anonymous upload -> 401  [401]
+PASS 2 invalid Bearer -> 401 (no fallback identity)  [401]
+PASS 3 session cookie, multipart without CSRF token -> 403  [403]
+PASS 3b session cookie with wrong CSRF token -> 403  [403]
+PASS 3c rejected requests had no effect (no upload, avatar null)
+PASS 3d session cookie + valid CSRF token -> 200  [200 {'id': 1, 'name': 'Avatar A', 'email': '0c2d1dbc-6648-41bd-b6e4-ec18ad5c0aa5@avatar.test', 'avatarUr]
+PASS 4 valid JPEG -> 200, https avatarUrl, no public id leaked  [200 {'id': 1, 'name': 'Avatar A', 'email': '0c2d1dbc-6648-41bd-b6e4-ec18ad5c0aa5@avatar.test',]
+PASS 4 valid PNG -> 200, https avatarUrl, no public id leaked  [200 {'id': 1, 'name': 'Avatar A', 'email': '0c2d1dbc-6648-41bd-b6e4-ec18ad5c0aa5@avatar.test',]
+PASS 4 valid WebP -> 200, https avatarUrl, no public id leaked  [200 {'id': 1, 'name': 'Avatar A', 'email': '0c2d1dbc-6648-41bd-b6e4-ec18ad5c0aa5@avatar.test',]
+PASS 4b each replacement produced a different URL (cache busting)
+PASS 4c DB public id is in the user's namespace  [budgetbuddy/avatars/user-1-d60a8f11dd8246cc]
+PASS 4d replacements deleted exactly the previous assets (2 deletes, each earlier id, never the current)  [['DELETE budgetbuddy/avatars/user-1-37806cce5a883e36', 'UPLOAD budgetbuddy/avatars/user-1-d60a8f11dd8246cc bytes=34', 'DELETE budgetb
+PASS 4e GET /auth/me returns the persisted avatarUrl
+PASS 5 PNG bytes named .jpg with image/png -> 200 (extension ignored, bytes decide)  [200]
+PASS 5b PNG bytes declared image/jpeg -> 400 INVALID_IMAGE  [400]
+PASS 5c HTML bytes declared image/png -> 400 INVALID_IMAGE
+PASS 5d GIF -> 400 INVALID_IMAGE
+PASS 5e empty file -> 400 INVALID_IMAGE  [400]
+PASS 5f PNG bytes as application/octet-stream -> 200 (bytes decide)  [200]
+PASS 5g wrong part name -> 400 INVALID_IMAGE  [400]
+PASS 5h JSON (non-multipart) body -> 400 INVALID_IMAGE  [400 {'timestamp': '2026-12-02T10:04:49.6786977', 'status': 400, 'code': 'INVALID_IMA]
+PASS 5i empty POST -> 400 INVALID_IMAGE  [400]
+PASS 5j remote URL is not an input -> 400, avatar unchanged  [400]
+PASS 5k only the two valid uploads reached the storage  [2]
+PASS 6 oversize bytes (5 MiB + 1) -> 413 IMAGE_TOO_LARGE  [413 {'timestamp': '2026-12-02T10:04:49.8381641', 'status': 413, 'code': 'IMAGE_TOO_L]
+PASS 6b 20 MiB upload -> 413 IMAGE_TOO_LARGE (multipart limit)  [413 {'timestamp': '2026-12-02T10:04:49.9077006', 'status': 413, 'code': 'IMAGE_TOO_L]
+PASS 6c just under 5 MiB (valid JPEG + padding) accepted -> 200  [200 {'id': 1, 'name': 'Avatar A', 'email': '0c2d1dbc-6648-41bd-b6e4-ec18ad5c0aa5@ava]
+PASS 6d PNG 4097x1 -> 400 INVALID_IMAGE  [400]
+PASS 6e PNG 4096x2 (limit) -> 200  [200]
+PASS 6f decompression-bomb PNG header 60000x60000 -> 400 before decode/upload  [400]
+PASS 6g truncated PNG -> 400 INVALID_IMAGE  [400]
+PASS 6h truncated JPEG -> 400 INVALID_IMAGE  [400]
+PASS 6i truncated WebP -> 400 INVALID_IMAGE  [400]
+PASS 6j every rejected upload left the avatar unchanged and never reached storage  [7 vs 7]
+PASS 7 storage failure -> 502 AVATAR_UPLOAD_FAILED  [502]
+PASS 7b failure kept the previous avatar and deleted nothing
+PASS 7c non-HTTPS URL from storage is refused (502) and the asset cleaned up  [502]
+PASS 8 persistence failure -> 500 AVATAR_PERSISTENCE_FAILED  [500 {'timestamp': '2026-12-02T10:04:51.0133616', 'status': 500, 'code': 'AVATAR_PERS]
+PASS 8b the newly uploaded asset was deleted; the old avatar/public id kept and NOT deleted  [['UPLOAD budgetbuddy/avatars/user-1-ade5947673f6cc60 bytes=74', 'DELETE budgetbuddy/avatars/user-1-ade5947673f6cc60']]
+PASS 9 replacement succeeds even when deleting the old asset fails (orphan logged, not an error)  [200]
+PASS 10 B uploads own avatar -> 200
+PASS 10b A's avatar untouched by B's upload; B's URL differs
+PASS 10c unique index forbids two users sharing one asset
+PASS 10d B replacing an avatar whose stored id lies in A's namespace NEVER deletes that foreign asset  [['UPLOAD budgetbuddy/avatars/user-2-abdb5ff2fb40eaa1 bytes=76', 'UPLOAD budgetbuddy/avatars/user-2-d0ca73b04e00c54e bytes=78']]
+PASS 10e A's avatar still intact after B's removal
+PASS 11 removal -> 200 avatarUrl null  [200]
+PASS 11b removal cleared the DB reference and deleted the asset
+PASS 11c second removal idempotent: 200, no storage call  [200]
+PASS 11d removal succeeds locally even if the remote delete fails  [200]
+PASS 12 PUT /auth/me avatarUrl ignored (200), other fields still saved  [200 https://legacy.example/old.png]
+PASS 12b replacing a legacy (no public id) avatar succeeds and deletes nothing remote  [200]
+PASS 13 account closure -> 204  [204 ]
+PASS 13b closure deleted the user's asset and cleared the reference
+
+SUMMARY 53/53 PASS; FAIL: []

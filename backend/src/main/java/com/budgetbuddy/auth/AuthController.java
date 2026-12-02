@@ -39,6 +39,13 @@ public class AuthController {
     private final AuthService authService;
     private final PushSubscriptionService pushSubscriptionService;
     private final AuthenticatedUserResolver userResolver;
+    private com.budgetbuddy.auth.avatar.AvatarService avatarService;
+
+    /** Optional collaborator (setter-injected so the test-only constructors keep working). */
+    @Autowired(required = false)
+    public void setAvatarService(com.budgetbuddy.auth.avatar.AvatarService avatarService) {
+        this.avatarService = avatarService;
+    }
 
     public AuthController(AuthService authService, PushSubscriptionService pushSubscriptionService) {
         this(authService, pushSubscriptionService, new AuthenticatedUserResolver(authService));
@@ -218,6 +225,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         authService.deleteUser(id);
+        if (avatarService != null) avatarService.purgeAfterClosure(id); // best effort, never throws
         return ResponseEntity.noContent().build();
     }
 

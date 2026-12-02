@@ -1,6 +1,34 @@
 # Report-reference index
 
-Durable entry point for academic reports, architecture explanations and maintenance. **Accepted state: through GB-05A (2026-11-30).** GB-05S, GB-05B, GB-05C and GB-06 are **pending, not implemented**. This folder consolidates; it does not replace the authoritative documents it links to. Where two sources disagree, the discrepancy is listed in [section 4](#4-documentation-discrepancies-and-gaps), not silently resolved.
+Durable entry point for academic reports, architecture explanations and maintenance. **Report-preparation entry point (2026-12-02): start at [section 0](#0-report-preparation-guide-documents-0119).** The accepted-milestone material in sections 1-4 below dates from **GB-05A (2026-11-30)** and is kept as written: its wording that GB-05S/GB-05B/GB-05C/GB-06 are "pending" predates GB-05S.1 and the MVP-final delivery (standalone GroupBudget is now implemented; the schema is at V20; GB-05B/GB-05C remain not done). This folder consolidates; it does not replace the authoritative documents it links to. Where two sources disagree, the discrepancy is listed in [section 4](#4-documentation-discrepancies-and-gaps), not silently resolved.
+
+## 0. Report-preparation guide (documents 01-19)
+
+Written for the final project report. Each document uses one status vocabulary: **Implemented & verified**, **Implemented, not live-verified**, **Simulated provider**, **Known limitation**, **Future Development**. All 19 documents are final as of 2026-12-02 (no placeholder blocks remain); results are labelled by the source tree they were measured on (MVP-final tree, Product tree, Release branch). Approved decisions **D1-A** (gross recorded expense accounting) and **D2-A** (Wallet Movement History deferred) apply throughout.
+
+| # | Report topic | Document | State |
+|---|---|---|---|
+| 1 | Product overview and MVP scope | [01](01-product-overview-and-mvp-scope.md) | complete |
+| 2 | Project directory structure | [02](02-directory-structure.md) | complete |
+| 3 | Overall system architecture | [03](03-system-architecture.md) | complete |
+| 4 | Backend module architecture | [04](04-backend-module-architecture.md) | complete (V20 included) |
+| 5 | Frontend architecture and state management | [05](05-frontend-architecture-and-state.md) | complete (hardening additions in 15) |
+| 6 | Database schema and current ERD | [06](06-database-schema-and-erd.md) | complete through V20; V20 applied and verified on a fresh DB |
+| 7 | Entity and relationship descriptions | [07](07-entity-and-relationship-descriptions.md) | complete |
+| 8 | Core business rules | [08](08-core-business-rules.md) | complete |
+| 9 | API design and OpenAPI reference | [09](09-api-design-and-openapi.md) | complete; OpenAPI generated, 99 paths / 144 operations, Swagger UI verified; live release check NOT RUN |
+| 10 | Authentication, authorization and CSRF | [10](10-authentication-authorization-csrf.md) | complete; CSRF/session/CORS suite 53/53 PASS; live `release` runtime NOT RUN |
+| 11 | Expense, wallet, group and debt workflows | [11](11-expense-wallet-group-debt-workflows.md) | complete |
+| 12 | Notification and background-worker architecture | [12](12-notification-and-worker-architecture.md) | complete; notification/alert/push-semantics suite 61/61 PASS (simulated transport); real FCM NOT RUN |
+| 13 | AI integration and actual capabilities | [13](13-ai-integration.md) | complete (real Gemini not verified) |
+| 14 | Cloudinary avatar storage architecture | [14](14-cloudinary-avatar-storage.md) | complete; backend 53/53 (test double) and 7/7 (unconfigured runtime), validator 27/27; real Cloudinary upload NOT RUN |
+| 15 | UI design system and performance | [15](15-ui-design-system-and-performance.md) | complete; skeleton kit implemented, request counts measured (cold boot 19 → 14, Activity open 8 → 1), `flutter test` 757/0 failed; latency/frames/startup UNVERIFIED |
+| 16 | Mobile platform support | [16](16-mobile-platform-support.md) | complete (source level): Android config fixes validated statically; Android build/device NOT RUN (no SDK); iOS not possible on Windows |
+| 17 | Integration and testing evidence | [17](17-integration-and-testing-evidence.md) | complete; results per source tree (MVP-final, Product, Release); real Cloudinary/FCM, HTTPS release runtime, hosted CI NOT RUN |
+| 18 | Deployment architecture reference | [18](18-deployment-architecture-reference.md) | complete as a reference to `feat/release-engineering`; no deployment performed, release readiness not established |
+| 19 | Future Development | [19](19-future-development.md) | complete |
+
+Cross-cutting sources for the report: [MVP_FINAL_DELIVERY_REPORT.md](../MVP_FINAL_DELIVERY_REPORT.md), [PROJECT_STATUS.md](../PROJECT_STATUS.md), [HARDENING_SHARED_INTERFACE.md](../HARDENING_SHARED_INTERFACE.md); earlier diagrams in `report&diagrams/` (historical PNGs, including `task3_er_diagram.png`, superseded by [06](06-database-schema-and-erd.md)). Release-engineering documents (deployment guide, CI/CD, test catalogue) are referenced by branch path in [18](18-deployment-architecture-reference.md) and [17](17-integration-and-testing-evidence.md).
 
 ## 1. New consolidated documents
 
@@ -57,4 +85,8 @@ Raw logs, tested-source copies and full XML stay under `backend/target/` (git-ig
 | D7 | GB-05A hardening report describes a test as covering the "production" constructor; review found the revised assertion targets the six-argument overload, not the eight-argument `@Autowired` constructor | [GB-05A-REVIEW-REPORT §4](../group-budget/GB-05A-REVIEW-REPORT.md) | Test renamed and re-described in GB-05S (candidate); the historical GB-05A report text is left unchanged |
 | D8 | The uncommitted `SecurityConfig.java` that disabled CSRF was **not** accepted architecture | [GB-05A-REVIEW-REPORT §5](../group-budget/GB-05A-REVIEW-REPORT.md) | GB-05S (candidate): working file replaced by the accepted CSRF-enabled version plus release hardening; the original edit is kept as a patch in evidence; earlier test evidence (GB-04, GB-05A) ran with the CSRF-disabled file |
 | D9 | No Compose/Dockerfile/`.dockerignore` documentation existed; the base compose file loads `backend/.env` and publishes fixed ports | [GB-05S report §3–4](../group-budget/GB-05S-IMPLEMENTATION-REPORT.md) | Closed: integration override; runner ownership/cleanup corrected and accepted in [GB-05S.1](../group-budget/GB-05S-REMEDIATION-REPORT.md) |
+| D11 | Root `data-schema.txt` (2026-11-06 DBML) and `report&diagrams/task3_er_diagram.png` are early design models without wallets, splits, payments, group/Trip scope columns or avatar metadata | [06](06-database-schema-and-erd.md) | Closed for the report: use 06 (derived from migrations V1..V20); the originals stay as historical files |
+| D12 | `BACKEND_ARCHITECTURE_OVERVIEW.md` still says schema V1-V18 and lists GB-06 as pending | [04](04-backend-module-architecture.md) | Open in the overview (kept as accepted-state record); 04 gives the current picture |
+| D13 | The AI tool `transfer_wallet` proposes a `TRANSFER_WALLET` action, but `execute-action` implements only `CREATE_TRANSACTION`, `CREATE_EVENT_BUDGET`, `SAVE_PLAN` | [13](13-ai-integration.md) | Open; reported, not changed (source-level finding, not live-verified) |
+| D14 | `application.properties` defaults `spring.jpa.hibernate.ddl-auto=update` while Flyway is the schema authority | [06](06-database-schema-and-erd.md) | Mitigated: the default `postgres` profile sets `none`; documented only |
 | D10 | The GB-05S report's CSRF/session wording ("stale token returns 403", concurrent runs "refuse", `-p bb-integration` commands, "never exposed" H2 comment) overstated the implementation | [GB-05S-REVIEW-REPORT](../group-budget/GB-05S-REVIEW-REPORT.md) F1/R1/R2 | Corrected in the FE/BE contract and report-reference documents; the historical GB-05S report text is left unchanged and points to the remediation report |

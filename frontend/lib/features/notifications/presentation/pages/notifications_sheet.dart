@@ -3,10 +3,53 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../../../../domain/entities/notification_item.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../controllers/notification_controller.dart';
 import '../notification_target.dart';
+
+/// Inbox first-load placeholder: tiles with the real tile geometry (4 dp
+/// horizontal / 8 dp vertical padding, 44 dp icon tile, title + message + date).
+class _NotificationSkeleton extends StatelessWidget {
+  const _NotificationSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile() => const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Row(
+        children: [
+          SkeletonBone(width: 44, height: 44, radius: 12),
+          SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBone.line(width: 160, height: 14),
+                SizedBox(height: 8),
+                SkeletonBone.line(height: 12),
+                SizedBox(height: 6),
+                SkeletonBone.line(width: 80, height: 10),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return SkeletonSection(
+      semanticLabel: 'Đang tải thông báo',
+      child: Column(
+        children: [
+          for (var i = 0; i < 5; i++) ...[
+            tile(),
+            if (i < 4) const Divider(height: 1),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class NotificationsSheet extends StatelessWidget {
   const NotificationsSheet({super.key});
@@ -162,7 +205,7 @@ class NotificationsSheet extends StatelessWidget {
             child: Consumer<NotificationController>(
               builder: (context, ctrl, _) {
                 if (ctrl.isLoading && ctrl.notifications.isEmpty) {
-                  return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+                  return const _NotificationSkeleton();
                 }
                 if (ctrl.errorMessage != null && ctrl.notifications.isEmpty) {
                   return EmptyState(
@@ -194,6 +237,7 @@ class NotificationsSheet extends StatelessWidget {
                         if (item.budgetId != null ||
                             item.groupBudgetId != null ||
                             item.paymentId != null ||
+                            item.offsetProposalId != null ||
                             item.tripId != null) {
                           // Resolve the REAL target for the current account
                           // (navigation only; never replays a mutation).
@@ -206,6 +250,7 @@ class NotificationsSheet extends StatelessWidget {
                             groupBudgetId: item.groupBudgetId,
                             budgetId: item.budgetId,
                             paymentId: item.paymentId,
+                            offsetProposalId: item.offsetProposalId,
                           );
                         }
                       },

@@ -15,6 +15,7 @@ import '../../../budgets/presentation/controllers/budget_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../notifications/presentation/pages/notifications_sheet.dart';
+import '../../../../core/widgets/skeleton/skeleton.dart';
 import '../controllers/transaction_controller.dart';
 import '../widgets/activity_signature_chart.dart';
 import 'record_expense_page.dart';
@@ -701,8 +702,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         budgetRatio: budgetRatio,
                         chartSeries: chartSeries,
                         metrics: metrics,
+                        // First load only (no authoritative rows yet): bones, not
+                        // fake zeros. A refresh keeps the loaded rows/totals.
+                        loading:
+                            txCtrl.allTransactions.isEmpty &&
+                            (txCtrl.state == TransactionLoadState.loading ||
+                                txCtrl.state == TransactionLoadState.initial),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
+                      RefreshBar(
+                        active:
+                            txCtrl.state == TransactionLoadState.loading &&
+                            txCtrl.allTransactions.isNotEmpty,
+                      ),
+                      const SizedBox(height: 0),
                       DataStatusLine(
                         failed:
                             txCtrl.state == TransactionLoadState.error &&
@@ -728,14 +741,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             onAction: () => txCtrl.loadTransactions(user.id),
                           ),
                         )
-                      else if (txCtrl.state == TransactionLoadState.loading &&
-                          filtered.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: BbColors.emeraldActive,
-                            ),
+                      else if (txCtrl.allTransactions.isEmpty &&
+                          (txCtrl.state == TransactionLoadState.loading ||
+                              txCtrl.state == TransactionLoadState.initial))
+                        SupportingGlassSurface(
+                          recipe: BbPageRecipe.activity,
+                          borderRadius: BbRadii.card,
+                          padding: EdgeInsets.zero,
+                          child: const SkeletonRows(
+                            count: 5,
+                            semanticLabel: 'Đang tải giao dịch',
                           ),
                         )
                       else if (filtered.isEmpty)
@@ -1018,6 +1033,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
     required double? budgetRatio,
     required ActivityChartSeries chartSeries,
     required BbLayoutMetrics metrics,
+    bool loading = false,
   }) {
     final isOverBudget = budgetRatio != null && budgetRatio > 1.0;
     final progressFillFraction = budgetRatio != null
@@ -1044,7 +1060,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
         series: chartSeries,
         omitZeroPersonalBars: _scopeFilter != 'shared',
       ),
-      child: Column(
+      child: SkeletonWhen(
+        loading: loading,
+        label: 'Đang tải tổng chi',
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -1080,29 +1099,44 @@ class _TransactionsPageState extends State<TransactionsPage> {
                     ),
                   ],
                 ),
-                child: Text(
-                  '$filteredCount giao dịch',
-                  style: BbTypography.metadata(
-                    size: 11.5,
-                    color: BbColors.cardBadgeInk,
-                    weight: FontWeight.w600,
-                  ),
-                ),
+                child: loading
+                    ? const SkeletonBone.line(width: 56, height: 12)
+                    : Text(
+                        '$filteredCount giao dịch',
+                        style: BbTypography.metadata(
+                          size: 11.5,
+                          color: BbColors.cardBadgeInk,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              totalSpent > 0 ? '−${Formatters.formatVND(totalSpent)}' : '0 ₫',
-              style: BbTypography.heroAmount(
-                size: metrics.heroAmountSize,
-                color: isOverBudget ? BbColors.negative : BbColors.brand,
+          if (loading)
+            SizedBox(
+              height: metrics.heroAmountSize * 1.2,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SkeletonBone(
+                  width: 170,
+                  height: metrics.heroAmountSize * 0.85,
+                  radius: 10,
+                ),
+              ),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                totalSpent > 0 ? '−${Formatters.formatVND(totalSpent)}' : '0 ₫',
+                style: BbTypography.heroAmount(
+                  size: metrics.heroAmountSize,
+                  color: isOverBudget ? BbColors.negative : BbColors.brand,
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 13),
           Row(
             children: [
@@ -1133,17 +1167,30 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        Formatters.formatVND(personalSpent),
-                        style: BbTypography.secondaryAmount(
-                          size: metrics.metricAmountSize,
-                          color: BbColors.brand,
+                    if (loading)
+                      SizedBox(
+                        height: metrics.metricAmountSize * 1.25,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SkeletonBone(
+                            width: 86,
+                            height: metrics.metricAmountSize * 0.9,
+                            radius: 7,
+                          ),
+                        ),
+                      )
+                    else
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Formatters.formatVND(personalSpent),
+                          style: BbTypography.secondaryAmount(
+                            size: metrics.metricAmountSize,
+                            color: BbColors.brand,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -1175,17 +1222,30 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        Formatters.formatVND(sharedSpent),
-                        style: BbTypography.secondaryAmount(
-                          size: metrics.metricAmountSize,
-                          color: BbColors.ink,
+                    if (loading)
+                      SizedBox(
+                        height: metrics.metricAmountSize * 1.25,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SkeletonBone(
+                            width: 86,
+                            height: metrics.metricAmountSize * 0.9,
+                            radius: 7,
+                          ),
+                        ),
+                      )
+                    else
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Formatters.formatVND(sharedSpent),
+                          style: BbTypography.secondaryAmount(
+                            size: metrics.metricAmountSize,
+                            color: BbColors.ink,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -1217,17 +1277,25 @@ class _TransactionsPageState extends State<TransactionsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: Text(
-                  ratioLeftLabel,
-                  style: BbTypography.metadata(
-                    size: 11.5,
-                    color: BbColors.cardRatioInk,
-                    weight: FontWeight.w500,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
+                child: loading
+                    ? const SizedBox(
+                        height: 15,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SkeletonBone.line(width: 130, height: 11),
+                        ),
+                      )
+                    : Text(
+                        ratioLeftLabel,
+                        style: BbTypography.metadata(
+                          size: 11.5,
+                          color: BbColors.cardRatioInk,
+                          weight: FontWeight.w500,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
               ),
-              if (ratioRightLabel.isNotEmpty) ...[
+              if (!loading && ratioRightLabel.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Text(
                   ratioRightLabel,
@@ -1243,6 +1311,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ],
           ),
         ],
+      ),
       ),
     );
   }
