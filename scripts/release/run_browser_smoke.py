@@ -11,6 +11,9 @@ import sys
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+mode = os.environ.get('BB_BROWSER_CASES', 'finance')
+if mode not in ['finance', 'product']:
+    sys.exit('BB_BROWSER_CASES must be finance or product')
 flutter = os.environ.get('FLUTTER_CMD') or shutil.which('flutter')
 if not flutter:
     sys.exit('Set FLUTTER_CMD or put the pinned Flutter SDK on PATH; no runtime started')
@@ -24,6 +27,7 @@ with socket.socket() as probe:
     probe.bind(('127.0.0.1', 0))
     browser_port = probe.getsockname()[1]
 env = os.environ.copy()
+env.pop('BB_RC_BROWSER_FROM', None)
 env.update(BBIT_STANDALONE_FINANCE='true', BBIT_ALLOWED_ORIGINS='http://127.0.0.1:' + str(browser_port),
     BB_BROWSER_RUN_ID=run, BB_BROWSER_PORT=str(browser_port), PYTHONIOENCODING='utf-8')
 result = {'run': run, 'status': 'FAIL', 'cleanupExit': None}
@@ -47,8 +51,8 @@ try:
     command([flutter, 'pub', 'get', '--enforce-lockfile'], 'flutter-pub.log', ROOT / 'frontend')
     command([flutter, 'build', 'web', '--release', '--no-pub', '--no-web-resources-cdn',
         '--dart-define=API_BASE_URL=http://127.0.0.1:' + values['port'] + '/api',
-        '--output', 'build/web-browser-finance'], 'web-build.log', ROOT / 'frontend')
-    command(['node', 'scripts/browser/financial-journeys.mjs', 'both'], 'browser.log', timeout=600)
+        '--output', 'build/web-rc-browser' if mode == 'product' else 'build/web-browser-finance'], 'web-build.log', ROOT / 'frontend')
+    command(['node', 'scripts/browser/product-smoke.mjs'] if mode == 'product' else ['node', 'scripts/browser/financial-journeys.mjs', 'both'], 'browser.log', timeout=600)
     result['status'] = 'PASS'
 except Exception as error:
     result['error'] = str(error)

@@ -1,0 +1,11 @@
+{
+  "status": "PASS_STRUCTURAL",
+  "paths": 99,
+  "operations": 144,
+  "committedStructuralMatch": true,
+  "restartJsonStructuralMatch": true,
+  "canonicalJsonDeterministic": true,
+  "restartYamlStructuralMatch": true,
+  "restartYamlByteMatch": false,
+  "limitation": "Raw YAML map-key ordering varies; no semantic API drift. Canonical exported JSON is deterministic. Failed byte-equality attempt retained."
+}

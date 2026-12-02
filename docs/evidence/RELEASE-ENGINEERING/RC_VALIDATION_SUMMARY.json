@@ -1,0 +1,60 @@
+{
+  "commonCheckpoint": "370c6f5c9d98684df69d18c26aed38c8e7fb0483",
+  "releaseCheckpoint": "8c057c421ae7834b3e679a885e1c64fbc2be0161",
+  "productCheckpoint": "edb8cbf1ec7bd89e76e79c7ac74fc8603b6d1cb1",
+  "integrationCommit": "596a53b37d35239fab6c2064cca1c3d09566d097",
+  "backend": {
+    "classes": 73,
+    "tests": 498,
+    "passed": 493,
+    "skipped": 5,
+    "failures": 0,
+    "errors": 0
+  },
+  "flutter": {
+    "analyze": "PASS",
+    "passed": 786,
+    "skipped": 4,
+    "failures": 0,
+    "originalHeaderAssertion": "UNCHANGED, PASS"
+  },
+  "live": {
+    "mvpApi": "63/63 PASS",
+    "security": "53/53 PASS",
+    "notifications": "61/61 PASS, simulated",
+    "avatar": "unconfigured 503 preservation PASS",
+    "focusedBrowser": "completed focused steps PASS; failed harness attempts retained and targeted steps resumed"
+  },
+  "web": {
+    "numericDiagnostic": "17 PASS",
+    "exactCompiledSubset": "24/24 PASS",
+    "transferCompiledSubset": "17/17 PASS",
+    "fullChromeSuite": "UNVERIFIED: bounded 240-second DDC loading timeout"
+  },
+  "schema": {
+    "latest": 20,
+    "populatedV19ToV20": "PASS: selected rows, audit timestamps, sequences, legacy avatars, relationships and metadata constraints"
+  },
+  "openapi": {
+    "paths": 99,
+    "operations": 144,
+    "committedStructuralMatch": true,
+    "canonicalRestartDeterminism": true,
+    "rawYamlByteDeterminism": false,
+    "note": "Map-key ordering only; structural equality verified"
+  },
+  "localProductionLikeHttps": "PASS verified certificate, Secure cookies, CSRF, 5 MiB multipart boundary, private services, docs denial and owned cleanup",
+  "android": "BLOCKED: missing SDK; no device storage acceptance",
+  "realProviders": "NOT RUN",
+  "githubHostedCi": "NOT RUN",
+  "pushOrPublication": "NONE",
+  "demo": {
+    "run": "demo-rc-20261202-01",
+    "ui": "http://127.0.0.1:5558",
+    "sameOriginApi": "http://127.0.0.1:5558/api",
+    "directApi": "http://127.0.0.1:51711/api",
+    "fictionalAccounts": 8,
+    "mutationTestsAgainstCleanDataset": false
+  },
+  "baselineDemo": "demo-release-20261202-03 original containers/volume preserved in pre-existing stopped state; historical UI 5557 / API 62284 currently offline"
+}

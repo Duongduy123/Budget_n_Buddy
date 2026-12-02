@@ -2,6 +2,10 @@
 
 Durable entry point for academic reports, architecture explanations and maintenance. **Report-preparation entry point (2026-12-02): start at [section 0](#0-report-preparation-guide-documents-0119).** The accepted-milestone material in sections 1-4 below dates from **GB-05A (2026-11-30)** and is kept as written: its wording that GB-05S/GB-05B/GB-05C/GB-06 are "pending" predates GB-05S.1 and the MVP-final delivery (standalone GroupBudget is now implemented; the schema is at V20; GB-05B/GB-05C remain not done). This folder consolidates; it does not replace the authoritative documents it links to. Where two sources disagree, the discrepancy is listed in [section 4](#4-documentation-discrepancies-and-gaps), not silently resolved.
 
+## Current integrated candidate (2026-12-02)
+
+Current ancestry, acceptance evidence and final demo are in the [release candidate report](../RELEASE_CANDIDATE_REPORT.md). Fresh integrated results: backend 73 classes / 498 tests / 493 passed / five opt-in skips; Flutter 786 passed / four skips / no failures; API 63/63, security 53/53, simulated notifications 61/61; populated V19-to-V20 preservation and local verified-TLS release profile passed. The original header assertion is unchanged and passes. The 17 numeric diagnostic and separate 24/17 compiled-Web subsets pass; full Chrome suite is blocked at DDC loading. Canonical OpenAPI is structurally/deterministically stable; raw YAML object-key ordering varies. Product-tree metrics below retain their historical source; native devices, real providers and public deployment remain unverified.
+
 ## 0. Report-preparation guide (documents 01-19)
 
 Written for the final project report. Each document uses one status vocabulary: **Implemented & verified**, **Implemented, not live-verified**, **Simulated provider**, **Known limitation**, **Future Development**. All 19 documents are final as of 2026-12-02 (no placeholder blocks remain); results are labelled by the source tree they were measured on (MVP-final tree, Product tree, Release branch). Approved decisions **D1-A** (gross recorded expense accounting) and **D2-A** (Wallet Movement History deferred) apply throughout.
@@ -16,15 +20,15 @@ Written for the final project report. Each document uses one status vocabulary: 
 | 6 | Database schema and current ERD | [06](06-database-schema-and-erd.md) | complete through V20; V20 applied and verified on a fresh DB |
 | 7 | Entity and relationship descriptions | [07](07-entity-and-relationship-descriptions.md) | complete |
 | 8 | Core business rules | [08](08-core-business-rules.md) | complete |
-| 9 | API design and OpenAPI reference | [09](09-api-design-and-openapi.md) | complete; OpenAPI generated, 99 paths / 144 operations, Swagger UI verified; live release check NOT RUN |
-| 10 | Authentication, authorization and CSRF | [10](10-authentication-authorization-csrf.md) | complete; CSRF/session/CORS suite 53/53 PASS; live `release` runtime NOT RUN |
+| 9 | API design and OpenAPI reference | [09](09-api-design-and-openapi.md) | complete; 99 paths / 144 operations, committed-spec structural match and local release docs denial verified; raw YAML ordering limitation recorded |
+| 10 | Authentication, authorization and CSRF | [10](10-authentication-authorization-csrf.md) | complete; fresh integrated security 53/53 and local verified-TLS release cookie/CSRF checks PASS |
 | 11 | Expense, wallet, group and debt workflows | [11](11-expense-wallet-group-debt-workflows.md) | complete |
 | 12 | Notification and background-worker architecture | [12](12-notification-and-worker-architecture.md) | complete; notification/alert/push-semantics suite 61/61 PASS (simulated transport); real FCM NOT RUN |
 | 13 | AI integration and actual capabilities | [13](13-ai-integration.md) | complete (real Gemini not verified) |
 | 14 | Cloudinary avatar storage architecture | [14](14-cloudinary-avatar-storage.md) | complete; backend 53/53 (test double) and 7/7 (unconfigured runtime), validator 27/27; real Cloudinary upload NOT RUN |
-| 15 | UI design system and performance | [15](15-ui-design-system-and-performance.md) | complete; skeleton kit implemented, request counts measured (cold boot 19 → 14, Activity open 8 → 1), `flutter test` 757/0 failed; latency/frames/startup UNVERIFIED |
+| 15 | UI design system and performance | [15](15-ui-design-system-and-performance.md) | complete; skeleton kit implemented, request counts measured (cold boot 19 → 14, Activity open 8 → 1), Product pre-closure tests 757/0 failed; integrated tests 786 passed / four skipped / zero failed; latency/frames/startup UNVERIFIED |
 | 16 | Mobile platform support | [16](16-mobile-platform-support.md) | complete (source level): Android config fixes validated statically; Android build/device NOT RUN (no SDK); iOS not possible on Windows |
-| 17 | Integration and testing evidence | [17](17-integration-and-testing-evidence.md) | complete; results per source tree (MVP-final, Product, Release); real Cloudinary/FCM, HTTPS release runtime, hosted CI NOT RUN |
+| 17 | Integration and testing evidence | [17](17-integration-and-testing-evidence.md) | complete; results per source tree (MVP-final, Product, Release); real Cloudinary/FCM and hosted CI NOT RUN; local HTTPS release-policy probe PASS |
 | 18 | Deployment architecture reference | [18](18-deployment-architecture-reference.md) | complete as a reference to `feat/release-engineering`; no deployment performed, release readiness not established |
 | 19 | Future Development | [19](19-future-development.md) | complete |
 

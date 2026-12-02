@@ -1,5 +1,10 @@
 # Budget&Buddy Branch B — Engineering & Architectural Guardrails
 
+## Current release-candidate assignment (2026-12-02)
+
+Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](docs/PROJECT_STATUS.md). No public deployment, push or registry publication is authorized.
+
+
 ## Monorepo entry point (2026-12-02)
 
 - `backend/` is the Spring Boot backend; `frontend/` is the **only active Flutter frontend**. `frontend-v2/` and the root UI ZIP are retired local artifacts; do not edit, import, delete or build them as active source.

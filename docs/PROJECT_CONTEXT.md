@@ -1,6 +1,6 @@
 # Project context
 
-Updated 2026-12-02 (Asia/Saigon). Budget&Buddy is a Spring Boot/PostgreSQL backend with an API-backed Flutter frontend in one repository, branch `integration/monorepo`. It is no longer the mock-only application described by the retired root README.
+Updated 2026-12-02 (Asia/Saigon). Current integrated candidate: [report](RELEASE_CANDIDATE_REPORT.md), Release workspace feat/release-engineering, merge `596a53b37d35239fab6c2064cca1c3d09566d097`. Product and Release checkpoints are committed locally; final Owner acceptance is pending. Budget&Buddy is a Spring Boot/PostgreSQL backend with an API-backed Flutter frontend in one repository, branch `integration/monorepo`. It is no longer the mock-only application described by the retired root README.
 
 | Canonical location | Purpose / owner |
 |---|---|
@@ -30,4 +30,4 @@ Current user scope and approved product decisions govern. Canonical contracts de
 
 Maven: `backend/`. Flutter: `frontend/`. Compose descriptors and runtime scripts: repository root. Backend requires explicit database/environment configuration; release requires the effective `postgres,release` policy and a real HTTPS deployment. See [migration report](MONOREPO_MIGRATION_REPORT.md) for checked paths and [runtime guidance](group-budget/FRONTEND-INTEGRATION-RUNTIME.md) for ownership, not a claim that an old runtime is available.
 
-Consolidation scope is documentation and minimal relocation adaptations only. No implementation, database/Docker operation, live financial write, full regression, commit, push or deployment was part of this delivery.
+The earlier monorepo consolidation was limited to documentation/relocation. The current FINAL-INTEGRATION-RELEASE-CANDIDATE assignment authorizes local integration, bounded owned runtime validation, permanent tests and candidate checkpoints. It authorizes no public deployment, push or paid provisioning. V20, native secure token storage and the final clean demo are current; earlier reports retain their source identities.

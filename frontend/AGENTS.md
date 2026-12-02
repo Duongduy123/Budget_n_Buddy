@@ -1,5 +1,10 @@
 # Frontend agent entry point
 
+## Current release-candidate assignment (2026-12-02)
+
+Sol integrates the committed Product and Release checkpoints only in BudgetBuddy_Release (feat/release-engineering), owns maintained tests/infrastructure and current candidate documentation, and performs the authorized local candidate checkpoint. Sonnet remains owner of production application source/contracts. Preserve the original/Product worktrees, protected runtimes and both clean demos. Current schema is V20; see [candidate status](../docs/PROJECT_STATUS.md). No public deployment, push or registry publication is authorized.
+
+
 `frontend/` is the only active Flutter source. Read [root guardrails](../AGENTS.md), [current status](../docs/PROJECT_STATUS.md), and the relevant portion of [the delivery plan](../docs/MVP_FINAL_EXTENSION_PLAN.md). The unified full-stack Sonnet agent owns this subtree together with the backend and contracts (formerly Sonnet A/B, retired and kept only in historical reports); Astra coordinates planning; Sol is optional bounded verification; the Human Owner accepts delivery.
 
 - Run Flutter commands from this directory. Keep imported Git history and original reports/evidence intact. Do not edit ignored platform-generated paths to make old absolute paths portable; regenerate with the local SDK only during an authorized build.

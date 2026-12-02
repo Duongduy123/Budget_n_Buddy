@@ -1,0 +1,16 @@
+{
+  "run": "bbrel-https-20261202063831-c29f57",
+  "status": "PASS",
+  "tlsCertificateValidation": "ENABLED; temporary local certificate trusted explicitly",
+  "publicDeployment": false,
+  "sameOriginRouting": true,
+  "healthAndDeepRoute": true,
+  "secureHttpOnlySameSiteCookie": true,
+  "cookieCsrfRejectionAndSuccess": true,
+  "multipartProxyToUnconfigured503": true,
+  "fiveMiBWithMultipartOverheadAccepted": true,
+  "oversizeMultipartRejected413": true,
+  "releaseDocsDenied": true,
+  "backendAndDatabasePrivate": true,
+  "cleanup": "PASS"
+}

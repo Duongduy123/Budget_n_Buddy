@@ -58,7 +58,10 @@ jobs:
           flutter test --reporter expanded | tee ../docs/evidence/RELEASE-ENGINEERING/frontend-tests.txt
       - working-directory: frontend
         run: flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://app.integration.example/api
-      - working-directory: frontend
+      - name: Mobile HTTPS input guard tests
+        run: python3 scripts/release/testing/test_android_release.py
+      - name: Non-distributable Android debug build
+        working-directory: frontend
         run: flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:8081/api
       - uses: actions/upload-artifact@v4
         if: always()
@@ -145,9 +148,10 @@ jobs:
           cache: npm
           cache-dependency-path: scripts/browser/package-lock.json
       - run: npm ci --prefix scripts/browser --ignore-scripts
-      - name: Owned financial browser journeys
+      - name: Owned integrated Product browser journeys
         env:
           CHROME_EXECUTABLE: /usr/bin/google-chrome
+          BB_BROWSER_CASES: product
         run: |
           python3 scripts/release/testing/test_browser_wrapper.py
           python3 scripts/release/run_browser_smoke.py

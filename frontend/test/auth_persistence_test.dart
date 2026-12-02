@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:budget_buddy/core/services/api_client.dart';
 import 'package:budget_buddy/data/repos/api_auth_repo.dart';
 
+import 'support/controlled_auth_token_store.dart';
+
 class MockHttpPersistenceClient extends http.BaseClient {
   String? lastPath;
   String? lastAuthHeader;
@@ -56,16 +58,10 @@ class MockHttpPersistenceClient extends http.BaseClient {
     }
 
     if (request.url.path.contains('/api/auth/logout')) {
-      return http.StreamedResponse(
-        Stream.value(''.codeUnits),
-        204,
-      );
+      return http.StreamedResponse(Stream.value(''.codeUnits), 204);
     }
 
-    return http.StreamedResponse(
-      Stream.value('Not Found'.codeUnits),
-      404,
-    );
+    return http.StreamedResponse(Stream.value('Not Found'.codeUnits), 404);
   }
 }
 
@@ -77,10 +73,11 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    test('Login saves auth_token into SharedPreferences', () async {
+    test('Login saves token only into secure storage', () async {
       final mockHttp = MockHttpPersistenceClient();
       final client = ApiClient(client: mockHttp);
-      final repo = ApiAuthRepo(client: client);
+      final store = ControlledAuthTokenStore();
+      final repo = ApiAuthRepo(client: client, tokenStore: store);
 
       final user = await repo.login('test@budgetbuddy.vn', 'password123');
       expect(user, isNotNull);
@@ -88,11 +85,12 @@ void main() {
       expect(client.authToken, 'test-jwt-token-12345');
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('budgetbuddy_auth_token'), 'test-jwt-token-12345');
+      expect(store.value, 'test-jwt-token-12345');
+      expect(prefs.containsKey('budgetbuddy_auth_token'), isFalse);
     });
 
-    test('Simulating F5 Refresh: New ApiAuthRepo without token in RAM restores token from SharedPreferences and fetches /me', () async {
-      // 1. Pre-populate SharedPreferences with existing token (as if saved prior to F5)
+    test('Simulating F5 Refresh: New ApiAuthRepo without token in RAM restores token from secure storage and fetches /me', () async {
+      // Legacy plaintext is present only to verify it is purged; restore uses the fake secure store.
       SharedPreferences.setMockInitialValues({
         'budgetbuddy_auth_token': 'test-jwt-token-12345',
       });
@@ -102,7 +100,8 @@ void main() {
       final client = ApiClient(client: mockHttp);
       expect(client.authToken, isNull);
 
-      final repo = ApiAuthRepo(client: client);
+      final store = ControlledAuthTokenStore(value: 'test-jwt-token-12345');
+      final repo = ApiAuthRepo(client: client, tokenStore: store);
 
       // 3. Call getCurrentUser() as checkAuth() would do on page reload
       final restoredUser = await repo.getCurrentUser();
@@ -113,22 +112,26 @@ void main() {
       expect(mockHttp.lastAuthHeader, 'Bearer test-jwt-token-12345');
     });
 
-    test('Logout clears auth_token from SharedPreferences and ApiClient', () async {
-      SharedPreferences.setMockInitialValues({
-        'budgetbuddy_auth_token': 'test-jwt-token-12345',
-      });
+    test(
+      'Logout clears secure token, legacy plaintext and ApiClient',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'budgetbuddy_auth_token': 'test-jwt-token-12345',
+        });
 
-      final mockHttp = MockHttpPersistenceClient();
-      final client = ApiClient(client: mockHttp);
-      client.setAuthToken('test-jwt-token-12345');
+        final mockHttp = MockHttpPersistenceClient();
+        final client = ApiClient(client: mockHttp);
+        client.setAuthToken('test-jwt-token-12345');
 
-      final repo = ApiAuthRepo(client: client);
-      await repo.logout();
+        final store = ControlledAuthTokenStore(value: 'test-jwt-token-12345');
+        final repo = ApiAuthRepo(client: client, tokenStore: store);
+        await repo.logout();
 
-      expect(client.authToken, isNull);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('budgetbuddy_auth_token'), isNull);
-    });
+        expect(client.authToken, isNull);
+        expect(store.value, isNull);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('budgetbuddy_auth_token'), isNull);
+      },
+    );
   });
 }
-

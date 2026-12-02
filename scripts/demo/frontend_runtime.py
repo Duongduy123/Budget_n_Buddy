@@ -7,7 +7,7 @@ if not re.fullmatch(r'demo-[a-z0-9-]+',a.run_id):p.error('Requires demo-* owned 
 run=ROOT/'backend/target/bbit-runs'/a.run_id
 v=dict(l.split('=',1) for l in (run/'runtime.txt').read_text().splitlines() if '=' in l)
 assert v['owner']=='runtime.sh' and v['project']=='bbit-'+a.run_id
-env=os.environ.copy();env.update({'BBIT_PROJECT':v['project'],'BBIT_BACKEND_PORT':v['port'],'BBIT_STANDALONE_FINANCE':v['standalone_finance'],'BB_DEMO_API_URL':'http://127.0.0.1:'+v['port']+'/api','BB_DEMO_FRONTEND_PORT':str(a.frontend_port)})
+env=os.environ.copy();env.update({'BBIT_PROJECT':v['project'],'BBIT_BACKEND_PORT':v['port'],'BBIT_STANDALONE_FINANCE':v['standalone_finance'],'BB_DEMO_API_URL':'http://127.0.0.1:'+str(a.frontend_port)+'/api','BB_DEMO_FRONTEND_PORT':str(a.frontend_port)})
 compose=['docker','compose','-f','docker-compose.yml','-f','docker-compose.integration.yml','-f','docker-compose.demo.yml','-p',v['project']]
 marker=run/'frontend-owner.json'
 def output(args):return subprocess.check_output(args,cwd=ROOT,env=env,text=True).strip()

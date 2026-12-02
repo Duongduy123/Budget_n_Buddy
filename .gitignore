@@ -108,3 +108,6 @@ frontend/build/**
 # Reviewable test-tool dependency manifests (all other JSON exclusions remain).
 !scripts/browser/package.json
 !scripts/browser/package-lock.json
+
+# Canonical Product-generated API artifact (paired with the committed YAML).
+!docs/api/openapi.json

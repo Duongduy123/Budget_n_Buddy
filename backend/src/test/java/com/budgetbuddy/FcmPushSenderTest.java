@@ -43,6 +43,15 @@ public class FcmPushSenderTest {
     }
 
     @Test
+    void paymentAndOffsetIdsAreIncludedWithoutInventingTripId() throws Exception {
+        var notification=spy(createNotification()); when(notification.getPaymentId()).thenReturn(41); when(notification.getOffsetProposalId()).thenReturn(52);
+        var message=fcmSender.buildFcmMessage("fictional-device", "WEB", notification);
+        var field=Message.class.getDeclaredField("data");field.setAccessible(true);
+        @SuppressWarnings("unchecked") var data=(java.util.Map<String,String>)field.get(message);
+        assertEquals("41",data.get("paymentId"));assertEquals("52",data.get("offsetProposalId"));assertFalse(data.containsKey("tripId"));
+    }
+
+    @Test
     @DisplayName("01. Successful FCM dispatch returns PushDeliveryResult.success with message ID")
     void test01_SuccessfulDispatch() throws Exception {
         when(mockFcmClient.send(any(Message.class))).thenReturn("projects/budgetbuddy/messages/msg-12345");

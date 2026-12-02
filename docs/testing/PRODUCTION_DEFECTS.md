@@ -10,3 +10,7 @@ The Release worktree owns tests/infrastructure. These findings are reproduced ag
 Fixture-only failures are handled in Release tests and recorded in the test report; they are not application defect claims. Historical test totals are not represented as new runs.
 
 Sonnet's completed Product report is now available in BudgetBuddy_Product/docs/MVP_PRODUCT_HARDENING_REPORT.md. It reports the header correction and 757/4/0 native results. Product remains uncommitted; these claims require independent integrated verification. No Product application source was copied into Release.
+
+## Integrated candidate closure (2026-12-02)
+
+The original header assertion now passes unchanged in the integrated 786-pass/four-skip suite. The pending avatar provider-double/CSRF/persistence checks are permanent and pass in the 498-test backend campaign. Browser file selection, preview, explicit unconfigured 503 preservation, Web cookie/CSRF and expired-session/account recovery passed. No production-source correction was needed in this integration. Full Chrome/DDC loading remains blocked; raw OpenAPI YAML key ordering varies, while structure and canonical exports are stable. Current scope and evidence: [candidate report](../RELEASE_CANDIDATE_REPORT.md). Earlier requests above retain their baseline source context.

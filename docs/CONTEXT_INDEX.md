@@ -4,6 +4,7 @@ Read only the layer needed for the assigned work. Paths below are monorepo paths
 
 | Need | Read |
 |---|---|
+| Current integrated release candidate | [Candidate report](RELEASE_CANDIDATE_REPORT.md), exact ancestry, fresh validation, clean demo and limitations |
 | Every task | [Root AGENTS](../AGENTS.md), [project context](PROJECT_CONTEXT.md), [status](PROJECT_STATUS.md), then [backend AGENTS](../backend/AGENTS.md) or [frontend AGENTS](../frontend/AGENTS.md) |
 | Final extension execution | [MVP final extension plan](MVP_FINAL_EXTENSION_PLAN.md); two packages, decisions, API delta and acceptance |
 | Release engineering | [Release report](MVP_RELEASE_ENGINEERING_REPORT.md), [test execution](testing/TEST_EXECUTION_GUIDE.md), [demo accounts](demo/DEMO_ACCOUNTS.md), [deployment](deployment/DEPLOYMENT_GUIDE.md), [CI/CD](deployment/CI_CD_GUIDE.md); final Product integration remains pending |

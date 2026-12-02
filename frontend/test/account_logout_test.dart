@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart' as http_testing;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/controlled_prefs_store.dart';
+import 'support/controlled_auth_token_store.dart';
 
 User _user(int id) => User(
   id: id,
@@ -403,7 +403,6 @@ void main() {
   // FDI-02 / T01.1 regressions (R1, R2). Actual ApiAuthRepo + AuthController,
   // MockClient and a controllable preferences store. Dummy data only.
   // ---------------------------------------------------------------------------
-  const tokenKey = 'budgetbuddy_auth_token';
 
   Future<void> until(bool Function() cond) async {
     for (var i = 0; i < 400 && !cond(); i++) {
@@ -413,27 +412,27 @@ void main() {
   }
 
   group('R1: repository and credential persistence fence', () {
-    late ControlledPrefsStore store;
+    late ControlledAuthTokenStore store;
     late _Api api;
     late ApiClient client;
     late ApiAuthRepo repo;
     late AuthController ctrl;
 
     setUp(() {
-      store = ControlledPrefsStore.install();
+      store = ControlledAuthTokenStore();
       api = _Api();
       client = _session(api);
-      repo = ApiAuthRepo(client: client);
+      repo = ApiAuthRepo(client: client, tokenStore: store);
       ctrl = AuthController(repo);
     });
 
     test(
       'A\'s held token write cannot overtake or overwrite B (storage order)',
       () async {
-        store.holdWhere = (k) => k == tokenKey;
+        store.holdWhere = (operation) => operation == 'write';
         final aLogin = ctrl.login('a@x', 'pw');
-        await until(() => store.callsFor(tokenKey).isNotEmpty);
-        final aWrite = store.callsFor(tokenKey).first;
+        await until(() => store.calls.isNotEmpty);
+        final aWrite = store.calls.first;
         store.holdWhere = null;
 
         final bLogin = ctrl.login(
@@ -442,7 +441,7 @@ void main() {
         ); // B signs in while A's write is held
         await Future<void>.delayed(const Duration(milliseconds: 60));
         // B's token write is queued behind A's: it has not reached the store.
-        expect(store.callsFor(tokenKey).length, 1);
+        expect(store.calls.length, 1);
 
         aWrite.release();
         expect(await aLogin, isFalse); // A is stale for the controller
@@ -450,7 +449,7 @@ void main() {
         expect(ctrl.user?.id, 2);
         expect((await repo.getCurrentUser())?.id, 2); // repository identity: B
         expect(client.authToken, 'token-b@x');
-        expect(await store.stored(tokenKey), 'token-b@x'); // durable token: B
+        expect(store.value, 'token-b@x'); // durable token: B
       },
     );
 
@@ -465,12 +464,12 @@ void main() {
       api.holdLogin['a@x']!.complete(api.loginOk('a@x')); // older answer first
       expect(await aLogin, isFalse);
       expect(client.authToken, isNull); // A's credential was never installed
-      expect(await store.stored(tokenKey), isNull); // nor persisted
+      expect(store.value, isNull); // nor persisted
 
       api.holdLogin['b@x']!.complete(api.loginOk('b@x'));
       expect(await bLogin, isTrue);
       expect(client.authToken, 'token-b@x');
-      expect(await store.stored(tokenKey), 'token-b@x');
+      expect(store.value, 'token-b@x');
       expect((await repo.getCurrentUser())?.id, 2);
     });
 
@@ -487,17 +486,17 @@ void main() {
         expect(ctrl.user?.id, 2);
         expect((await repo.getCurrentUser())?.id, 2);
         expect(client.authToken, 'token-b@x');
-        expect(await store.stored(tokenKey), 'token-b@x');
+        expect(store.value, 'token-b@x');
       },
     );
 
     test(
       'a stale restore failure never clears B\'s newer credentials',
       () async {
-        store = ControlledPrefsStore.install({tokenKey: 'token-saved-a'});
+        store = ControlledAuthTokenStore(value: 'token-saved-a');
         api = _Api();
         client = _session(api);
-        repo = ApiAuthRepo(client: client);
+        repo = ApiAuthRepo(client: client, tokenStore: store);
         ctrl = AuthController(repo);
 
         api.holdMe = Completer<http.Response>();
@@ -505,12 +504,12 @@ void main() {
             .checkAuth(); // A's restore: token loaded, /auth/me held
         await until(() => api.count('GET', '/auth/me') == 1);
         expect(await ctrl.login('b@x', 'pw'), isTrue); // newer account signs in
-        expect(await store.stored(tokenKey), 'token-b@x');
+        expect(store.value, 'token-b@x');
 
         api.holdMe!.complete(http.Response('', 401)); // A's restore now fails
         expect(await restore, isFalse);
         // The failure cleanup of the OLD operation must not remove B's token.
-        expect(await store.stored(tokenKey), 'token-b@x');
+        expect(store.value, 'token-b@x');
         expect(client.authToken, 'token-b@x');
         expect(ctrl.user?.id, 2);
       },
@@ -532,7 +531,7 @@ void main() {
       await expectLater(pendingB, throwsA(isA<StaleAuthOperation>()));
       // Captured session still usable for the cleanup; B never installed.
       expect(client.authToken, 'token-a@x');
-      expect(await store.stored(tokenKey), 'token-a@x');
+      expect(store.value, 'token-a@x');
 
       hook.complete();
       await lo;
@@ -541,7 +540,7 @@ void main() {
       );
       expect(logoutPost.auth, 'Bearer token-a@x'); // A's credential was used
       expect(client.authToken, isNull);
-      expect(await store.stored(tokenKey), isNull);
+      expect(store.value, isNull);
     });
 
     test(
@@ -559,16 +558,16 @@ void main() {
   });
 
   group('R2: logout action-entry barrier', () {
-    late ControlledPrefsStore store;
+    late ControlledAuthTokenStore store;
     late _Api api;
     late ApiAuthRepo repo;
     late AuthController ctrl;
     late Completer<void> hook;
 
     setUp(() async {
-      store = ControlledPrefsStore.install();
+      store = ControlledAuthTokenStore();
       api = _Api();
-      repo = ApiAuthRepo(client: _session(api));
+      repo = ApiAuthRepo(client: _session(api), tokenStore: store);
       hook = Completer<void>();
       ctrl = AuthController(repo, onPreLogout: () => hook.future);
       expect(await ctrl.login('a@x', 'pw'), isTrue);
@@ -612,10 +611,7 @@ void main() {
       await lo;
       expect(ctrl.user, isNull);
       expect(ctrl.state, AuthState.unauthenticated);
-      expect(
-        store.callsFor(tokenKey).last.kind,
-        'remove',
-      ); // credentials cleared last
+      expect(store.calls.last.kind, 'delete'); // credentials cleared last
     });
   });
 }

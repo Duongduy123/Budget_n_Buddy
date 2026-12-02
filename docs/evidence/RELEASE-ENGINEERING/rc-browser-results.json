@@ -1,0 +1,29 @@
+{
+  "source": "596a53b37d35239fab6c2064cca1c3d09566d097 plus maintained test/infrastructure delta; Product application source unchanged",
+  "status": "PASS completed focused steps",
+  "viewport": "390x844",
+  "cases": {
+    "controlledInitialSkeleton": {
+      "status": "PASS",
+      "evidence": "rc-browser/2026-12-02T06-45-04-120Z/initial-delayed-skeleton.png",
+      "note": "Successful skeleton step from a campaign later stopped by the category-menu harness."
+    },
+    "representativeFinancialMutation": {
+      "status": "PASS",
+      "evidence": "rc-browser/2026-12-02T06-48-02-526Z/financial-readback.json"
+    },
+    "avatarAndSessionAccountRecovery": {
+      "status": "PASS",
+      "evidence": "rc-browser/2026-12-02T06-53-12-935Z/result.json"
+    }
+  },
+  "realFileChooserAndPreview": true,
+  "unconfiguredAvatar503PreservesUser": true,
+  "cookieCsrfAfterWebSessionRestore": true,
+  "webTokenNotPersisted": true,
+  "expiredSessionRecoveryIntoNewAccount": true,
+  "initialSkeletonVisuallyInspected": true,
+  "realCloudinary": "NOT RUN",
+  "ownedBrowserTeardownExit": 0,
+  "failedHarnessAttempts": "All retained; only remaining steps resumed, no app-source workaround."
+}

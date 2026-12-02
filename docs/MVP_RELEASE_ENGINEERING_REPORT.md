@@ -1,4 +1,6 @@
-# MVP release engineering report
+# Accepted baseline Release Engineering report
+
+This is the accepted baseline at Release checkpoint `8c057c421ae7834b3e679a885e1c64fbc2be0161`. Its results and pending-integration wording below are preserved historical evidence. **Current integrated status: [release candidate report](RELEASE_CANDIDATE_REPORT.md).**
 
 2026-12-02 (Asia/Saigon). **Baseline engineering validated; final Product integration and release acceptance remain pending.** No push, registry publication, public deployment or paid infrastructure operation occurred.
 
