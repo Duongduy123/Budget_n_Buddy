@@ -105,3 +105,6 @@ backend/data/
 
 frontend-v2/
 frontend/build/**
+# Reviewable test-tool dependency manifests (all other JSON exclusions remain).
+!scripts/browser/package.json
+!scripts/browser/package-lock.json

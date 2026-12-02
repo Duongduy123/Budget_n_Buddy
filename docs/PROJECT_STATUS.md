@@ -1,5 +1,7 @@
 # Project status
 
+> Release branch update (2026-12-02): the owner-approved common checkpoint is `370c6f5c9d98684df69d18c26aed38c8e7fb0483`. Release engineering is an uncommitted isolated delta; see [its report](MVP_RELEASE_ENGINEERING_REPORT.md) for current tests, clean demo and pending Product integration. The MVP delivery snapshot below is retained historical context.
+
 As of 2026-12-02 (Asia/Saigon). Base HEAD `92b9a444a627f24a7c93cddbe9931485ceae8c90`, branch `integration/monorepo`. **All MVP-FINAL-DELIVERY changes are uncommitted** (no commit, push or deployment was authorized). Outcome, evidence and limitations: [MVP final delivery report](MVP_FINAL_DELIVERY_REPORT.md). **Awaiting Human Owner final acceptance.**
 
 ## Roles (current)

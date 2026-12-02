@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Verifies upgrade on an isolated schema, without modifying application/test fixtures. */
 class PaymentFoundationMigrationPostgresTest {
     @Test void duplicatePlansAbortMigrationWithoutDiscardingHistory() throws Exception {
-        String url=System.getenv().getOrDefault("BB_TEST_DB_URL","jdbc:postgresql://localhost:55432/bb_test");
+        String url=java.util.Objects.requireNonNull(System.getenv("BB_TEST_DB_URL"), "Use the owned test runner");
         String user=System.getenv().getOrDefault("BB_TEST_DB_USER","bb_test");
         String password=System.getenv().getOrDefault("BB_TEST_DB_PASSWORD","bb_local_acceptance");
         String schema="plan_upgrade_"+UUID.randomUUID().toString().replace("-","");
@@ -26,7 +26,7 @@ class PaymentFoundationMigrationPostgresTest {
         }
     }
     @Test void upgradeRetainsBalancesAndEnforcesPaymentAndNotificationConstraints() throws Exception {
-        String url = System.getenv().getOrDefault("BB_TEST_DB_URL", "jdbc:postgresql://localhost:55432/bb_test");
+        String url = java.util.Objects.requireNonNull(System.getenv("BB_TEST_DB_URL"), "Use the owned test runner");
         String user = System.getenv().getOrDefault("BB_TEST_DB_USER", "bb_test");
         String password = System.getenv().getOrDefault("BB_TEST_DB_PASSWORD", "bb_local_acceptance");
         String schema = "payment_upgrade_" + UUID.randomUUID().toString().replace("-", "");
@@ -38,6 +38,7 @@ class PaymentFoundationMigrationPostgresTest {
                 execute(connection, "INSERT INTO users(name,email,password_hash) VALUES ('A','a@test.invalid','hash'),('B','b@test.invalid','hash')");
                 execute(connection, "INSERT INTO wallets(user_id,name,balance,currency) VALUES (1,'A',200000,'VND'),(2,'B',300000,'VND')");
                 execute(connection, "INSERT INTO group_budgets(owner_id) VALUES (1)");
+                execute(connection, "INSERT INTO group_budget_members(group_budget_id,user_id,role,joined_at) VALUES (1,1,'OWNER',CURRENT_TIMESTAMP),(1,2,'MEMBER',CURRENT_TIMESTAMP)");
                 execute(connection, "INSERT INTO trips(name,created_by,start_date,end_date,group_budget_id) VALUES ('Upgrade',1,CURRENT_DATE,CURRENT_DATE,1)");
                 execute(connection, "INSERT INTO transactions(user_id,category_id,amount,date,trip_id) SELECT 1,min(id),100000,CURRENT_TIMESTAMP,1 FROM categories WHERE user_id IS NULL");
                 execute(connection, "INSERT INTO event_expense_splits(transaction_id,trip_id,user_id,share_amount,is_settled,settled_at) VALUES (1,1,2,50000,true,CURRENT_TIMESTAMP)");

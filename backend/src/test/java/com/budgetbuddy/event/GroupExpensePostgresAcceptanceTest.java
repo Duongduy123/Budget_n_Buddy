@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Uses a dedicated PostgreSQL database, with each service invocation committing independently. */
 @SpringBootTest(properties = {
-        "spring.datasource.url=${BB_ACCEPTANCE_DB_URL:jdbc:postgresql://localhost:55432/bb_test}",
+        "spring.datasource.url=${BB_ACCEPTANCE_DB_URL}",
         "spring.datasource.username=${BB_ACCEPTANCE_DB_USER:bb_test}",
         "spring.datasource.password=${BB_ACCEPTANCE_DB_PASSWORD:bb_local_acceptance}",
         "budgetbuddy.alert-worker.scheduler-enabled=false", "budgetbuddy.push.worker-enabled=false",

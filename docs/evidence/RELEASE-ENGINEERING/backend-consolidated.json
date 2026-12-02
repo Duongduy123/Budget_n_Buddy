@@ -1,0 +1,668 @@
+{
+  "classes": 70,
+  "totals": {
+    "tests": 461,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 5
+  },
+  "suites": {
+    "AgentMoneyValidationTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.ai.AgentMoneyValidationTest.xml"
+    },
+    "AiActionValidationTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.ai.AiActionValidationTest.xml"
+    },
+    "AiAgentWorkflowTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.ai.AiAgentWorkflowTest.xml"
+    },
+    "AiBuddyAmountParsingTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.ai.AiBuddyAmountParsingTest.xml"
+    },
+    "AiBuddyMultiTurnContextTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.ai.AiBuddyMultiTurnContextTest.xml"
+    },
+    "AlertAndNotificationPersistenceIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/AlertAndNotificationPersistenceIntegrationTest/test-reports/TEST-com.budgetbuddy.AlertAndNotificationPersistenceIntegrationTest.xml"
+    },
+    "AlertEvaluationEngineIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/AlertEvaluationEngineIntegrationTest/test-reports/TEST-com.budgetbuddy.AlertEvaluationEngineIntegrationTest.xml"
+    },
+    "AlertEvaluationJobEnqueueIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/AlertEvaluationJobEnqueueIntegrationTest/test-reports/TEST-com.budgetbuddy.AlertEvaluationJobEnqueueIntegrationTest.xml"
+    },
+    "AlertEvaluationWorkerIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/AlertEvaluationWorkerIntegrationTest/test-reports/TEST-com.budgetbuddy.AlertEvaluationWorkerIntegrationTest.xml"
+    },
+    "BackendFeatureControllersTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.BackendFeatureControllersTest.xml"
+    },
+    "BudgetAndTransactionPersistenceIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/BudgetAndTransactionPersistenceIntegrationTest/test-reports/TEST-com.budgetbuddy.BudgetAndTransactionPersistenceIntegrationTest.xml"
+    },
+    "BudgetControllerHttpIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/BudgetControllerHttpIntegrationTest/test-reports/TEST-com.budgetbuddy.BudgetControllerHttpIntegrationTest.xml"
+    },
+    "CategoryControllerTest": {
+      "run": "bbrel-test-20261202032036-eabff2",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032036-eabff2/CategoryControllerTest/test-reports/TEST-com.budgetbuddy.CategoryControllerTest.xml"
+    },
+    "DailyPlanPostgresTest": {
+      "run": "bbrel-test-20261202032623-bc9f32",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032623-bc9f32/DailyPlanPostgresTest/test-reports/TEST-com.budgetbuddy.ai.DailyPlanPostgresTest.xml"
+    },
+    "DailyPlanValidationTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.ai.DailyPlanValidationTest.xml"
+    },
+    "DebtReadModelPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/DebtReadModelPostgresTest/test-reports/TEST-com.budgetbuddy.event.DebtReadModelPostgresTest.xml"
+    },
+    "DotenvLoaderTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.DotenvLoaderTest.xml"
+    },
+    "DotenvPrecedenceTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.DotenvPrecedenceTest.xml"
+    },
+    "EventMemberSummaryTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/EventMemberSummaryTest/test-reports/TEST-com.budgetbuddy.event.EventMemberSummaryTest.xml"
+    },
+    "ExpenseImageFailureTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.transaction.ExpenseImageFailureTest.xml"
+    },
+    "ExpenseParserServiceTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.transaction.ExpenseParserServiceTest.xml"
+    },
+    "FcmPushSenderTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.FcmPushSenderTest.xml"
+    },
+    "FinanceStatisticsPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/FinanceStatisticsPostgresTest/test-reports/TEST-com.budgetbuddy.finance.FinanceStatisticsPostgresTest.xml"
+    },
+    "FinancialConsistencyPostgresTest": {
+      "run": "bbrel-test-20261202032623-bc9f32",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032623-bc9f32/FinancialConsistencyPostgresTest/test-reports/TEST-com.budgetbuddy.FinancialConsistencyPostgresTest.xml"
+    },
+    "FinancialRagServiceTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.ai.FinancialRagServiceTest.xml"
+    },
+    "FirebaseBackendConfigVerificationTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.FirebaseBackendConfigVerificationTest.xml"
+    },
+    "FirebaseConfigTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.FirebaseConfigTest.xml"
+    },
+    "FlywayMigrationIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/FlywayMigrationIntegrationTest/test-reports/TEST-com.budgetbuddy.FlywayMigrationIntegrationTest.xml"
+    },
+    "ForecastAlertIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/ForecastAlertIntegrationTest/test-reports/TEST-com.budgetbuddy.ForecastAlertIntegrationTest.xml"
+    },
+    "GeminiImageHttpSimulationTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.transaction.GeminiImageHttpSimulationTest.xml"
+    },
+    "GroupAlertLifecyclePostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupAlertLifecyclePostgresTest/test-reports/TEST-com.budgetbuddy.alert.GroupAlertLifecyclePostgresTest.xml"
+    },
+    "GroupBudgetAlertIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/GroupBudgetAlertIntegrationTest/test-reports/TEST-com.budgetbuddy.GroupBudgetAlertIntegrationTest.xml"
+    },
+    "GroupBudgetManagementPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupBudgetManagementPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupBudgetManagementPostgresTest.xml"
+    },
+    "GroupBudgetRemediationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupBudgetRemediationPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupBudgetRemediationPostgresTest.xml"
+    },
+    "GroupExpensePostgresAcceptanceTest": {
+      "run": "bbrel-test-20261202032623-bc9f32",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032623-bc9f32/GroupExpensePostgresAcceptanceTest/test-reports/TEST-com.budgetbuddy.event.GroupExpensePostgresAcceptanceTest.xml"
+    },
+    "GroupMetadataMigrationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupMetadataMigrationPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupMetadataMigrationPostgresTest.xml"
+    },
+    "GroupScopeMigrationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupScopeMigrationPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupScopeMigrationPostgresTest.xml"
+    },
+    "GroupScopeRemediationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupScopeRemediationPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupScopeRemediationPostgresTest.xml"
+    },
+    "GroupSettlementMigrationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupSettlementMigrationPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupSettlementMigrationPostgresTest.xml"
+    },
+    "GroupSettlementPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupSettlementPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupSettlementPostgresTest.xml"
+    },
+    "GroupSettlementRollbackPostgresTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.event.GroupSettlementRollbackPostgresTest.xml"
+    },
+    "GroupSummaryRemediationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupSummaryRemediationPostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupSummaryRemediationPostgresTest.xml"
+    },
+    "GroupTransactionScopePostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/GroupTransactionScopePostgresTest/test-reports/TEST-com.budgetbuddy.event.GroupTransactionScopePostgresTest.xml"
+    },
+    "HttpSessionSecurityIntegrationTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.HttpSessionSecurityIntegrationTest.xml"
+    },
+    "LinearRunRateForecastCalculatorTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.alert.LinearRunRateForecastCalculatorTest.xml"
+    },
+    "M1AuthenticationAcceptanceTest": {
+      "run": "bbrel-test-20261201203841-24de2d",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203841-24de2d/M1AuthenticationAcceptanceTest/test-reports/TEST-com.budgetbuddy.M1AuthenticationAcceptanceTest.xml"
+    },
+    "MemberPaymentPostgresTest": {
+      "run": "bbrel-test-20261202032623-bc9f32",
+      "exit": 0,
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032623-bc9f32/MemberPaymentPostgresTest/test-reports/TEST-com.budgetbuddy.event.MemberPaymentPostgresTest.xml"
+    },
+    "MilestoneHttpAcceptanceTest": {
+      "run": "bbrel-test-20261202032623-bc9f32",
+      "exit": 0,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032623-bc9f32/MilestoneHttpAcceptanceTest/test-reports/TEST-com.budgetbuddy.MilestoneHttpAcceptanceTest.xml"
+    },
+    "NotificationControllerHttpIntegrationTest": {
+      "run": "bbrel-test-20261202025943-bf621e",
+      "exit": 0,
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025943-bf621e/NotificationControllerHttpIntegrationTest/test-reports/TEST-com.budgetbuddy.NotificationControllerHttpIntegrationTest.xml"
+    },
+    "PaymentFoundationMigrationPostgresTest": {
+      "run": "bbrel-test-20261202032623-bc9f32",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032623-bc9f32/PaymentFoundationMigrationPostgresTest/test-reports/TEST-com.budgetbuddy.PaymentFoundationMigrationPostgresTest.xml"
+    },
+    "PushDeliveryIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/PushDeliveryIntegrationTest/test-reports/TEST-com.budgetbuddy.PushDeliveryIntegrationTest.xml"
+    },
+    "PushLeasePostgresTest": {
+      "run": "bbrel-test-20261202032623-bc9f32",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202032623-bc9f32/PushLeasePostgresTest/test-reports/TEST-com.budgetbuddy.PushLeasePostgresTest.xml"
+    },
+    "PushSubscriptionHttpIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/PushSubscriptionHttpIntegrationTest/test-reports/TEST-com.budgetbuddy.PushSubscriptionHttpIntegrationTest.xml"
+    },
+    "ReleaseConfigurationGuardTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.config.ReleaseConfigurationGuardTest.xml"
+    },
+    "ReleaseProfileSecurityPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/ReleaseProfileSecurityPostgresTest/test-reports/TEST-com.budgetbuddy.ReleaseProfileSecurityPostgresTest.xml"
+    },
+    "ReleaseProfileStartupTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/ReleaseProfileStartupTest/test-reports/TEST-com.budgetbuddy.ReleaseProfileStartupTest.xml"
+    },
+    "ReleaseSecurityPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/ReleaseSecurityPostgresTest/test-reports/TEST-com.budgetbuddy.ReleaseSecurityPostgresTest.xml"
+    },
+    "RequiredSafetyDependenciesTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.alert.RequiredSafetyDependenciesTest.xml"
+    },
+    "RestartPersistencePostgresTest": {
+      "run": "bbrel-test-20261201203841-24de2d",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203841-24de2d/RestartPersistencePostgresTest/test-reports/TEST-com.budgetbuddy.RestartPersistencePostgresTest.xml"
+    },
+    "StrictLongInputTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.StrictLongInputTest.xml"
+    },
+    "SystemCategoryNameRepairMigrationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/SystemCategoryNameRepairMigrationPostgresTest/test-reports/TEST-com.budgetbuddy.category.SystemCategoryNameRepairMigrationPostgresTest.xml"
+    },
+    "TemplateControllerTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.TemplateControllerTest.xml"
+    },
+    "ThresholdAlertEvaluationPolicyTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.alert.ThresholdAlertEvaluationPolicyTest.xml"
+    },
+    "TransactionWalletAnalyticsTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.transaction.TransactionWalletAnalyticsTest.xml"
+    },
+    "TripAndGroupBudgetPersistenceIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/TripAndGroupBudgetPersistenceIntegrationTest/test-reports/TEST-com.budgetbuddy.TripAndGroupBudgetPersistenceIntegrationTest.xml"
+    },
+    "TripAndGroupBudgetServiceIntegrationTest": {
+      "run": "bbrel-test-20261201204330-63b154",
+      "exit": 0,
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201204330-63b154/TripAndGroupBudgetServiceIntegrationTest/test-reports/TEST-com.budgetbuddy.TripAndGroupBudgetServiceIntegrationTest.xml"
+    },
+    "TripControllerHttpIntegrationTest": {
+      "run": "bbrel-test-20261202025943-bf621e",
+      "exit": 0,
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025943-bf621e/TripControllerHttpIntegrationTest/test-reports/TEST-com.budgetbuddy.TripControllerHttpIntegrationTest.xml"
+    },
+    "UserAndCategoryPersistenceIntegrationTest": {
+      "run": "bbrel-test-20261202025137-51cb6e",
+      "exit": 0,
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261202025137-51cb6e/UserAndCategoryPersistenceIntegrationTest/test-reports/TEST-com.budgetbuddy.UserAndCategoryPersistenceIntegrationTest.xml"
+    },
+    "VietnameseNotificationPostgresTest": {
+      "run": "bbrel-test-20261201202834-1364bb",
+      "exit": 0,
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201202834-1364bb/VietnameseNotificationPostgresTest/test-reports/TEST-com.budgetbuddy.payment.VietnameseNotificationPostgresTest.xml"
+    },
+    "WalletServiceTest": {
+      "run": "bbrel-test-20261201203705-d59414",
+      "exit": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml": "docs/evidence/RELEASE-ENGINEERING/bbrel-test-20261201203705-d59414/unit/test-reports/TEST-com.budgetbuddy.wallet.WalletServiceTest.xml"
+    }
+  },
+  "historicalMissingXml": [
+    {
+      "run": "bbrel-test-20261201202050-36021e",
+      "class": "BudgetAndTransactionPersistenceIntegrationTest",
+      "exit": 1
+    },
+    {
+      "run": "bbrel-test-20261201202050-36021e",
+      "class": "CategoryControllerTest",
+      "exit": 1
+    },
+    {
+      "run": "bbrel-test-20261201202050-36021e",
+      "class": "PaymentFoundationMigrationPostgresTest",
+      "exit": 1
+    },
+    {
+      "run": "bbrel-test-20261201202050-36021e",
+      "class": "TripAndGroupBudgetPersistenceIntegrationTest",
+      "exit": 1
+    },
+    {
+      "run": "bbrel-test-20261201202050-36021e",
+      "class": "TripAndGroupBudgetServiceIntegrationTest",
+      "exit": 1
+    }
+  ]
+}

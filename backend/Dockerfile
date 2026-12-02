@@ -5,11 +5,14 @@ WORKDIR /app
 
 # Copy pom first so dependency layers are cached
 COPY pom.xml .
-RUN mvn dependency:go-offline -B
+COPY .mvn .mvn
+COPY mvnw .
+RUN chmod +x mvnw
+RUN ./mvnw dependency:go-offline -B
 
 # Copy source and package (skip tests during image build)
 COPY src ./src
-RUN mvn package -DskipTests -B
+RUN ./mvnw package -DskipTests -B
 
 # ── Stage 2: Runtime ─────────────────────────────────────────────────────────
 FROM eclipse-temurin:17-jre-alpine

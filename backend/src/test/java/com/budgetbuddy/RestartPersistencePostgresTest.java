@@ -22,7 +22,7 @@ class RestartPersistencePostgresTest {
     private ConfigurableApplicationContext start() {
         return new SpringApplicationBuilder(BudgetBuddyApplication.class).run(
                 "--server.port=0", "--spring.profiles.active=postgres",
-                "--spring.datasource.url=jdbc:postgresql://localhost:55432/bb_test",
+                "--spring.datasource.url=" + System.getenv("BB_TEST_DB_URL"),
                 "--spring.datasource.username=bb_test", "--spring.datasource.password=bb_local_acceptance",
                 "--budgetbuddy.alert-worker.enabled=false", "--budgetbuddy.alert-worker.scheduler-enabled=false",
                 "--budgetbuddy.push.worker-enabled=false", "--budgetbuddy.push.transport-mode=simulated",

@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:postgresql://localhost:55432/bb_test",
+        "spring.datasource.url=${BB_TEST_DB_URL}",
         "spring.datasource.username=bb_test", "spring.datasource.password=bb_local_acceptance",
         "spring.datasource.driver-class-name=org.postgresql.Driver",
         "spring.jpa.hibernate.ddl-auto=validate", "spring.flyway.enabled=true",

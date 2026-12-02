@@ -51,9 +51,16 @@ import static org.junit.jupiter.api.Assertions.*;
 public class TripAndGroupBudgetPersistenceIntegrationTest {
 
     private static final String SAFE_TEST_DB_NAME = "budgetbuddy_testdb";
-    private static final String SAFE_TEST_DB_URL = "jdbc:postgresql://localhost:5432/" + SAFE_TEST_DB_NAME;
-    private static final String USER = "budgetbuddy";
-    private static final String PASS = "budgetbuddy_secret";
+    private static final String SAFE_TEST_DB_URL = System.getenv("BB_LEGACY_TEST_DB_URL");
+    private static final String USER = "bb_test";
+    private static final String PASS = "bb_local_acceptance";
+
+    private static GroupBudgetEntity namedGroup(Integer owner, Long limit) {
+        var group = new GroupBudgetEntity(owner, limit);
+        group.setName("Persistence test group");
+        group.setTag("OTHER");
+        return group;
+    }
 
     private static EntityManagerFactory emf;
     private EntityManager em;
@@ -162,7 +169,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         UserEntity owner = createTestUser("Trần Văn Chủ", "owner@trip.vn");
 
         // 1. Create GroupBudget
-        GroupBudgetEntity groupBudget = new GroupBudgetEntity(owner.getId(), 15000000L); // 15,000,000 VND
+        GroupBudgetEntity groupBudget = namedGroup(owner.getId(), 15000000L); // 15,000,000 VND
         groupBudget = groupBudgetRepository.save(groupBudget);
         assertNotNull(groupBudget.getId());
 
@@ -200,7 +207,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         UserEntity owner = createTestUser("Nguyễn Văn Theo Dõi", "tracking@trip.vn");
 
         // total_limit is null for tracking-only
-        GroupBudgetEntity trackingBudget = new GroupBudgetEntity(owner.getId(), null);
+        GroupBudgetEntity trackingBudget = namedGroup(owner.getId(), null);
         trackingBudget = groupBudgetRepository.save(trackingBudget);
         assertNotNull(trackingBudget.getId());
 
@@ -220,7 +227,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         UserEntity owner = createTestUser("Chủ Nhóm", "chunhom@test.vn");
         UserEntity member1 = createTestUser("Thành Viên 1", "member1@test.vn");
 
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(owner.getId(), 5000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(owner.getId(), 5000000L));
         LocalDateTime now = LocalDateTime.now();
 
         // Add OWNER
@@ -262,7 +269,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         CategoryEntity catFood = createTestCategory("Ăn uống");
         CategoryEntity catTransport = createTestCategory("Di chuyển");
 
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(owner.getId(), 10000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(owner.getId(), 10000000L));
 
         GroupBudgetCategoryLimitEntity foodLimit = new GroupBudgetCategoryLimitEntity(gb.getId(), catFood.getId(),
                 4000000L);
@@ -291,7 +298,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
     void testCheckConstraintTripDatesRejectsEndDateBeforeStartDate() {
         em.getTransaction().begin();
         UserEntity owner = createTestUser("Lỗi Ngày", "date_error@test.vn");
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(owner.getId(), 1000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(owner.getId(), 1000000L));
 
         LocalDate start = LocalDate.of(2026, 12, 10);
         LocalDate invalidEnd = LocalDate.of(2026, 12, 5); // before start date!
@@ -310,7 +317,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
     void testCheckConstraintTripsNameNonEmpty() {
         em.getTransaction().begin();
         UserEntity owner = createTestUser("Tên Rỗng", "name_empty@test.vn");
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(owner.getId(), 1000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(owner.getId(), 1000000L));
 
         TripEntity emptyNameTrip = new TripEntity("   ", owner.getId(), LocalDate.now(), LocalDate.now().plusDays(1),
                 gb.getId());
@@ -328,7 +335,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         em.getTransaction().begin();
         UserEntity owner = createTestUser("Lỗi Hạn Mức", "limit_zero@test.vn");
 
-        GroupBudgetEntity zeroLimit = new GroupBudgetEntity(owner.getId(), 0L);
+        GroupBudgetEntity zeroLimit = namedGroup(owner.getId(), 0L);
 
         assertThrows(PersistenceException.class, () -> {
             groupBudgetRepository.save(zeroLimit);
@@ -342,7 +349,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
     void testCheckConstraintGroupBudgetMemberRole() {
         em.getTransaction().begin();
         UserEntity owner = createTestUser("Role Sai", "role_err@test.vn");
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(owner.getId(), 1000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(owner.getId(), 1000000L));
 
         GroupBudgetMemberEntity invalidRole = new GroupBudgetMemberEntity(gb.getId(), owner.getId(), "ADMIN",
                 LocalDateTime.now());
@@ -359,7 +366,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
     void testUniqueConstraintTripGroupBudgetId() {
         em.getTransaction().begin();
         UserEntity owner = createTestUser("Trùng Group Budget", "unique_gb@test.vn");
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(owner.getId(), 5000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(owner.getId(), 5000000L));
 
         LocalDate now = LocalDate.now();
         TripEntity trip1 = new TripEntity("Trip 1", owner.getId(), now, now.plusDays(2), gb.getId());
@@ -381,7 +388,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         em.getTransaction().begin();
         UserEntity user1 = createTestUser("Owner 1", "owner1@test.vn");
         UserEntity user2 = createTestUser("Owner 2", "owner2@test.vn");
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(user1.getId(), 5000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(user1.getId(), 5000000L));
 
         LocalDateTime now = LocalDateTime.now();
         GroupBudgetMemberEntity m1 = new GroupBudgetMemberEntity(gb.getId(), user1.getId(), "OWNER", now);
@@ -403,7 +410,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         em.getTransaction().begin();
         UserEntity user = createTestUser("User Giao Dịch", "tx_user@test.vn");
         CategoryEntity cat = createTestCategory("Ăn uống du lịch");
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(user.getId(), 5000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(user.getId(), 5000000L));
 
         LocalDate now = LocalDate.now();
         TripEntity trip = tripRepository
@@ -412,6 +419,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
         // Create transaction tagged with trip_id
         TransactionEntity tx = new TransactionEntity(user.getId(), cat.getId(), 250000L, LocalDateTime.now(),
                 "Ăn tối cùng nhóm", "MANUAL", trip.getId());
+        tx.setGroupBudgetId(gb.getId());
         tx = transactionRepository.save(tx);
         assertNotNull(tx.getId());
         assertEquals(trip.getId(), tx.getTripId());
@@ -441,7 +449,7 @@ public class TripAndGroupBudgetPersistenceIntegrationTest {
     void testAuditTimestampsManagedByDatabaseTrigger() throws InterruptedException {
         em.getTransaction().begin();
         UserEntity owner = createTestUser("Audit Test", "audit_test@test.vn");
-        GroupBudgetEntity gb = groupBudgetRepository.save(new GroupBudgetEntity(owner.getId(), 2000000L));
+        GroupBudgetEntity gb = groupBudgetRepository.save(namedGroup(owner.getId(), 2000000L));
         em.getTransaction().commit();
         em.clear();
 

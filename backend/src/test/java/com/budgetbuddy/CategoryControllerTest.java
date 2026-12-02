@@ -31,7 +31,11 @@ class CategoryControllerTest {
     @BeforeEach
     void setUp() {
         fakeCategoryRepository = new FakeCategoryRepository();
-        authService = new AuthService(null, null);
+        var users = org.mockito.Mockito.mock(com.budgetbuddy.auth.UserRepository.class);
+        var active = new com.budgetbuddy.auth.UserEntity("Category test", "category@example.test", "hash");
+        active.setId(42);
+        org.mockito.Mockito.when(users.findById(42)).thenReturn(java.util.Optional.of(active));
+        authService = new AuthService(users, null);
         categoryService = new CategoryService(fakeCategoryRepository);
         categoryController = new CategoryController(categoryService, authService);
     }

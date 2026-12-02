@@ -1,0 +1,4 @@
+# Keep raw local runs and generated artifacts out of source control.
+*
+!.gitignore
+!README.md

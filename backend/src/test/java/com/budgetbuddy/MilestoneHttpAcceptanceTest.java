@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Real HTTP requests and independent commits against the dedicated PostgreSQL acceptance database. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=${BB_ACCEPTANCE_DB_URL:jdbc:postgresql://localhost:55432/bb_test}",
+        "spring.datasource.url=${BB_ACCEPTANCE_DB_URL}",
         "spring.datasource.username=${BB_ACCEPTANCE_DB_USER:bb_test}",
         "spring.datasource.password=${BB_ACCEPTANCE_DB_PASSWORD:bb_local_acceptance}",
         "spring.jpa.hibernate.ddl-auto=validate", "budgetbuddy.alert-worker.scheduler-enabled=false",

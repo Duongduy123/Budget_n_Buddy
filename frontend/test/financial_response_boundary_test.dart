@@ -744,7 +744,7 @@ void main() {
       'negative': -3,
       'string': '5',
       'fractional': 5.5,
-      'unsafe': 9007199254740993,
+      'unsafe': 9007199254740992, // exactly representable on Web, still above max safe VND
       'other event': 6,
     }.entries) {
       test('${entry.key} id: unknown outcome, exactly one PUT', () async {

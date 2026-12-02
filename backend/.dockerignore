@@ -3,3 +3,10 @@
 .env.*
 target/
 *.log
+
+.git
+.idea
+.vscode
+**/*service-account*.json
+*.pem
+*.key

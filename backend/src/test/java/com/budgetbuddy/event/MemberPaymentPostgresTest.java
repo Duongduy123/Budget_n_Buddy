@@ -17,7 +17,7 @@ import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = {
-    "spring.datasource.url=${BB_TEST_DB_URL:jdbc:postgresql://localhost:55432/bb_test}",
+    "spring.datasource.url=${BB_TEST_DB_URL}",
     "spring.datasource.username=${BB_TEST_DB_USER:bb_test}",
     "spring.datasource.password=${BB_TEST_DB_PASSWORD:bb_local_acceptance}",
     "budgetbuddy.alert-worker.scheduler-enabled=false", "budgetbuddy.push.worker-enabled=false",

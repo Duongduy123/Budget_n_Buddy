@@ -25,10 +25,10 @@ import static org.junit.jupiter.api.Assertions.*;
 public class FlywayMigrationIntegrationTest {
 
     public static final String SAFE_TEST_DB_NAME = "budgetbuddy_testdb";
-    public static final String SAFE_TEST_DB_URL = "jdbc:postgresql://localhost:5432/" + SAFE_TEST_DB_NAME;
+    public static final String SAFE_TEST_DB_URL = System.getenv("BB_LEGACY_TEST_DB_URL");
     public static final String SHARED_DEV_DB_URL = "jdbc:postgresql://localhost:5432/budgetbuddydb";
-    private static final String USER = "budgetbuddy";
-    private static final String PASS = "budgetbuddy_secret";
+    private static final String USER = "bb_test";
+    private static final String PASS = "bb_local_acceptance";
 
     private static final Pattern JDBC_DB_PATTERN = Pattern.compile("^jdbc:postgresql://[^/]+/([^?#]+).*$");
 

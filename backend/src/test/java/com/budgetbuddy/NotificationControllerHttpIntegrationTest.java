@@ -66,9 +66,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class NotificationControllerHttpIntegrationTest {
 
     private static final String SAFE_TEST_DB_NAME = "budgetbuddy_testdb";
-    private static final String SAFE_TEST_DB_URL = "jdbc:postgresql://localhost:5432/" + SAFE_TEST_DB_NAME;
-    private static final String USER = "budgetbuddy";
-    private static final String PASS = "budgetbuddy_secret";
+    private static final String SAFE_TEST_DB_URL = System.getenv("BB_LEGACY_TEST_DB_URL");
+    private static final String USER = "bb_test";
+    private static final String PASS = "bb_local_acceptance";
 
     private static EntityManagerFactory emf;
     private EntityManager em;
@@ -651,7 +651,10 @@ public class NotificationControllerHttpIntegrationTest {
         String token = createSessionToken(user);
 
         em.getTransaction().begin();
-        GroupBudgetEntity groupBudget = groupBudgetRepository.save(new GroupBudgetEntity(user.getId(), 10_000_000L));
+        GroupBudgetEntity groupBudget = new GroupBudgetEntity(user.getId(), 10_000_000L);
+        groupBudget.setName("Notification fixture");
+        groupBudget.setTag("OTHER");
+        groupBudget = groupBudgetRepository.save(groupBudget);
         BudgetAlertStateEntity state = new BudgetAlertStateEntity(
                 user.getId(),
                 "GROUP",

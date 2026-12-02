@@ -1,0 +1,30 @@
+{
+  "source": "370c6f5c9d98684df69d18c26aed38c8e7fb0483 plus Release test/infrastructure delta; application source unchanged",
+  "ownerDemoPreserved": "demo-release-20261202-03",
+  "browserTestRun": "demo-browser-release-20261202-01",
+  "cases": {
+    "partialRepayment": {
+      "status": "PASS for completed partial step; campaign later failed in the full-step harness",
+      "evidence": "browser-finance/2026-12-02T03-52-58-319Z/payment-1-readback.json"
+    },
+    "fullRepaymentAndGross": {
+      "status": "PASS",
+      "evidence": "browser-finance/2026-12-02T03-55-32-019Z/result.json"
+    },
+    "multiGroupImport": {
+      "status": "PASS: five unique members from two overlapping source groups; source memberships unchanged",
+      "evidence": "browser-finance/2026-12-02T03-56-13-923Z/result.json"
+    },
+    "equalSharedExpenseAndArchive": {
+      "status": "PASS: 40000 expense, two 20000 shares, 409 before settlement, 204 after, historical debt/receipt retained",
+      "evidence": "browser-finance/2026-12-02T04-02-32-389Z/result.json"
+    }
+  },
+  "retainedFailedAttempts": "All attempt logs/screenshots retained; selector/navigation/input initialization and screenshot-induced menu issues were harness failures. No production payment defect confirmed.",
+  "ownedTeardownExit": 0,
+  "compiledJavaScriptNumericChecks": "17 PASS (limited diagnostic)",
+  "fullChromeFinancialBoundarySuite": "UNVERIFIED",
+  "android": "BLOCKED: missing SDK",
+  "avatar": "PENDING completed Product snapshot",
+  "finalIntegratedAcceptance": "PENDING completed Product snapshot"
+}

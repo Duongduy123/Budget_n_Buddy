@@ -1,0 +1,23 @@
+.git
+.dart_tool
+build
+coverage
+.env
+.env.*
+android/local.properties
+**/key.properties
+**/*.keystore
+**/*.jks
+
+# Native/generated machine state and credentials are unnecessary for Web builds.
+.idea
+.vscode
+test
+integration_test
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+**/ephemeral
+**/.symlinks
+**/GoogleService-Info.plist
+**/google-services.json
+**/*service-account*.json

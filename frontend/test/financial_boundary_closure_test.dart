@@ -167,7 +167,7 @@ void main() {
       'ids above 9007199254740991 are data errors; the maximum is accepted',
       () {
         expect(ApiFields.id({'id': maxSafe}, 'id'), maxSafe);
-        for (final v in [maxSafe + 1, maxSafe + 2, 9007199254740993]) {
+        for (final v in [maxSafe + 1, maxSafe + 3, 9007199254740992]) {
           expect(() => ApiFields.id({'id': v}, 'id'), dataError, reason: '$v');
           expect(() => ApiFields.optionalId({'id': v}, 'id'), dataError);
         }
@@ -178,7 +178,7 @@ void main() {
       final wallets = ApiWalletRepo(
         client: _Net(
           (r) => _json([
-            _wallet(1, {'userId': 9007199254740993}),
+            _wallet(1, {'userId': 9007199254740992}),
           ]),
         ).client,
       );
@@ -186,7 +186,7 @@ void main() {
       final txs = ApiTransactionRepo(
         client: _Net(
           (r) => _json([
-            _tx({'id': 9007199254740993}),
+            _tx({'id': 9007199254740992}),
           ]),
         ).client,
       );
@@ -200,7 +200,7 @@ void main() {
     for (final body in <Object>[
       {'id': 0},
       {'id': '2'},
-      {'id': 9007199254740993},
+      {'id': 9007199254740992},
       {'name': 'no id'},
       {'id': 2, 'createdAt': 'bad'},
     ]) {

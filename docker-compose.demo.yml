@@ -1,0 +1,13 @@
+# Extra layer used ONLY with runtime.sh and its existing per-run ownership lock.
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_BASE_URL: ${BB_DEMO_API_URL:?Set BB_DEMO_API_URL from the assigned runtime port}
+    image: ${BBIT_PROJECT:?}-frontend:latest
+    ports:
+      - "127.0.0.1:${BB_DEMO_FRONTEND_PORT:?}:80"
+    depends_on:
+      backend:
+        condition: service_healthy

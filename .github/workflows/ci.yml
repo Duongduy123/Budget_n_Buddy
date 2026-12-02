@@ -1,0 +1,158 @@
+name: Monorepo CI
+on:
+  pull_request:
+    paths: ["backend/**", "frontend/**", "scripts/**", "docker-compose*.yml", "deploy/**", ".github/workflows/**", "!backend/**/*.md", "!frontend/**/*.md"]
+  push:
+    branches: [integration/monorepo, main, "feat/release-engineering", "feat/product-hardening"]
+    paths: ["backend/**", "frontend/**", "scripts/**", "docker-compose*.yml", "deploy/**", ".github/workflows/**", "!backend/**/*.md", "!frontend/**/*.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  backend:
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Record Maven version
+        run: chmod +x backend/mvnw && backend/mvnw --version
+      - name: Unit and isolated PostgreSQL regression
+        run: python3 scripts/release/backend_tests.py --suite all
+      - name: Package
+        working-directory: backend
+        run: ./mvnw -B -DskipTests package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-reports
+          path: |
+            docs/evidence/RELEASE-ENGINEERING/
+            backend/target/*.jar
+  frontend:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.6"
+          channel: stable
+          cache: true
+      - working-directory: frontend
+        run: flutter pub get --enforce-lockfile
+      - working-directory: frontend
+        run: flutter analyze
+      - working-directory: frontend
+        run: |
+          set -o pipefail
+          mkdir -p ../docs/evidence/RELEASE-ENGINEERING
+          flutter test --reporter expanded | tee ../docs/evidence/RELEASE-ENGINEERING/frontend-tests.txt
+      - working-directory: frontend
+        run: flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://app.integration.example/api
+      - working-directory: frontend
+        run: flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:8081/api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-builds
+          path: |
+            docs/evidence/RELEASE-ENGINEERING/
+            frontend/build/web/
+            frontend/build/app/outputs/flutter-apk/app-debug.apk
+  integration:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: scripts/browser/package-lock.json
+      - run: npm ci --prefix scripts/browser --ignore-scripts
+      - run: node scripts/browser/validate-config.mjs
+      - name: Backup helper failure and publication checks
+        run: bash scripts/release/testing/test-backup.sh
+      - name: Owned API/security smoke
+        run: bash scripts/compose-smoke/run.sh ci-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Standalone finance and payment acceptance
+        run: python3 scripts/release/run_api_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-evidence
+          path: |
+            backend/target/
+            docs/evidence/RELEASE-ENGINEERING/
+
+  web-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.6"
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: scripts/browser/package-lock.json
+      - run: npm ci --prefix scripts/browser --ignore-scripts
+      - working-directory: frontend
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build web --release --no-pub --no-web-resources-cdn -t test/web/exact_number_web_entry.dart --output build/web-exact
+          flutter build web --release --no-pub --no-web-resources-cdn -t test/web/transfer_operation_web_entry.dart --output build/web-transfer
+      - name: Original compiled-Web subset checks
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          set -o pipefail
+          mkdir -p docs/evidence/RELEASE-ENGINEERING
+          node scripts/browser/run-boundaries.mjs exact | tee docs/evidence/RELEASE-ENGINEERING/exact-web.txt
+          node scripts/browser/run-boundaries.mjs transfer | tee docs/evidence/RELEASE-ENGINEERING/transfer-web.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compiled-web-evidence
+          path: docs/evidence/RELEASE-ENGINEERING/
+
+  app-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.6"
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: scripts/browser/package-lock.json
+      - run: npm ci --prefix scripts/browser --ignore-scripts
+      - name: Owned financial browser journeys
+        env:
+          CHROME_EXECUTABLE: /usr/bin/google-chrome
+        run: |
+          python3 scripts/release/testing/test_browser_wrapper.py
+          python3 scripts/release/run_browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-browser-evidence
+          path: docs/evidence/RELEASE-ENGINEERING/
