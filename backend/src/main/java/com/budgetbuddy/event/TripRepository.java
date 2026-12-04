@@ -20,6 +20,9 @@ public interface TripRepository extends JpaRepository<TripEntity, Integer> {
 
     Optional<TripEntity> findByGroupBudgetId(Integer groupBudgetId);
 
+    /** Events of a friend group. Archived events are excluded by the entity's @SQLRestriction. */
+    List<TripEntity> findByFriendGroupId(Integer friendGroupId);
+
     List<TripEntity> findByCreatedByAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             Integer createdBy,
             LocalDate endDate,

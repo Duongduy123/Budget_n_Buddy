@@ -427,4 +427,25 @@ void main() {
     expect(find.textContaining('Nhóm khác'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('debts with the same person are merged into one expandable row', (
+    tester,
+  ) async {
+    final repo = FakeGroupBudgetRepo(groups: [_group(5, 'Gia đình')]);
+    await _boot(
+      tester,
+      groups: repo,
+      debts: [_debt(1, 5), _debt(2, 5, remaining: 50000)],
+    );
+    await _push(tester, AppRoutes.debts, {'eventId': null, 'groupBudgetId': 5});
+    // One row for the person, with the merged outstanding amount (100.000 + 50.000).
+    expect(find.textContaining('2 khoản'), findsOneWidget);
+    expect(find.text('150.000 ₫'), findsWidgets);
+    expect(find.text('100.000 ₫'), findsNothing); // individual debts stay hidden
+    await tester.tap(find.textContaining('2 khoản'));
+    await tester.pumpAndSettle();
+    expect(find.text('100.000 ₫'), findsWidgets);
+    expect(find.text('50.000 ₫'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }

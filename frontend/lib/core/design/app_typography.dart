@@ -21,6 +21,10 @@ class BbTypography {
     'SF Pro Text',
     'Segoe UI',
     'Roboto',
+    // Bundled (assets/fonts/Inter-Variable.ttf) and covers Vietnamese: on Flutter Web
+    // system fonts are not reachable and Roboto/Noto are fetched at runtime, so without a
+    // bundled fallback Vietnamese text breaks when those downloads are slow or offline.
+    'Inter',
     'Helvetica Neue',
     'Arial',
     'sans-serif',

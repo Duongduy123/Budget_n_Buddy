@@ -104,10 +104,18 @@ void main() {
         MaterialPageRoute<void>(builder: (_) => const DebtsPage()),
       );
       await tester.pumpAndSettle();
-      final list = tester.widget<ListView>(find.byType(ListView).first);
-      final padding = list.padding!.resolve(TextDirection.ltr);
-      expect(padding.left, closeTo(16 + (1280 - 430) / 2, 0.01));
-      expect(padding.right, closeTo(padding.left, 0.01));
+      // The debts page lives in the app column (BbCanvasShell, 430 dp): the list
+      // keeps the plain 16 dp gutter and its content stays inside that column.
+      // (Adding the window-based centring padding as well collapsed the content
+      // to zero width on desktop.)
+      final listFinder = find.byType(ListView).first;
+      final list = tester.widget<ListView>(listFinder);
+      expect(list.padding!.resolve(TextDirection.ltr).left, 16);
+      final rect = tester.getRect(listFinder);
+      expect(rect.left, greaterThanOrEqualTo((1280 - 430) / 2 - 0.01));
+      expect(rect.right, lessThanOrEqualTo((1280 + 430) / 2 + 0.01));
+      expect(find.text('Khoản nợ của tôi'), findsWidgets);
+      expect(tester.getSize(find.text('Khoản nợ của tôi').first).width, greaterThan(0));
     });
 
     testWidgets('on a phone the width helper changes nothing', (tester) async {

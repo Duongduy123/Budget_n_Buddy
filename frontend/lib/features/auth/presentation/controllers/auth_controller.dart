@@ -1,3 +1,4 @@
+import '../../../onboarding/onboarding_guide.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/services/push_notification_service.dart';
@@ -121,6 +122,9 @@ class AuthController extends ChangeNotifier {
       if (_isStale(seq)) return false; // the repository fenced it too
       _endOp(seq);
       if (user != null) {
+        // A brand-new account gets the welcome guide once (see OnboardingGuide).
+        await OnboardingStore.markPending(user.id);
+        if (_isStale(seq)) return false;
         _user = user;
         _setState(AuthState.authenticated);
         return true;

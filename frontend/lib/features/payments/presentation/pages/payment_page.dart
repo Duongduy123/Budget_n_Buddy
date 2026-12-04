@@ -5,11 +5,14 @@ import '../../../../core/constants/formatters.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/utils/vnd_amount.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/bb_page_width.dart';
+import '../../../../core/widgets/brand_header.dart';
+import '../../../../core/widgets/budget_progress_bar.dart';
+import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/member_payment.dart';
 import '../../../../domain/entities/wallet.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../notifications/presentation/controllers/notification_controller.dart';
+import '../../../notifications/presentation/pages/notifications_sheet.dart';
 import '../../../wallets/presentation/controllers/wallet_controller.dart';
 import '../controllers/payment_controller.dart';
 import 'debts_page.dart';
@@ -18,6 +21,9 @@ import 'debts_page.dart';
 /// (creditor only), or sends a direct transfer to a member by email ([debt]
 /// null). The confirmation card shows exactly what will be sent and stays
 /// separate from the status messages.
+///
+/// Presentation follows the app page system (finance canvas, editorial header,
+/// glass sections). Payment logic, keys and the preview/confirm flow are unchanged.
 class PaymentPage extends StatefulWidget {
   final DebtBalance? debt;
   const PaymentPage({super.key, this.debt});
@@ -69,6 +75,12 @@ class _PaymentPageState extends State<PaymentPage> {
 
   void _changed() => _ctrl.invalidatePreview();
 
+  void _setAmount(int value) {
+    _amount.text = value.toString();
+    _changed();
+    setState(() {});
+  }
+
   List<Wallet> _wallets(BuildContext c) => c
       .read<WalletController>()
       .wallets
@@ -112,6 +124,9 @@ class _PaymentPageState extends State<PaymentPage> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthController>().user;
     final ctrl = context.watch<PaymentController>();
+    final notif = context.watch<NotificationController?>();
+    final isDark = BbSurfaceTheme.isDark(context);
+    final ink = BbColors.primaryTextOn(isDark);
     final wallets = context
         .watch<WalletController>()
         .wallets
@@ -125,178 +140,348 @@ class _PaymentPageState extends State<PaymentPage> {
     final isCreditor =
         live != null && user != null && live.creditorUserId == user.id;
     final preview = ctrl.preview;
+    final history = live == null ? const <PaymentReceipt>[] : ctrl.historyOf(live.id);
+
+    Widget sectionTitle(String t) => Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 10),
+      child: Text(t, style: BbTypography.sectionTitle(size: 18, color: ink)),
+    );
+
+    Widget help(String t) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(t, style: BbTypography.body(size: 12, color: BbColors.muted)),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          d == null ? 'Chuyển tiền cho thành viên' : 'Thanh toán khoản nợ',
-        ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: BbPageWidth.padding(
-            context,
-            const EdgeInsets.fromLTRB(16, 12, 16, 32),
-          ),
-          children: [
-            PendingPaymentsPanel(ctrl: ctrl),
-            if (ctrl.lastReceipt != null)
-              AppCard(
-                key: const ValueKey('payment_receipt'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Thanh toán đã được ghi nhận',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    Text(Formatters.formatVND(ctrl.lastReceipt!.amount)),
-                  ],
-                ),
+      backgroundColor: Colors.transparent,
+      body: BbCanvasShell(
+        recipe: BbPageRecipe.finance,
+        child: SafeArea(
+          child: ListView(
+            // The canvas shell confines the page to the app column: plain gutter only.
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            children: [
+              EditorialHeaderBlock(
+                headline: d == null ? 'Chuyển tiền cho thành viên' : 'Thanh toán khoản nợ',
+                subtitle: d == null
+                    ? 'Gửi tiền từ ví của bạn tới ví của một thành viên.'
+                    : (isCreditor
+                          ? 'Người khác đang nợ bạn khoản này.'
+                          : 'Trả khoản nợ từ ví của bạn tới ví nhận của người cho bạn mượn.'),
+                userName: user?.name,
+                unreadCount: notif?.unreadCount ?? 0,
+                showActions: notif != null,
+                onBack: () => Navigator.of(context).maybePop(),
+                onNotificationsTap: () => NotificationsSheet.show(context),
               ),
-            if (ctrl.refreshError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  key: const ValueKey('payment_refresh_error'),
-                  children: [
-                    Expanded(child: Text(ctrl.refreshError!)),
-                    TextButton(
-                      onPressed: ctrl.refresh,
-                      child: const Text('Tải lại'),
+              const SizedBox(height: 14),
+              PendingPaymentsPanel(ctrl: ctrl),
+              if (ctrl.lastReceipt != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: SupportingGlassSurface(
+                    key: const ValueKey('payment_receipt'),
+                    recipe: BbPageRecipe.finance,
+                    borderRadius: 16,
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.check_circle_rounded, color: BbColors.forest),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Thanh toán đã được ghi nhận',
+                            style: BbTypography.label(size: 14, color: ink),
+                          ),
+                        ),
+                        Text(
+                          Formatters.formatVND(ctrl.lastReceipt!.amount),
+                          style: BbTypography.label(size: 14, color: BbColors.forest),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            if (live != null) ...[
-              const SizedBox(height: 8),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Còn nợ ${Formatters.formatVND(live.remainingAmount)}',
-                      style: BbTypography.sectionTitle(size: 20),
-                    ),
-                    Text(
-                      'Gốc ${Formatters.formatVND(live.originalAmount)} • đã trả ${live.paymentCount}/${DebtBalance.maxInstallments} lần',
-                    ),
-                    if (live.paymentCount == DebtBalance.maxInstallments - 1 &&
-                        !live.isSettled)
-                      const Text(
-                        'Lần trả tiếp theo là lần cuối và phải trả hết số còn nợ.',
-                        key: ValueKey('final_installment_hint'),
-                      ),
-                  ],
-                ),
-              ),
-              for (final r in ctrl.historyOf(live.id))
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Lần ${r.installmentNumber}'),
-                  subtitle: Text(Formatters.formatDate(r.createdAt)),
-                  trailing: Text(Formatters.formatVND(r.amount)),
-                ),
-              if (ctrl.historyError != null) Text(ctrl.historyError!),
-            ],
-            const SizedBox(height: 12),
-            if (live == null || (isDebtor && !live.isSettled)) ...[
-              if (live == null)
-                TextField(
-                  key: const ValueKey('recipient_email'),
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email người nhận (chính xác)',
                   ),
-                  onChanged: (_) => _changed(),
                 ),
-              TextField(
-                key: const ValueKey('payment_amount'),
-                controller: _amount,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Số tiền (₫)'),
-                onChanged: (_) => _changed(),
-              ),
-              DropdownButtonFormField<int>(
-                key: const ValueKey('payment_source_wallet'),
-                initialValue: _fromWalletId,
-                decoration: const InputDecoration(labelText: 'Ví nguồn'),
-                items: [
-                  for (final w in wallets)
-                    DropdownMenuItem(
-                      value: w.id,
-                      child: Text(
-                        '${w.name} • ${Formatters.formatVND(w.balance)}',
+              if (ctrl.refreshError != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    key: const ValueKey('payment_refresh_error'),
+                    children: [
+                      Expanded(
+                        child: Text(
+                          ctrl.refreshError!,
+                          style: BbTypography.body(size: 13, color: BbColors.negative),
+                        ),
                       ),
-                    ),
-                ],
-                onChanged: (v) {
-                  setState(() => _fromWalletId = v);
-                  _changed();
-                },
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                key: const ValueKey('payment_review'),
-                onPressed: ctrl.isBusy ? null : _review,
-                child: const Text('Xem lại thanh toán'),
-              ),
-              if (preview != null) ...[
-                const SizedBox(height: 12),
-                _PreviewCard(
-                  preview: preview,
-                  busy: ctrl.isBusy,
-                  onConfirm: ctrl.confirmPayment,
+                      TextButton(onPressed: ctrl.refresh, child: const Text('Tải lại')),
+                    ],
+                  ),
+                ),
+              if (live != null) ...[
+                _DebtSummaryCard(debt: live, iOwe: isDebtor),
+                sectionTitle('Lịch sử trả nợ'),
+                SupportingGlassSurface(
+                  recipe: BbPageRecipe.finance,
+                  borderRadius: 16,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  child: history.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            ctrl.historyError ?? 'Chưa có lần trả nào.',
+                            style: BbTypography.body(size: 13, color: BbColors.muted),
+                          ),
+                        )
+                      : Column(
+                          children: [
+                            for (final r in history)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Lần ${r.installmentNumber} · ${Formatters.formatDate(r.createdAt)}',
+                                        style: BbTypography.body(size: 13, color: ink),
+                                      ),
+                                    ),
+                                    Text(
+                                      Formatters.formatVND(r.amount),
+                                      style: BbTypography.label(size: 13.5, color: ink),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
                 ),
               ],
-            ],
-            if (live != null && isCreditor && !live.isSettled) ...[
-              const SizedBox(height: 16),
-              Text(
-                'Ví nhận của khoản nợ',
-                style: BbTypography.sectionTitle(size: 16),
-              ),
-              DropdownButtonFormField<int?>(
-                key: const ValueKey('receiving_wallet'),
-                initialValue: _receivingWalletId,
-                decoration: const InputDecoration(
-                  labelText: 'Ví nhận (để trống = ví mặc định)',
-                ),
-                items: [
-                  const DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text('Ví mặc định'),
+              if (live == null || (isDebtor && !live.isSettled)) ...[
+                sectionTitle(live == null ? 'Thông tin chuyển tiền' : 'Trả nợ'),
+                SupportingGlassSurface(
+                  recipe: BbPageRecipe.finance,
+                  borderRadius: 16,
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (live == null) ...[
+                        TextField(
+                          key: const ValueKey('recipient_email'),
+                          controller: _email,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            labelText: 'Email người nhận (chính xác)',
+                            prefixIcon: Icon(Icons.alternate_email_rounded),
+                          ),
+                          onChanged: (_) => _changed(),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      TextField(
+                        key: const ValueKey('payment_amount'),
+                        controller: _amount,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Số tiền (₫)',
+                          prefixIcon: Icon(Icons.payments_outlined),
+                        ),
+                        onChanged: (_) => _changed(),
+                      ),
+                      if (live != null) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            ActionChip(
+                              key: const ValueKey('payment_amount_full'),
+                              label: Text('Trả hết ${Formatters.formatVND(live.remainingAmount)}'),
+                              onPressed: () => _setAmount(live.remainingAmount),
+                            ),
+                            if (live.paymentCount < DebtBalance.maxInstallments - 1 &&
+                                live.remainingAmount >= 2)
+                              ActionChip(
+                                key: const ValueKey('payment_amount_half'),
+                                label: const Text('Trả một nửa'),
+                                onPressed: () => _setAmount(live.remainingAmount ~/ 2),
+                              ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<int>(
+                        key: const ValueKey('payment_source_wallet'),
+                        initialValue: _fromWalletId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Ví nguồn',
+                          prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                        ),
+                        items: [
+                          for (final w in wallets)
+                            DropdownMenuItem(
+                              value: w.id,
+                              child: Text(
+                                '${w.name} · ${Formatters.formatVND(w.balance)}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) {
+                          setState(() => _fromWalletId = v);
+                          _changed();
+                        },
+                      ),
+                      if (wallets.isEmpty)
+                        help('Bạn chưa có ví VND nào. Hãy tạo ví ở trang Ví trước khi thanh toán.'),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        key: const ValueKey('payment_review'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: BbColors.forest,
+                          minimumSize: const Size.fromHeight(46),
+                        ),
+                        onPressed: ctrl.isBusy ? null : _review,
+                        icon: const Icon(Icons.visibility_outlined, size: 18),
+                        label: const Text('Xem lại thanh toán'),
+                      ),
+                      help(
+                        live == null
+                            ? 'Chuyển tiền trực tiếp không làm giảm khoản nợ nào.'
+                            : 'Bạn sẽ thấy lại đầy đủ số tiền, ví nguồn và ví nhận trước khi xác nhận. '
+                                  'Mỗi khoản nợ được trả tối đa ${DebtBalance.maxInstallments} lần.',
+                      ),
+                    ],
                   ),
-                  for (final w in wallets)
-                    DropdownMenuItem<int?>(value: w.id, child: Text(w.name)),
-                ],
-                onChanged: (v) => setState(() => _receivingWalletId = v),
-              ),
-              TextButton(
-                key: const ValueKey('receiving_wallet_save'),
-                onPressed: ctrl.isBusy
-                    ? null
-                    : () => ctrl.setReceivingWallet(live, _receivingWalletId),
-                child: const Text('Cập nhật ví nhận'),
-              ),
-            ],
-            if (ctrl.error != null && ctrl.pending.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(ctrl.error!, key: const ValueKey('payment_status')),
-              ),
-            if (ctrl.notice != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  ctrl.notice!,
-                  key: const ValueKey('payment_notice'),
                 ),
-              ),
-          ],
+                if (preview != null) ...[
+                  const SizedBox(height: 12),
+                  _PreviewCard(
+                    preview: preview,
+                    busy: ctrl.isBusy,
+                    onConfirm: ctrl.confirmPayment,
+                  ),
+                ],
+              ],
+              if (live != null && isCreditor && !live.isSettled) ...[
+                sectionTitle('Ví nhận của khoản nợ'),
+                SupportingGlassSurface(
+                  recipe: BbPageRecipe.finance,
+                  borderRadius: 16,
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<int?>(
+                        key: const ValueKey('receiving_wallet'),
+                        initialValue: _receivingWalletId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Ví nhận (để trống = ví mặc định)',
+                          prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                        ),
+                        items: [
+                          const DropdownMenuItem<int?>(value: null, child: Text('Ví mặc định')),
+                          for (final w in wallets)
+                            DropdownMenuItem<int?>(value: w.id, child: Text(w.name)),
+                        ],
+                        onChanged: (v) => setState(() => _receivingWalletId = v),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton(
+                        key: const ValueKey('receiving_wallet_save'),
+                        onPressed: ctrl.isBusy
+                            ? null
+                            : () => ctrl.setReceivingWallet(live, _receivingWalletId),
+                        child: const Text('Cập nhật ví nhận'),
+                      ),
+                      help('Người nợ sẽ chuyển tiền vào ví này khi trả nợ.'),
+                    ],
+                  ),
+                ),
+              ],
+              if (live != null && live.isSettled)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    'Khoản nợ này đã được tất toán.',
+                    style: BbTypography.label(size: 14, color: BbColors.forest),
+                  ),
+                ),
+              if (ctrl.error != null && ctrl.pending.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    ctrl.error!,
+                    key: const ValueKey('payment_status'),
+                    style: BbTypography.body(size: 13, color: BbColors.negative),
+                  ),
+                ),
+              if (ctrl.notice != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    ctrl.notice!,
+                    key: const ValueKey('payment_notice'),
+                    style: BbTypography.body(size: 13, color: ink),
+                  ),
+                ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Outstanding / original amount, progress and the installment rule, stated plainly.
+class _DebtSummaryCard extends StatelessWidget {
+  final DebtBalance debt;
+  final bool iOwe;
+  const _DebtSummaryCard({required this.debt, required this.iOwe});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = BbSurfaceTheme.isDark(context);
+    final ink = BbColors.primaryTextOn(isDark);
+    final done = debt.originalAmount - debt.remainingAmount;
+    final ratio = debt.originalAmount <= 0 ? 0.0 : done / debt.originalAmount;
+    final lastInstallment =
+        debt.paymentCount == DebtBalance.maxInstallments - 1 && !debt.isSettled;
+    return LuminousSignatureCard(
+      key: const ValueKey('payment_debt_summary'),
+      recipe: BbPageRecipe.finance,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            debt.isSettled ? 'Đã tất toán' : (iOwe ? 'Bạn còn nợ' : 'Còn được nhận'),
+            style: BbTypography.metadata(size: 12.5, color: BbColors.mutedStrong),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Còn nợ ${Formatters.formatVND(debt.remainingAmount)}',
+            style: BbTypography.sectionTitle(size: 22, color: ink),
+          ),
+          const SizedBox(height: 10),
+          BudgetProgressBar(percent: ratio),
+          const SizedBox(height: 8),
+          Text(
+            'Gốc ${Formatters.formatVND(debt.originalAmount)} · đã xong ${Formatters.formatVND(done)} · '
+            'đã trả ${debt.paymentCount}/${DebtBalance.maxInstallments} lần',
+            style: BbTypography.body(size: 12, color: BbColors.muted),
+          ),
+          if (lastInstallment) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Lần trả tiếp theo là lần cuối và phải trả hết số còn nợ.',
+              key: const ValueKey('final_installment_hint'),
+              style: BbTypography.label(size: 12.5, color: BbColors.negative),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -314,39 +499,51 @@ class _PreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('payment_preview'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: BbColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: BbColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final isDark = BbSurfaceTheme.isDark(context);
+    final ink = BbColors.primaryTextOn(isDark);
+    Widget line(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
         children: [
-          const Text(
-            'Xác nhận thanh toán',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          SizedBox(
+            width: 92,
+            child: Text(label, style: BbTypography.body(size: 12.5, color: BbColors.muted)),
           ),
-          const SizedBox(height: 6),
-          Text('Số tiền: ${Formatters.formatVND(preview.amount)}'),
-          Text('Từ ví: ${preview.fromWalletName}'),
-          Text('Người nhận: ${preview.recipientName}'),
-          Text('Ví nhận: ${preview.toWalletName}'),
+          Expanded(child: Text(value, style: BbTypography.label(size: 13.5, color: ink))),
+        ],
+      ),
+    );
+    return SupportingGlassSurface(
+      key: const ValueKey('payment_preview'),
+      recipe: BbPageRecipe.finance,
+      borderRadius: 16,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Xác nhận thanh toán', style: BbTypography.sectionTitle(size: 17, color: ink)),
+          const SizedBox(height: 8),
+          line('Số tiền', Formatters.formatVND(preview.amount)),
+          line('Từ ví', preview.fromWalletName),
+          line('Người nhận', preview.recipientName),
+          line('Ví nhận', preview.toWalletName),
           if (preview.debtId == null)
-            const Text(
-              'Chuyển trực tiếp không làm giảm khoản nợ nào.',
-              style: TextStyle(fontSize: 12),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'Chuyển trực tiếp không làm giảm khoản nợ nào.',
+                style: BbTypography.body(size: 12, color: BbColors.muted),
+              ),
             ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton(
-              key: const ValueKey('payment_confirm'),
-              onPressed: busy ? null : onConfirm,
-              child: const Text('Xác nhận thanh toán'),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const ValueKey('payment_confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: BbColors.forest,
+              minimumSize: const Size.fromHeight(46),
             ),
+            onPressed: busy ? null : onConfirm,
+            child: const Text('Xác nhận thanh toán'),
           ),
         ],
       ),

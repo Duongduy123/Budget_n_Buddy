@@ -45,6 +45,41 @@ public class TripService {
     @Autowired
     public void setMutationGuard(com.budgetbuddy.payment.FinancialMutationGuard guard) { mutationGuard = guard; }
 
+    /** Optional: keeps friend-group membership in step with event membership (see ensureGroupMembership). */
+    private com.budgetbuddy.group.FriendGroupMemberRepository friendGroupMembers;
+    @Autowired(required = false)
+    public void setFriendGroupMembers(com.budgetbuddy.group.FriendGroupMemberRepository repository) {
+        this.friendGroupMembers = repository;
+    }
+
+    /**
+     * Anyone who is an active member of an event must also be an active member of the group of
+     * that event, otherwise they cannot see the group (and so cannot reach the event) in the app.
+     */
+    private void ensureGroupMembership(TripEntity trip, Integer userId) {
+        Integer groupId = trip.getFriendGroupId();
+        if (friendGroupMembers == null || groupId == null) return;
+        var existing = friendGroupMembers.findByFriendGroupIdAndUserId(groupId, userId);
+        if (existing.isPresent()) {
+            var m = existing.get();
+            if (m.getLeftAt() == null) return;
+            m.setLeftAt(null);
+            m.setJoinedAt(LocalDateTime.now());
+            m.setRole("MEMBER");
+            friendGroupMembers.save(m);
+        } else {
+            friendGroupMembers.save(new com.budgetbuddy.group.FriendGroupMemberEntity(
+                    groupId, userId, "MEMBER", LocalDateTime.now()));
+        }
+    }
+
+    /** Optional: writes "event created" / "added to event" notifications in the same transaction. */
+    private com.budgetbuddy.notification.ActivityNotifier activity;
+    @Autowired(required = false)
+    public void setActivityNotifier(com.budgetbuddy.notification.ActivityNotifier notifier) {
+        this.activity = notifier;
+    }
+
     private com.budgetbuddy.payment.DebtQueryService debtQueries;
 
     @Autowired
@@ -159,6 +194,7 @@ public class TripService {
         );
         groupBudgetMemberRepository.save(ownerMember);
 
+        if (activity != null) activity.tripCreated(currentUserId, trip.getName(), groupBudget.getId());
         return trip;
     }
 
@@ -286,6 +322,8 @@ public class TripService {
             member.setJoinedAt(LocalDateTime.now());
             member.setRole("MEMBER");
             GroupBudgetMemberEntity saved = groupBudgetMemberRepository.save(member);
+            ensureGroupMembership(trip, newUserId);
+            if (activity != null) activity.addedToTrip(newUserId, currentUserId, trip.getName(), trip.getGroupBudgetId());
             enqueueGroupJob(trip.getGroupBudgetId());
             return saved;
         }
@@ -294,8 +332,41 @@ public class TripService {
                 trip.getGroupBudgetId(), newUserId, "MEMBER", LocalDateTime.now()
         );
         GroupBudgetMemberEntity saved = groupBudgetMemberRepository.save(newMember);
+        ensureGroupMembership(trip, newUserId);
+        if (activity != null) activity.addedToTrip(newUserId, currentUserId, trip.getName(), trip.getGroupBudgetId());
         enqueueGroupJob(trip.getGroupBudgetId());
         return saved;
+    }
+
+    /**
+     * Adds a user to an event because they joined the friend group of that event. The caller has
+     * already been authorised as the GROUP owner, so no EVENT-owner check is done here. Idempotent:
+     * someone already active in the event is left alone. Existing expenses keep their splits.
+     */
+    @Transactional
+    public void addMemberFromGroup(Integer tripId, Integer groupActorId, Integer newUserId) {
+        if (mutationGuard != null) {
+            mutationGuard.forEvent(tripId, groupActorId, newUserId);
+            mutationGuard.requireActive(newUserId);
+        }
+        TripEntity trip = lockedTrip(tripId)
+                .orElseThrow(() -> new NoSuchElementException("Trip not found: " + tripId));
+        Optional<GroupBudgetMemberEntity> existing = groupBudgetMemberRepository
+                .findByGroupBudgetIdAndUserId(trip.getGroupBudgetId(), newUserId);
+        if (existing.isPresent()) {
+            GroupBudgetMemberEntity member = existing.get();
+            if (member.getLeftAt() == null) {
+                return;
+            }
+            member.setLeftAt(null);
+            member.setJoinedAt(LocalDateTime.now());
+            member.setRole("MEMBER");
+            groupBudgetMemberRepository.save(member);
+        } else {
+            groupBudgetMemberRepository.save(new GroupBudgetMemberEntity(
+                    trip.getGroupBudgetId(), newUserId, "MEMBER", LocalDateTime.now()));
+        }
+        enqueueGroupJob(trip.getGroupBudgetId());
     }
 
     public List<GroupBudgetMemberEntity> listActiveMembers(Integer tripId, Integer currentUserId) {

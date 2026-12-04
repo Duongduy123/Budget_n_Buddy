@@ -46,7 +46,10 @@ class NotificationItem {
       determinedType = NotificationType.budgetAlert;
     } else if (typeStr == 'monthlySummary' || typeStr.contains('MONTHLY')) {
       determinedType = NotificationType.monthlySummary;
-    } else if (typeStr == 'tripUpdate' || typeStr.contains('TRIP')) {
+    } else if (typeStr == 'tripUpdate' ||
+        typeStr.contains('TRIP') ||
+        typeStr.contains('GROUP')) {
+      // Events, group budgets and friend groups: shared-activity notifications.
       determinedType = NotificationType.tripUpdate;
     }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_routes.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/formatters.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -234,6 +235,14 @@ class NotificationsSheet extends StatelessWidget {
                       item: item,
                       onRead: () {
                         if (item.id != null) ctrl.markAsRead(item.id!);
+                        if ((item.rawType ?? '').startsWith('FRIEND_GROUP')) {
+                          // Friend groups have no id column in a notification:
+                          // open the groups list (navigation only).
+                          final root = Navigator.of(context, rootNavigator: true);
+                          Navigator.of(context).pop();
+                          root.pushNamed(AppRoutes.trips);
+                          return;
+                        }
                         if (item.budgetId != null ||
                             item.groupBudgetId != null ||
                             item.paymentId != null ||

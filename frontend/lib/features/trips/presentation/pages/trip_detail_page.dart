@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../budgets/presentation/widgets/category_limits_dialog.dart';
+import '../widgets/expense_detail_sheet.dart';
 import '../../../groups/presentation/controllers/group_budget_controller.dart';
 import '../../../groups/presentation/controllers/group_workspace_controller.dart';
 import '../../../groups/presentation/widgets/member_import_widgets.dart';
@@ -484,6 +485,13 @@ class _TripDetailPageState extends State<TripDetailPage> {
                     category: _catOf(cats, shown[i].categoryId),
                     payer: _payerName(trip, f, shown[i]),
                     first: i == 0,
+                    onTap: () => ExpenseDetailSheet.show(
+                      context,
+                      trip: trip,
+                      tx: shown[i],
+                      categoryName: _catOf(cats, shown[i].categoryId)?.name,
+                      payerName: _payerName(trip, f, shown[i]),
+                    ),
                   ),
               ],
             ),
@@ -617,7 +625,11 @@ class _TripDetailPageState extends State<TripDetailPage> {
             height: 44,
             child: Row(
               children: [
-                const Icon(Icons.group_add_outlined, size: 18, color: BbColors.brand),
+                const Icon(
+                  Icons.group_add_outlined,
+                  size: 18,
+                  color: BbColors.brand,
+                ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -1816,6 +1828,7 @@ class _ExpenseRow extends StatelessWidget {
   final Category? category;
   final String payer;
   final bool first;
+  final VoidCallback? onTap;
 
   const _ExpenseRow({
     super.key,
@@ -1823,6 +1836,7 @@ class _ExpenseRow extends StatelessWidget {
     required this.category,
     required this.payer,
     required this.first,
+    this.onTap,
   });
 
   @override
@@ -1840,7 +1854,10 @@ class _ExpenseRow extends StatelessWidget {
       ?catName,
     ].join(' · ');
 
-    return Container(
+    return InkWell(
+      key: const ValueKey('expense_row_tap'),
+      onTap: onTap,
+      child: Container(
       padding: EdgeInsets.only(top: first ? 0 : 11, bottom: 11),
       decoration: BoxDecoration(
         border: first
@@ -1892,6 +1909,7 @@ class _ExpenseRow extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

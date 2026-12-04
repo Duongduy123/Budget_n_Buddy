@@ -36,6 +36,8 @@ import 'domain/repos/notification_repo.dart';
 import 'domain/repos/payment_repo.dart';
 import 'domain/repos/template_repo.dart';
 import 'domain/repos/transaction_repo.dart';
+import 'data/repos/api_friend_group_repo.dart';
+import 'domain/repos/friend_group_repo.dart';
 import 'domain/repos/trip_repo.dart';
 import 'domain/repos/wallet_repo.dart';
 import 'domain/usecases/budget_usecases.dart';
@@ -62,6 +64,8 @@ import 'features/payments/presentation/pages/debts_page.dart';
 import 'features/templates/presentation/controllers/template_controller.dart';
 import 'features/transactions/presentation/controllers/transaction_controller.dart';
 import 'features/transactions/presentation/pages/record_expense_page.dart';
+import 'features/friend_groups/presentation/controllers/friend_group_controller.dart';
+import 'features/friend_groups/presentation/pages/friend_groups_page.dart';
 import 'features/trips/presentation/controllers/trip_controller.dart';
 import 'features/trips/presentation/pages/trips_page.dart';
 import 'features/wallets/presentation/controllers/wallet_controller.dart';
@@ -121,6 +125,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final BudgetRepo _budgetRepo;
   late final NotificationRepo _notificationRepo;
   late final TripRepo _tripRepo;
+  late final FriendGroupRepo _friendGroupRepo;
   late final GroupBudgetRepo _groupBudgetRepo;
   late final TemplateRepo _templateRepo;
   late final WalletRepo _walletRepo;
@@ -130,6 +135,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
   late final AuthController _authController;
   late final CategoryController _categoryController;
   late final TripController _tripController;
+  late final FriendGroupController _friendGroupController;
   late final GroupBudgetController _groupController;
   late final TemplateController _templateController;
   late final WalletController _walletController;
@@ -174,6 +180,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _notificationRepo =
         widget.notificationRepo ?? ApiNotificationRepo(client: client);
     _tripRepo = widget.tripRepo ?? ApiTripRepo(client: client);
+    _friendGroupRepo = ApiFriendGroupRepo(client: client);
     _groupBudgetRepo =
         widget.groupBudgetRepo ?? ApiGroupBudgetRepo(client: client);
     _groupController = GroupBudgetController(_groupBudgetRepo);
@@ -281,6 +288,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     _categoryController =
         widget.categoryController ?? CategoryController(_categoryRepo);
     _tripController = widget.tripController ?? TripController(_tripRepo);
+    _friendGroupController = FriendGroupController(_friendGroupRepo);
 
     _authController.addListener(_onAuthChanged);
 
@@ -355,6 +363,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     }
     if (_tripController.currentUserId != null || _tripController.isLoaded) {
       _tripController.clear();
+      // Never keep one user's friend groups in memory for the next login.
+      _friendGroupController.clear();
     }
     _groupController.clear();
     _activeAccountId = null;
@@ -424,6 +434,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
     if (widget.authController == null) _authController.dispose();
     if (widget.categoryController == null) _categoryController.dispose();
     if (widget.tripController == null) _tripController.dispose();
+    _friendGroupController.dispose();
     if (widget.notificationController == null) {
       _notificationController.dispose();
     }
@@ -449,6 +460,7 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
         Provider<BudgetRepo>.value(value: _budgetRepo),
         Provider<CategoryRepo>.value(value: _categoryRepo),
         Provider<TripRepo>.value(value: _tripRepo),
+        Provider<FriendGroupRepo>.value(value: _friendGroupRepo),
         Provider<GroupBudgetRepo>.value(value: _groupBudgetRepo),
         Provider<NotificationRepo>.value(value: _notificationRepo),
         Provider<PushNotificationService>.value(value: _pushService),
@@ -475,6 +487,9 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
           value: _categoryController,
         ),
         ChangeNotifierProvider<TripController>.value(value: _tripController),
+        ChangeNotifierProvider<FriendGroupController>.value(
+          value: _friendGroupController,
+        ),
         ChangeNotifierProvider<GroupBudgetController>.value(
           value: _groupController,
         ),
@@ -540,6 +555,8 @@ class _BudgetBuddyAppState extends State<BudgetBuddyApp> {
       case AppRoutes.recordExpense:
         return MaterialPageRoute(builder: (_) => const RecordExpensePage());
       case AppRoutes.trips:
+        return MaterialPageRoute(builder: (_) => const FriendGroupsPage());
+      case AppRoutes.events:
         return MaterialPageRoute(builder: (_) => const TripsPage());
       case AppRoutes.groups:
         return MaterialPageRoute(builder: (_) => const GroupsPage());

@@ -51,6 +51,8 @@ class ApiConstants {
 
   /// Endpoints
   static String get health => '$baseUrl/health';
+  /// Friend groups: a group of people that holds many events.
+  static String get friendGroups => '$baseUrl/groups';
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
   static String get authLogout => '$baseUrl/auth/logout';

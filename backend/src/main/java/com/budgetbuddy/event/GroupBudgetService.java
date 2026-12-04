@@ -15,6 +15,8 @@ public class GroupBudgetService {
  @org.springframework.beans.factory.annotation.Autowired private GroupFinancialLifecycle lifecycle;
  @org.springframework.beans.factory.annotation.Autowired private com.budgetbuddy.transaction.TransactionService expenses;
  @org.springframework.beans.factory.annotation.Autowired private com.budgetbuddy.transaction.TransactionRepository transactions;
+ /** Optional: "group created" / "added to group" notifications, written in the same transaction. */
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private com.budgetbuddy.notification.ActivityNotifier activity;
  private final com.budgetbuddy.alert.GroupAlertEvaluationJobEnqueueService alertJobs;
  /** GB-04: standalone limit/member changes enqueue in the same transaction (Event branches enqueue in TripService). */
  private void enqueueAlerts(int id){alertJobs.enqueue(id);}
@@ -42,7 +44,9 @@ public class GroupBudgetService {
  public Map<String,Object> create(int actor,String name,String tag,Long limit) {
   guard.forUser(actor);name=GroupBudgetEntity.validateName(name);tag=GroupBudgetTag.valueOf(tag).name();validateLimit(limit);
   int id=db.queryForObject("INSERT INTO group_budgets(owner_id,name,tag,total_limit) VALUES (?,?,?,?) RETURNING id",Integer.class,actor,name,tag,limit);
-  db.update("INSERT INTO group_budget_members(group_budget_id,user_id,role,joined_at) VALUES (?,?,'OWNER',CURRENT_TIMESTAMP)",id,actor);return dto(id,actor);
+  db.update("INSERT INTO group_budget_members(group_budget_id,user_id,role,joined_at) VALUES (?,?,'OWNER',CURRENT_TIMESTAMP)",id,actor);
+  if(activity!=null)activity.groupCreated(actor,name,id);
+  return dto(id,actor);
  }
  @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
  public List<Map<String,Object>> list(int actor,String kind) {
@@ -63,7 +67,7 @@ public class GroupBudgetService {
   if(user==null)throw new IllegalArgumentException("Choose a member");lock(id,actor,user);access(id,actor,true);if(db.queryForObject("SELECT count(*) FROM users WHERE id=? AND deleted_at IS NULL",Integer.class,user)==0)throw error(HttpStatus.NOT_FOUND,"MEMBER_NOT_FOUND");
   Integer eid=event(id);if(eid!=null)return events.toMemberDto(events.addMember(eid,actor,user));
   if(db.queryForObject("SELECT count(*) FROM group_budget_members WHERE group_budget_id=? AND user_id=? AND left_at IS NULL",Integer.class,id,user)>0)throw error(HttpStatus.CONFLICT,"Already a member");
-  db.update("INSERT INTO group_budget_members(group_budget_id,user_id,role,joined_at) VALUES (?,?,'MEMBER',CURRENT_TIMESTAMP) ON CONFLICT (group_budget_id,user_id) DO UPDATE SET role='MEMBER',left_at=NULL,joined_at=CURRENT_TIMESTAMP",id,user);enqueueAlerts(id);final Integer target=user;return members(id,actor).stream().filter(row -> row instanceof Map<?,?> && Objects.equals(((Map<?,?>)row).get("userId"),target)).findFirst().orElseThrow();
+  db.update("INSERT INTO group_budget_members(group_budget_id,user_id,role,joined_at) VALUES (?,?,'MEMBER',CURRENT_TIMESTAMP) ON CONFLICT (group_budget_id,user_id) DO UPDATE SET role='MEMBER',left_at=NULL,joined_at=CURRENT_TIMESTAMP",id,user);enqueueAlerts(id);if(activity!=null)activity.addedToGroup(user,actor,db.queryForObject("SELECT name FROM group_budgets WHERE id=?",String.class,id),id);final Integer target=user;return members(id,actor).stream().filter(row -> row instanceof Map<?,?> && Objects.equals(((Map<?,?>)row).get("userId"),target)).findFirst().orElseThrow();
  }
  public void remove(int id,int actor,int target,boolean leave) { lock(id,actor,target);access(id,actor,!leave);Integer eid=event(id);if(eid!=null){if(leave)events.leaveTrip(eid,actor);else events.removeMember(eid,actor,target);return;}if(db.queryForObject("SELECT count(*) FROM group_budget_members WHERE group_budget_id=? AND user_id=? AND role='OWNER'",Integer.class,id,target)>0)throw error(HttpStatus.CONFLICT,"Owner must transfer ownership first");if(db.update("UPDATE group_budget_members SET left_at=CURRENT_TIMESTAMP WHERE group_budget_id=? AND user_id=? AND left_at IS NULL",id,target)==0)throw error(HttpStatus.NOT_FOUND,"Member not found");enqueueAlerts(id); }
  public Map<String,Object> transfer(int id,int actor,int target) { lock(id,actor,target);access(id,actor,true);guard.requireActive(target);access(id,target,false);Integer eid=event(id);if(eid!=null)events.transferOwnership(eid,actor,target);else if(actor!=target){db.update("UPDATE group_budget_members SET role='MEMBER' WHERE group_budget_id=? AND user_id=?",id,actor);db.update("UPDATE group_budget_members SET role='OWNER' WHERE group_budget_id=? AND user_id=?",id,target);db.update("UPDATE group_budgets SET owner_id=? WHERE id=?",target,id);}return dto(id,actor); }

@@ -44,6 +44,13 @@ public class TripEntity {
     @Column(name = "group_budget_id", nullable = false, unique = true)
     private Integer groupBudgetId;
 
+    /** Optional parent friend group (friend_groups.id). Null for events that belong to no group. */
+    @Column(name = "friend_group_id")
+    private Integer friendGroupId;
+
+    public Integer getFriendGroupId() { return friendGroupId; }
+    public void setFriendGroupId(Integer friendGroupId) { this.friendGroupId = friendGroupId; }
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

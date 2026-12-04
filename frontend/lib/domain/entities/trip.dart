@@ -11,6 +11,8 @@ class Trip {
   final List<TripMember> members;
   final DateTime? createdAt;
   final int? groupBudgetId;
+  /// Parent friend group, or null for an event that belongs to no group.
+  final int? groupId;
 
   const Trip({
     this.id,
@@ -23,6 +25,7 @@ class Trip {
     this.members = const [],
     this.createdAt,
     this.groupBudgetId,
+    this.groupId,
   });
 
   Trip copyWith({
@@ -36,6 +39,7 @@ class Trip {
     List<TripMember>? members,
     DateTime? createdAt,
     int? groupBudgetId,
+    int? groupId,
   }) {
     return Trip(
       id: id ?? this.id,
@@ -48,6 +52,7 @@ class Trip {
       members: members ?? this.members,
       createdAt: createdAt ?? this.createdAt,
       groupBudgetId: groupBudgetId ?? this.groupBudgetId,
+      groupId: groupId ?? this.groupId,
     );
   }
 
@@ -104,6 +109,7 @@ class Trip {
     }
 
     final groupBudgetId = _parseStrictNullablePositiveInt(json['groupBudgetId'], 'groupBudgetId');
+    final groupId = _parseStrictNullablePositiveInt(json['groupId'], 'groupId');
 
     final startDate = parseDate(json['startDate'], 'startDate');
     final endDate = parseDate(json['endDate'], 'endDate');
@@ -129,6 +135,7 @@ class Trip {
       members: memberList,
       createdAt: createdAt,
       groupBudgetId: groupBudgetId,
+      groupId: groupId,
     );
   }
 

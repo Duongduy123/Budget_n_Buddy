@@ -19,6 +19,10 @@ public class TripDto {
     private LocalDate endDate;
 
     private Integer groupBudgetId;
+    private Integer groupId;
+
+    public Integer getGroupId() { return groupId; }
+    public void setGroupId(Integer groupId) { this.groupId = groupId; }
     private Long totalLimit;
     private java.util.List<TripMemberDto> members;
     private LocalDateTime createdAt;
@@ -52,7 +56,7 @@ public class TripDto {
 
     public static TripDto fromEntity(TripEntity entity) {
         if (entity == null) return null;
-        return new TripDto(
+        TripDto dto = new TripDto(
                 entity.getId(),
                 entity.getName(),
                 entity.getCreatedBy(),
@@ -62,6 +66,8 @@ public class TripDto {
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
+        dto.setGroupId(entity.getFriendGroupId());
+        return dto;
     }
 
     public Long getTotalLimit() {

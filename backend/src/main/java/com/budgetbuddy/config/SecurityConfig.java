@@ -29,7 +29,7 @@ import java.util.List;
 @EnableWebSecurity
 @EnableJdbcHttpSession(maxInactiveIntervalInSeconds = 900) // 15 minutes = 900 seconds
 public class SecurityConfig {
-    @org.springframework.beans.factory.annotation.Value("${budgetbuddy.security.allowed-origins:http://localhost:*,http://127.0.0.1:*}")
+    @org.springframework.beans.factory.annotation.Value("${budgetbuddy.security.allowed-origins:http://localhost:*,http://127.0.0.1:*,http://10.104.208.3:*}")
     private String allowedOrigins;
     @org.springframework.beans.factory.annotation.Value("${budgetbuddy.security.secure-cookie:false}")
     private boolean secureCookie;

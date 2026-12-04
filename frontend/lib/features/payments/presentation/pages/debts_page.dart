@@ -6,10 +6,13 @@ import '../../../../core/constants/formatters.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/bb_page_width.dart';
+import '../../../../core/widgets/brand_header.dart';
+import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../domain/entities/member_payment.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../notifications/presentation/controllers/notification_controller.dart';
+import '../../../notifications/presentation/pages/notifications_sheet.dart';
 import '../../../groups/presentation/controllers/group_budget_controller.dart';
 import '../../../trips/presentation/controllers/trip_controller.dart';
 import '../../../../core/widgets/skeleton/skeleton.dart';
@@ -58,6 +61,9 @@ class DebtsPage extends StatefulWidget {
 }
 
 class _DebtsPageState extends State<DebtsPage> {
+  /// Standalone groups whose member names were already requested (once per page).
+  final Set<int> _requestedGroups = {};
+
   @override
   void initState() {
     super.initState();
@@ -98,114 +104,184 @@ class _DebtsPageState extends State<DebtsPage> {
         .toList();
     final settled = all.where((d) => d.isSettled).toList();
 
+    final isDark = BbSurfaceTheme.isDark(context);
+    final notif = context.watch<NotificationController?>();
+    final title = widget.groupBudgetId != null
+        ? 'Công nợ nhóm'
+        : widget.eventId == null
+            ? 'Khoản nợ của tôi'
+            : 'Công nợ sự kiện';
+    final payTotal = pay.fold<int>(0, (sum, d) => sum + d.remainingAmount);
+    final collectTotal = collect.fold<int>(0, (sum, d) => sum + d.remainingAmount);
+    // Standalone group debts have no Event: their people's names come from the
+    // group's member list (read-only, cached by the controller), requested once.
+    if (groups != null) {
+      for (final d in all) {
+        if (d.eventId == null &&
+            groups.membersOf(d.groupBudgetId) == null &&
+            _requestedGroups.add(d.groupBudgetId)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) groups.loadMembers(d.groupBudgetId);
+          });
+        }
+      }
+    }
+    String nameOf(int id) => _personName(trips, groups, all, id, user.id);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.groupBudgetId != null
-              ? 'Công nợ nhóm'
-              : widget.eventId == null
-              ? 'Khoản nợ của tôi'
-              : 'Công nợ sự kiện',
-        ),
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: ctrl.refresh,
-          child: ListView(
-            padding: BbPageWidth.padding(
-              context,
-              const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      backgroundColor: Colors.transparent,
+      body: BbCanvasShell(
+        recipe: BbPageRecipe.finance,
+        child: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: ctrl.refresh,
+            child: ListView(
+              // The canvas shell already confines the page to the app column, so the
+              // desktop centring padding (based on the window width) must not be added.
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                EditorialHeaderBlock(
+                  headline: title,
+                  subtitle: 'Khoản nợ, trả nợ và biên nhận của bạn.',
+                  userName: user.name,
+                  unreadCount: notif?.unreadCount ?? 0,
+                  showActions: notif != null,
+                  onBack: () => Navigator.of(context).maybePop(),
+                  onNotificationsTap: () => NotificationsSheet.show(context),
+                ),
+                const SizedBox(height: 14),
+                _SummaryCard(payTotal: payTotal, collectTotal: collectTotal),
+                PendingPaymentsPanel(ctrl: ctrl),
+                if (ctrl.refreshError != null)
+                  _Banner(
+                    key: const ValueKey('payment_refresh_error'),
+                    text: ctrl.refreshError!,
+                    actionLabel: 'Tải lại',
+                    onAction: ctrl.refresh,
+                  ),
+                if (ctrl.lastReceipt != null) _ReceiptCard(ctrl.lastReceipt!),
+                if (ctrl.debtsError != null)
+                  _Banner(
+                    key: const ValueKey('debts_error'),
+                    text: ctrl.debtsError!,
+                    actionLabel: 'Thử lại',
+                    onAction: ctrl.refresh,
+                  ),
+                if (ctrl.isLoadingDebts && !ctrl.debtsLoaded)
+                  const SkeletonRows(
+                    count: 3,
+                    semanticLabel: 'Đang tải khoản nợ',
+                  )
+                else if (ctrl.debtsLoaded && all.isEmpty)
+                  const EmptyState(
+                    icon: Icons.verified_outlined,
+                    title: 'Chưa có khoản nợ nào',
+                    subtitle:
+                        'Các khoản chia chi tiêu trong nhóm hoặc sự kiện sẽ xuất hiện ở đây.',
+                  ),
+                if (pay.isNotEmpty) ...[
+                  _title('Tôi cần trả', isDark),
+                  for (final g in _groupByPerson(pay, user.id))
+                    _PersonGroupCard(
+                      group: g,
+                      name: nameOf(g.personId),
+                      eventNameOf: (d) => _eventName(trips, groups, d),
+                    ),
+                ],
+                if (collect.isNotEmpty) ...[
+                  _title('Tôi được nhận', isDark),
+                  for (final g in _groupByPerson(collect, user.id))
+                    _PersonGroupCard(
+                      group: g,
+                      name: nameOf(g.personId),
+                      eventNameOf: (d) => _eventName(trips, groups, d),
+                    ),
+                ],
+                if (settled.isNotEmpty) ...[
+                  _title('Đã tất toán', isDark),
+                  for (final g in _groupByPerson(settled, user.id))
+                    _PersonGroupCard(
+                      group: g,
+                      name: nameOf(g.personId),
+                      eventNameOf: (d) => _eventName(trips, groups, d),
+                    ),
+                ],
+                const SizedBox(height: 18),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('direct_transfer_entry'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PaymentPage()),
+                    ),
+                    icon: const Icon(Icons.send_outlined),
+                    label: const Text('Chuyển tiền cho thành viên'),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Chuyển tiền trực tiếp không làm giảm khoản nợ nào.',
+                    style: BbTypography.body(size: 12, color: BbColors.muted),
+                  ),
+                ),
+                _title('Biên nhận gần đây (tối đa 100)', isDark),
+                if (ctrl.receiptsError != null)
+                  _Banner(
+                    text: ctrl.receiptsError!,
+                    actionLabel: 'Thử lại',
+                    onAction: ctrl.refresh,
+                  ),
+                if (ctrl.receiptsLoaded && ctrl.receipts.isEmpty)
+                  Text(
+                    'Chưa có biên nhận.',
+                    style: BbTypography.body(size: 14, color: BbColors.muted),
+                  ),
+                for (final r in ctrl.receipts) _ReceiptRow(r, user.id),
+              ],
             ),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              PendingPaymentsPanel(ctrl: ctrl),
-              if (ctrl.refreshError != null)
-                _Banner(
-                  key: const ValueKey('payment_refresh_error'),
-                  text: ctrl.refreshError!,
-                  actionLabel: 'Tải lại',
-                  onAction: ctrl.refresh,
-                ),
-              if (ctrl.lastReceipt != null) _ReceiptCard(ctrl.lastReceipt!),
-              if (ctrl.debtsError != null)
-                _Banner(
-                  key: const ValueKey('debts_error'),
-                  text: ctrl.debtsError!,
-                  actionLabel: 'Thử lại',
-                  onAction: ctrl.refresh,
-                ),
-              if (ctrl.isLoadingDebts && !ctrl.debtsLoaded)
-                const SkeletonRows(
-                  count: 3,
-                  semanticLabel: 'Đang tải khoản nợ',
-                )
-              else if (ctrl.debtsLoaded && all.isEmpty)
-                const EmptyState(
-                  icon: Icons.verified_outlined,
-                  title: 'Chưa có khoản nợ nào',
-                  subtitle: 'Các khoản chia chi tiêu trong nhóm hoặc sự kiện sẽ xuất hiện ở đây.',
-                ),
-              if (pay.isNotEmpty) ...[
-                _title('Tôi cần trả'),
-                for (final d in pay)
-                  _DebtTile(
-                    debt: d,
-                    mine: true,
-                    eventName: _eventName(trips, groups, d),
-                  ),
-              ],
-              if (collect.isNotEmpty) ...[
-                _title('Tôi được nhận'),
-                for (final d in collect)
-                  _DebtTile(
-                    debt: d,
-                    mine: false,
-                    eventName: _eventName(trips, groups, d),
-                  ),
-              ],
-              if (settled.isNotEmpty) ...[
-                _title('Đã tất toán'),
-                for (final d in settled)
-                  _DebtTile(
-                    debt: d,
-                    mine: d.debtorUserId == user.id,
-                    eventName: _eventName(trips, groups, d),
-                  ),
-              ],
-              const SizedBox(height: 18),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  key: const ValueKey('direct_transfer_entry'),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PaymentPage()),
-                  ),
-                  icon: const Icon(Icons.send_outlined),
-                  label: const Text('Chuyển tiền cho thành viên'),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'Chuyển tiền trực tiếp không làm giảm khoản nợ nào.',
-                  style: TextStyle(fontSize: 12),
-                ),
-              ),
-              _title('Biên nhận gần đây (tối đa 100)'),
-              if (ctrl.receiptsError != null)
-                _Banner(
-                  text: ctrl.receiptsError!,
-                  actionLabel: 'Thử lại',
-                  onAction: ctrl.refresh,
-                ),
-              if (ctrl.receiptsLoaded && ctrl.receipts.isEmpty)
-                const Text('Chưa có biên nhận.'),
-              for (final r in ctrl.receipts) _ReceiptRow(r, user.id),
-            ],
           ),
         ),
       ),
     );
+  }
+
+  /// Debts with the same counterparty are merged into one summary row.
+  static List<_PersonGroup> _groupByPerson(List<DebtBalance> debts, int me) {
+    final map = <int, _PersonGroup>{};
+    for (final d in debts) {
+      final other = d.debtorUserId == me ? d.creditorUserId : d.debtorUserId;
+      map.putIfAbsent(other, () => _PersonGroup(other, me)).debts.add(d);
+    }
+    final groups = map.values.toList();
+    // Largest outstanding amount first.
+    groups.sort((a, b) => b.remaining.compareTo(a.remaining));
+    return groups;
+  }
+
+  /// Names come from the members of the actor's events; never guessed from position.
+  static String _personName(
+    TripController trips,
+    GroupBudgetController? groups,
+    List<DebtBalance> debts,
+    int id,
+    int me,
+  ) {
+    if (id == me) return 'Bạn';
+    for (final t in trips.trips) {
+      for (final m in t.members) {
+        if (m.userId == id && m.name.trim().isNotEmpty) return m.name.trim();
+      }
+    }
+    if (groups != null) {
+      for (final gid in debts.map((d) => d.groupBudgetId).toSet()) {
+        for (final m in groups.membersOf(gid) ?? const []) {
+          if (m.userId == id && m.name.trim().isNotEmpty) return m.name.trim();
+        }
+      }
+    }
+    return 'Thành viên #$id';
   }
 
   static String _eventName(
@@ -222,10 +298,182 @@ class _DebtsPageState extends State<DebtsPage> {
     return trip?.name ?? 'Sự kiện';
   }
 
-  Widget _title(String t) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: Text(t, style: BbTypography.sectionTitle(size: 18)),
+  Widget _title(String t, bool isDark) => Padding(
+    padding: const EdgeInsets.only(top: 22, bottom: 10),
+    child: Text(
+      t,
+      style: BbTypography.sectionTitle(
+        size: 20,
+        color: BbColors.primaryTextOn(isDark),
+      ),
+    ),
   );
+}
+
+/// Debts with one person, in one direction (I owe them / they owe me).
+class _PersonGroup {
+  final int personId;
+  final int me;
+  final List<DebtBalance> debts = [];
+  _PersonGroup(this.personId, this.me);
+
+  int get remaining => debts.fold(0, (s, d) => s + d.remainingAmount);
+  int get original => debts.fold(0, (s, d) => s + d.originalAmount);
+  bool get settled => remaining == 0;
+  bool get iOwe => debts.isNotEmpty && debts.first.debtorUserId == me;
+}
+
+/// Top summary: how much I owe and how much I am owed (outstanding only).
+class _SummaryCard extends StatelessWidget {
+  final int payTotal;
+  final int collectTotal;
+  const _SummaryCard({required this.payTotal, required this.collectTotal});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = BbSurfaceTheme.isDark(context);
+    Widget cell(String label, int amount, IconData icon) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: BbColors.mutedStrong),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: BbTypography.metadata(
+                    size: 12.5,
+                    color: BbColors.mutedStrong,
+                    weight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            Formatters.formatVND(amount),
+            style: BbTypography.sectionTitle(
+              size: 22,
+              color: BbColors.primaryTextOn(isDark),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+    return LuminousSignatureCard(
+      key: const ValueKey('debts_summary'),
+      recipe: BbPageRecipe.finance,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Row(
+        children: [
+          cell('Tôi cần trả', payTotal, Icons.north_east_rounded),
+          const SizedBox(width: 16),
+          cell('Tôi được nhận', collectTotal, Icons.south_west_rounded),
+        ],
+      ),
+    );
+  }
+}
+
+/// One person: a drop-down summary (name, total, number of debts) that expands
+/// into the individual debts.
+class _PersonGroupCard extends StatelessWidget {
+  final _PersonGroup group;
+  final String name;
+  final String Function(DebtBalance) eventNameOf;
+  const _PersonGroupCard({
+    required this.group,
+    required this.name,
+    required this.eventNameOf,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = BbSurfaceTheme.isDark(context);
+    final ink = BbColors.primaryTextOn(isDark);
+    final amount = group.settled ? group.original : group.remaining;
+    // Which events/groups these debts come from (distinct, in order of appearance).
+    final contexts = group.debts.map(eventNameOf).toSet().join(', ');
+    final caption = group.settled
+        ? 'đã tất toán'
+        : (group.iOwe ? 'còn nợ' : 'còn được nhận');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: BbColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(BbRadii.card),
+          side: const BorderSide(color: BbColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            key: PageStorageKey<String>(
+              'debt-person-${group.personId}-${group.iOwe}-${group.settled}',
+            ),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            leading: CircleAvatar(
+              radius: 19,
+              backgroundColor: BbColors.sageSoft,
+              child: Text(
+                name.characters.first.toUpperCase(),
+                style: BbTypography.metadata(
+                  size: 14,
+                  color: BbColors.forest,
+                  weight: FontWeight.w700,
+                ),
+              ),
+            ),
+            title: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: BbTypography.body(size: 15, color: ink)
+                  .copyWith(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              '${group.debts.length} khoản • $contexts',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: BbTypography.body(size: 12, color: BbColors.muted),
+            ),
+            trailing: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  Formatters.formatVND(amount),
+                  style: BbTypography.body(size: 15, color: ink)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  caption,
+                  style: BbTypography.body(size: 11.5, color: BbColors.muted),
+                ),
+              ],
+            ),
+            children: [
+              for (final d in group.debts)
+                _DebtTile(
+                  debt: d,
+                  mine: group.iOwe,
+                  eventName: eventNameOf(d),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _DebtTile extends StatelessWidget {
@@ -240,50 +488,66 @@ class _DebtTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = BbSurfaceTheme.isDark(context);
+    final ink = BbColors.primaryTextOn(isDark);
     final status = switch (debt.status) {
       'SETTLED' => 'Đã tất toán',
       'PARTIALLY_SETTLED' => 'Đã trả một phần',
       _ => 'Chưa trả',
     };
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AppCard(
-        onTap: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => PaymentPage(debt: debt))),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    eventName,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$status • đã trả ${debt.paymentCount}/${DebtBalance.maxInstallments} lần',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        color: BbColors.sageSoft.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(BbRadii.card - 4),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(BbRadii.card - 4),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => PaymentPage(debt: debt))),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
               children: [
-                Text(
-                  Formatters.formatVND(debt.remainingAmount),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        eventName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: BbTypography.body(size: 14, color: ink)
+                            .copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$status • đã trả ${debt.paymentCount}/${DebtBalance.maxInstallments} lần',
+                        style: BbTypography.body(size: 12, color: BbColors.muted),
+                      ),
+                    ],
+                  ),
                 ),
-                Text(
-                  debt.isSettled
-                      ? 'Gốc ${Formatters.formatVND(debt.originalAmount)}'
-                      : (mine ? 'còn nợ' : 'còn được nhận'),
-                  style: const TextStyle(fontSize: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      Formatters.formatVND(debt.remainingAmount),
+                      style: BbTypography.body(size: 14, color: ink)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      debt.isSettled
+                          ? 'Gốc ${Formatters.formatVND(debt.originalAmount)}'
+                          : (mine ? 'còn nợ' : 'còn được nhận'),
+                      style: BbTypography.body(size: 11.5, color: BbColors.muted),
+                    ),
+                  ],
                 ),
+                const SizedBox(width: 2),
+                const Icon(Icons.chevron_right_rounded, size: 20, color: BbColors.muted),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

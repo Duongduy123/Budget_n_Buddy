@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/navigation/header_actions.dart';
@@ -8,6 +9,8 @@ import '../../../ai_buddy/presentation/pages/buddy_chat_page.dart';
 import '../../../auth/presentation/pages/profile_page.dart';
 import '../../../transactions/presentation/pages/record_expense_page.dart';
 import '../../../transactions/presentation/pages/transactions_page.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../onboarding/onboarding_guide.dart';
 import 'dashboard_page.dart';
 
 class HomeShell extends StatefulWidget {
@@ -55,6 +58,17 @@ class _HomeShellState extends State<HomeShell> implements HomeShellHandle {
     _currentIndex = widget.initialTab.clamp(0, 3);
     _built.add(_currentIndex);
     HomeShellRegistry.register(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowOnboarding());
+  }
+
+  /// New accounts see the welcome guide once, on their first arrival here.
+  Future<void> _maybeShowOnboarding() async {
+    final user = context.read<AuthController>().user;
+    if (user == null || !await OnboardingStore.isPending(user.id)) return;
+    if (!mounted || context.read<AuthController>().user?.id != user.id) return;
+    await OnboardingStore.markDone(user.id); // shown once, even if closed by reload
+    if (!mounted) return;
+    await OnboardingGuide.show(context);
   }
 
   void _onTabSelected(int index) {

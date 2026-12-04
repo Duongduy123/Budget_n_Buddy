@@ -15,7 +15,10 @@ class AppRoutes {
   static const String editBudget = '/edit-budget';
   static const String notifications = '/notifications';
   static const String editProfile = '/edit-profile';
+  /// Entry point of the friend-group flow (Groups -> Group -> Event).
   static const String trips = '/trips';
+  /// Flat list of all events, regardless of friend group.
+  static const String events = '/events';
   static const String addTrip = '/add-trip';
   static const String groups = '/groups';
   static const String groupDetail = '/group-detail';

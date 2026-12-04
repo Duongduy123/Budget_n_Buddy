@@ -455,7 +455,10 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             )
           : LuminousSignatureCard(
+              key: const ValueKey('home_balance_card'),
               recipe: BbPageRecipe.home,
+              // Tapping the balance card opens the user's wallets (inner buttons keep their own action).
+              onTap: () => Navigator.of(context).pushNamed(AppRoutes.wallets),
               padding: EdgeInsets.fromLTRB(
                 metrics.isCompact ? 16 : 19,
                 metrics.isCompact ? 16 : 18,

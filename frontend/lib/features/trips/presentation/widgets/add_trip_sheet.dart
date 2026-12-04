@@ -12,17 +12,22 @@ import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../groups/presentation/controllers/group_budget_controller.dart';
 import '../../../groups/presentation/controllers/member_import_controller.dart';
 import '../../../groups/presentation/widgets/member_import_widgets.dart';
+import '../../../friend_groups/presentation/controllers/friend_group_controller.dart';
 import '../controllers/trip_controller.dart';
 
 class AddTripSheet extends StatefulWidget {
-  const AddTripSheet({super.key});
+  /// When set, the event is created inside this friend group and the group's active members
+  /// are copied into it by the server (no separate member import).
+  final int? friendGroupId;
 
-  static Future<bool?> show(BuildContext context) {
+  const AddTripSheet({super.key, this.friendGroupId});
+
+  static Future<bool?> show(BuildContext context, {int? friendGroupId}) {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const AddTripSheet(),
+      builder: (_) => AddTripSheet(friendGroupId: friendGroupId),
     );
   }
 
@@ -56,7 +61,7 @@ class _AddTripSheetState extends State<AddTripSheet> {
     } catch (_) {
       repo = null; // no group source available: the Event is created alone
     }
-    if (actor != null && repo != null) {
+    if (actor != null && repo != null && widget.friendGroupId == null) {
       _import = MemberImportController(repo, actorUserId: actor)..loadSources();
     }
   }
@@ -148,6 +153,36 @@ class _AddTripSheetState extends State<AddTripSheet> {
     final int? budgetLimit = budgetResult.value;
 
     final tripCtrl = context.read<TripController>();
+    if (widget.friendGroupId != null) {
+      final groupError = await context.read<FriendGroupController>().createEvent(
+            widget.friendGroupId!,
+            Trip(
+              name: _nameCtrl.text.trim(),
+              ownerId: userId,
+              startDate: _startDate,
+              endDate: _endDate,
+              budgetLimit: budgetLimit,
+              createdAt: DateTime.now(),
+            ),
+          );
+      if (!mounted) return;
+      if (groupError == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Đã tạo sự kiện "${_nameCtrl.text.trim()}" trong nhóm'),
+            backgroundColor: AppColors.primary,
+          ),
+        );
+        await tripCtrl.refresh();
+        _refreshGroups();
+        if (mounted) Navigator.of(context).pop(true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(groupError), backgroundColor: AppColors.error),
+        );
+      }
+      return;
+    }
     final success = await tripCtrl.addTrip(
       ownerId: userId,
       ownerName: userName,
