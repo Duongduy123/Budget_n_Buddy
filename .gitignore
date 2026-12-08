@@ -111,3 +111,8 @@ frontend/build/**
 
 # Canonical Product-generated API artifact (paired with the committed YAML).
 !docs/api/openapi.json
+
+report/
+docs/
+.agents/
+.agentsroom/
