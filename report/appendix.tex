@@ -1,0 +1,75 @@
+% =====================================================================
+% Appendix A - Acceptance Criteria (content identical to main-ch12.pdf)
+% =====================================================================
+\section{Acceptance Criteria}
+\label{app:ac}
+
+This appendix lists the acceptance criteria for the functional and non-functional requirements of Chap\-ter~\ref{ch:requirements}.
+A criterion describes an observable condition that the system is expected to satisfy. It is not a
+test result: Chapter~5 reports which checks were performed and what they showed.
+
+All criteria are \textbf{Proposed --- Pending Owner Approval}. They were drafted from the require\-ments
+and business rules, and numerical thresholds appear only where a requirement or its original
+target states one. The last column suggests how each criterion could be evaluated; it does not report
+results. AC-27 to AC-35 cover requirements or clauses that previously had no criterion.
+
+\newcommand{\acgroup}[1]{\addlinespace[2pt]\multicolumn{4}{l}{\textit{#1}}\\[1pt]}
+
+\begin{longtable}{p{0.07\linewidth}p{0.50\linewidth}p{0.15\linewidth}p{0.17\linewidth}}
+\caption{Acceptance criteria (Proposed --- Pending Owner Approval)}\label{tab:ac}\\
+\toprule
+ID & Criterion & Related requirements & Suggested verification approach\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename~\thetable{} continued}\\
+\toprule
+ID & Criterion & Related requirements & Suggested verification approach\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{4}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\acgroup{Account and access}
+AC-01 & A new user can register with a unique email and is logged in afterwards; a second registration with the same email is rejected. & FR1; BR-02 & API and UI test \\
+AC-02 & Login with a wrong password returns an error and creates no session; a valid login opens the Home screen. & FR1; NFR4 & API and UI test \\
+AC-03 & A request without a valid credential is rejected with 401; a request for another user's resource is rejected and reveals no data. & FR1; NFR4; BR-01 & Security test \\
+\acgroup{Personal finance}
+AC-04 & A manual expense with a positive amount and a valid category is saved, appears in Activity and changes the month's spending total. & FR4, FR5; BR-03, BR-04 & API and UI test \\
+AC-05 & An expense with a zero or negative amount, an inactive or foreign category, or another user's wallet is rejected and nothing is stored. & FR4; BR-03, BR-04 & API test \\
+AC-06 & Saving an expense with a wallet reduces the balance by the amount; editing corrects it by the difference; deleting refunds it; an expense that would make the balance negative is rejected. & FR4, FR9; BR-05 & Database integration test \\
+AC-07 & A transfer between two of the user's wallets moves the exact amount and never makes the source negative. & FR9; BR-05, BR-06 & API test \\
+AC-08 & Setting a budget for a month that already has one updates it instead of creating a second; non-positive limits are rejected. & FR5; BR-09 & API test \\
+AC-09 & The dashboard shows the period's total spending, the category breakdown and the remaining budget, and shows debts and repayments separately from spending. & FR6; BR-10 & UI test, demonstration \\
+\acgroup{AI-assisted input}
+AC-10 & Text, voice or photo input produces drafts only; no expense exists until the user saves a draft. & FR2, FR3; NFR7; BR-07 & API and UI test \\
+AC-11 & When the AI service fails or times out, the user sees a message and can continue in the manual form without the app crashing. & FR2; NFR3 & Simulated-failure test \\
+AC-12 & On a versioned evaluation set of at least 100 labeled Vietnamese, English and mixed-language inputs, including multi-item inputs, shorthand amounts such as ``45k'' and ``1tr2'', and relative dates, parsing reaches at least 95\% amount accuracy, 85\% top-1 category accuracy and 90\% correct item segmentation. The evaluation is repeated whenever the prompt or the LLM provider changes. & FR3; NFR7 & Labeled evaluation set \\
+AC-13 & AI parsing and the following dashboard update complete within 3 seconds under normal network conditions. & FR2, FR6; NFR1 & Timed end-to-end measurement \\
+\acgroup{Events and shared finance}
+AC-14 & Creating an Event stores the Event, its group budget and the creator's ownership together; if any part of the creation fails, none of the three remains. & FR7; NFR9; BR-13 & Database integration test \\
+AC-15 & An Event with an end date before its start date, a blank name or a non-positive limit is rejected. & FR7; BR-13 & API test \\
+AC-16 & Only the owner can add members; importing members adds the selected people only, without roles, expenses, limits or debts. & FR11; BR-15 & API and UI test \\
+AC-17 & An equal split divides the amount so that the shares add up exactly; a manual split whose shares do not add up to the amount is rejected. & FR12; BR-17 & Unit and API test \\
+AC-18 & After a shared expense, each participant other than the payer owes the payer exactly their share, and the payer's own share creates no debt. & FR12, FR13; BR-18 & Database integration test \\
+AC-19 & A repayment reduces the remaining debt by its amount, moves both wallet balances and returns a receipt; repeating it with the same request key returns the same receipt without paying twice. & FR13; BR-19 & Database integration test \\
+AC-20 & A repayment larger than the remaining debt, with outdated versions, or as a fourth installment is rejected. & FR13; BR-19 & API test \\
+AC-21 & An Event with any outstanding debt cannot be archived; after all debts are zero it can, and its history remains readable. & FR16; BR-16 & API test \\
+AC-22 & An offset changes debts only after the other member accepts it, and moves no wallet balance. & FR14; BR-20 & API test \\
+\acgroup{Alerts and quality}
+AC-23 & When actual spending reaches a budget limit, one notification is created; it is not repeated while the scope stays over the limit, and a new one is created only after recovery and a new breach. & FR8; NFR11; BR-11, BR-12 & Worker integration test \\
+AC-24 & No forecast warning is produced before day 5 of the month; afterwards a warning is created when projected spending reaches the limit. & FR8; NFR10; BR-11 & Unit test \\
+AC-25 & A failed push delivery is retried up to five times and then marked FAILED; a crashed worker's job is picked up again after its lease expires. & FR8; NFR11 & Worker integration test \\
+AC-26 & Every core business feature has unit tests that cover its principal business rules and its important success, validation, boundary and failure paths. Aggregate unit-test coverage of the core business logic reaches at least 70\% (a total for the business logic, not a target for each function). The complete automated suite runs with one documented command, without live external services. & NFR8 & Test run with coverage report \\
+\acgroup{Further criteria}
+AC-27 & A member can create a group without an Event and dates, and becomes its owner. While group finance is disabled by configuration, shared expenses and debts in that group are refused with an explanation, but membership changes remain possible. & FR10; BR-14 & API test \\
+AC-28 & AI Buddy answers use only the requesting member's own financial data, and a proposed action changes no stored data until the member confirms it. A confirmed action follows the same business rules as the equivalent manual operation. & FR15; BR-01, BR-08 & API test, demonstration \\
+AC-29 & A member sees the system templates and their own custom templates, can create, edit and delete their own custom templates, and cannot change system templates or other members' templates. & FR17; BR-01 & API test \\
+AC-30 & Home, Activity, expense entry, Budgets, Event detail and Debts can be used in a mobile web browser on typical phone screens without horizontal scrolling or clipped controls, and without installing a native app. & NFR2 & Usability check in a mobile browser \\
+AC-31 & The client communicates with the backend only through the documented REST API, and replacing the LLM provider requires changes only in the AI integration code. & NFR5 & Design and code review \\
+AC-32 & Parsing one text or photo input sends one LLM request when that request succeeds, and the automated tests can run in simulated AI mode without provider calls. & NFR6 & Code and configuration review \\
+AC-33 & Each forecast shows its period, the estimated spending and the limit it is compared with; when there is not enough data, the member is told that no forecast is available instead of being shown an estimate. & FR8; NFR10 & UI test, demonstration \\
+AC-34 & When the member confirms several AI-parsed items together, either all of them are saved or none is. & FR3; NFR9; BR-07 & Database integration test \\
+AC-35 & An expense can be tagged to an Event only if its author is an active member of the Event's group budget and its date lies within the Event's start and end dates; otherwise the tagging is refused. & FR7, FR12; NFR9 & API test \\
+\end{longtable}

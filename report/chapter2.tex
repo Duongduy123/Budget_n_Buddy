@@ -1,0 +1,397 @@
+% =====================================================================
+% Chapter 2 - System Modelling and UI/UX (content identical to main-ch12.pdf)
+% Diagrams and screenshots are taken unchanged from main-ch12.pdf (\origfig).
+% =====================================================================
+\section{System Modelling and UI/UX}
+\label{ch:modelling}
+
+This chapter explains how Budget\&Buddy is designed to behave. It first describes the user interface
+and navigation. It then presents the domain model as class diagrams, followed by activity diagrams
+for six core workflows and sequence diagrams for four representative scenarios. The use cases that
+these models refine are given in Section~\ref{sec:use-cases}.
+
+\subsection{System Overview}
+
+Budget\&Buddy is a client--server system. Members use a mobile-first application built with Flutter~\cite{bb-flutter},
+which runs in a mobile web browser. The application communicates with a backend built with Spring
+Boot~\cite{bb-springboot}, and the backend keeps all data in a PostgreSQL database~\cite{bb-postgres}. Background tasks in the
+backend check budgets and send notifications.
+
+Three external services support specific features: the Gemini API turns text and receipt photos into
+expense drafts and powers the AI assistant~\cite{bb-gemini}; Firebase Cloud Messaging delivers push notifications~\cite{bb-fcm};
+and Cloudinary stores profile pictures~\cite{bb-cloudinary}. The actors that use the system are described in Section~1.1.
+
+\subsection{UI/UX Design}
+
+\subsubsection{Navigation}
+
+The client is organized around a floating dock at the bottom of the screen. The dock holds four
+destinations and one central action: Home, Activity, a central + button for adding an expense, Settings
+(profile and preferences) and the AI Assistant.
+
+Home summarizes the month and offers shortcuts to expense recording, spending groups, savings,
+wallets and Events. Personal Finance is opened from Home, and Budgets from the profile. Tapping
+a notification opens the screen it refers to, for example Budgets for a budget alert. The interface
+language is Vietnamese.
+
+\subsubsection{Design Principles}
+
+Four principles guided the interface:
+
+\begin{itemize}
+  \item \textbf{Mobile first.} Every screen uses one column at most 430 logical pixels wide; on a wide browser
+        window the column is centred. This supports use in a mobile browser without installing an app
+        (NFR2).
+  \item \textbf{Few steps to record.} The + button offers four input methods in one sheet (manual, receipt
+        photo, voice and text), and AI results arrive as pre-filled forms (FR2, FR3).
+  \item \textbf{Honest states.} Loading placeholders (skeletons) never show invented numbers. An empty list,
+        a failed read and a write whose outcome is unknown are shown differently, so a member is never
+        told that something was saved when it may not have been.
+  \item \textbf{Consistent appearance.} Spacing, colours and surfaces come from shared design tokens. A
+        light theme is the primary design; a basic dark theme is also available.
+\end{itemize}
+
+\subsubsection{Representative Screens}
+
+Figures~\ref{fig:screens1} and~\ref{fig:screens2} show four main screens at a 390-pixel width, with fictional data.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG21}
+\caption{Home (left): available balance, monthly limit and spending, shortcuts and the dock.
+Activity (right): searchable, filterable transaction list with personal and shared totals}
+\label{fig:screens1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG22}
+\caption{Add-expense sheet (left) with the four input methods: manual entry, receipt scan, voice
+and text analysis. Personal Finance (right): period overview and income and spending trend}
+\label{fig:screens2}
+\end{figure}
+
+Figure~\ref{fig:screens3} adds three further screens: an Event, debt repayment and Budgets. The
+Event detail shows the Event's dates, members and budget, with the amount spent and the part above
+the limit, and tabs for the overview, members and expenses. The debts screen shows what the member
+owes and is owed in Events, the open debts per member, a transfer action and the recent receipts. The
+Budgets screen shows the month's spending against its limit; when the limit is exceeded, the overview
+shows the over-budget warning and the amount of the overrun.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.31\linewidth}
+  \centering
+  \fbox{\includegraphics[height=0.40\textheight,width=0.92\linewidth,keepaspectratio]{screenshots/event_detail.png}}\\[3pt]
+  {\small Event detail (FR7, FR11)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}
+  \centering
+  \fbox{\includegraphics[height=0.40\textheight,width=0.92\linewidth,keepaspectratio]{screenshots/debts.png}}\\[3pt]
+  {\small Debts and repayment (FR13)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\linewidth}
+  \centering
+  \fbox{\includegraphics[height=0.40\textheight,width=0.92\linewidth,keepaspectratio]{screenshots/budgets.png}}\\[3pt]
+  {\small Budgets (FR5, FR8)}
+\end{minipage}
+\caption{Event detail with its budget (left), Event debts and receipts (middle) and Budgets with an
+exceeded monthly limit (right)}
+\label{fig:screens3}
+\end{figure}
+
+\subsection{Domain and Class Model}
+
+The domain model describes the information that Budget\&Buddy keeps and how the pieces of in\-formation
+relate to one another. It is presented as one overview and five class diagrams in UML
+notation~\cite{uml251}, one for each business area. Each class lists its main attributes and, where relevant, its
+main operations.
+
+Most links between classes are references by identifier, such as an expense that refers to its category.
+They are drawn as dashed arrows with their multiplicities. References to the user are written as
+``$\rightarrow$~User'' instead of being drawn, because almost every class belongs to a user. Box colours distinguish
+three kinds of class: blue boxes are stored entities, yellow boxes are records that the application stores
+with plain SQL, and the dashed grey box is a value calculated from other data. The database tables,
+keys and constraints behind these classes are described in Chapter~3.
+
+\subsubsection{Overview}
+
+Figure~\ref{fig:cls01} groups the classes into four business areas. Personal finance holds each member's own
+money data. Events, group budgets and debts hold shared contexts and what members owe one
+another. Alerts and notifications support budget monitoring, and AI planning and templates support
+the AI assistant.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG24}
+\caption{Domain model overview}
+\label{fig:cls01}
+\end{figure}
+
+\subsubsection{Personal Finance}
+
+Figure~\ref{fig:cls02} shows a member's personal data. The expense (\texttt{TransactionEntity}) is the central class:
+it records an amount, a date, a category, an optional wallet and whether the expense was entered
+manually or with AI help. The same class also represents a shared expense, which then refers to its
+group and, for an Event, to the Event. A budget holds the monthly total and owns its limits per
+category. A wallet holds a balance, and a wallet transfer records a move between two of the member's
+own wallets.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG25}
+\caption{Personal finance classes}
+\label{fig:cls02}
+\end{figure}
+
+\subsubsection{Events and Group Budgets}
+
+Figure~\ref{fig:cls03} shows the shared contexts. An Event (\texttt{TripEntity}) has a name and a date range and refers
+to exactly one group budget. A group budget without an Event is a standalone group. Membership
+is a separate class that records each member's role (owner or member) and when they joined or left,
+so leaving a group keeps the history. Archived Events and groups are kept but no longer appear in
+normal use.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG26}
+\caption{Event and GroupBudget classes}
+\label{fig:cls03}
+\end{figure}
+
+\subsubsection{Debts and Settlement}
+
+Figure~\ref{fig:cls04} shows how the application represents what members owe. A share is one participant's part
+of a shared expense, and a share of anyone other than the payer is a debt; the diagram shows it as
+\texttt{EventExpenseSplitEntity}. The remaining amount of a debt is not stored. Instead, \texttt{DebtBalance} is
+calculated from the share minus the repayments and accepted offsets, and its status (open, partially
+settled or settled) follows from that amount. A repayment is recorded together with its receipt, and
+an offset proposal lists the debts it would reduce.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG27}
+\caption{Debt and settlement classes}
+\label{fig:cls04}
+\end{figure}
+
+\subsubsection{Alerts and Notifications}
+
+Figure~\ref{fig:cls05} shows the classes behind budget monitoring. An evaluation job is a scheduled check of one
+member's month, or of one group budget. An alert state remembers, for each budget scope, whether
+the scope is over its limit and in which alert episode, which prevents repeated warnings about the same
+problem. A notification is a message to a member about an alert, a payment or an offset, together
+with its delivery status. A push subscription is a device that receives push messages.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG28}
+\caption{Alert and notification classes}
+\label{fig:cls05}
+\end{figure}
+
+\subsubsection{AI Planning and Activity Templates}
+
+Figure~\ref{fig:cls06} shows the classes used by the AI assistant. A daily plan divides a budget over activities
+in time slots, and each plan item can later be linked to the expense recorded for it. The activity
+catalogue is shared reference data from which the assistant suggests activities, and templates are
+reusable activity entries owned by one member.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG29}
+\caption{AI planning and activity template classes}
+\label{fig:cls06}
+\end{figure}
+
+\subsection{Activity Diagrams}
+
+Six activity diagrams in UML notation~\cite{uml251} show the core workflows from the member's point of view:
+what the member does and how the system responds. Each diagram uses swimlanes for the member,
+the Flutter client and the backend. Red boxes are error outcomes, green boxes are backend actions,
+purple boxes are background tasks and dashed grey boxes are external services. A short explanation
+of the main decisions follows each heading.
+
+\subsubsection{AD-01: Registration, Login and Session Restore}
+
+Figure~\ref{fig:ad01} starts when the member opens the app. The app first tries to continue the previous login.
+If that login is no longer valid, the member logs in or registers. Registration is refused if the email
+address is already in use, and login is refused if the password is wrong. Both successful paths end in
+the same way: the system starts a new session and opens Home. The same check applies to every
+later request (SEQ-01).
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG210}
+\caption{AD-01 -- Registration, login and session restore (FR1; BR-01, BR-02)}
+\label{fig:ad01}
+\end{figure}
+
+\subsubsection{AD-02: Personal Expense Recording and Transaction Management}
+
+Figure~\ref{fig:ad02} covers manual entry and later changes. The app checks obvious mistakes first, and the
+system then checks the amount, the category and the wallet (BR-03, BR-04). Saving the expense,
+reducing the wallet balance and scheduling the budget check happen together, so an expense that
+would make the wallet negative is not saved at all (BR-05). The second flow shows editing and
+deleting from Activity: only the owner can change a personal expense, and a shared expense that has
+already been settled cannot be changed.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG211}
+\caption{AD-02 -- Personal expense recording and transaction management (FR4, FR9; BR-03 to BR-05)}
+\label{fig:ad02}
+\end{figure}
+
+\subsubsection{AD-03: Personal Budget Configuration and Limit Monitoring}
+
+Figure~\ref{fig:ad03} combines setting a budget with the way the system monitors it. Saving a budget creates
+or updates the member's single budget for that month (BR-09). A background task later checks each
+scope: an actual overrun is checked first, and a forecast warning is considered only from day 5 of the
+month (BR-11). A notification is created only at the start of an alert episode (BR-12), so the member
+is not reminded every day about the same problem. Notifications are delivered separately, so a slow
+push service never delays saving an expense.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG212}
+\caption{AD-03 -- Personal budget configuration and limit monitoring (FR5, FR8; BR-09, BR-11, BR-12)}
+\label{fig:ad03}
+\end{figure}
+
+\subsubsection{AD-04: Event Creation, GroupBudget Setup and Member Selection}
+
+Figure~\ref{fig:ad04} shows the two stages of setting up an Event. First, the Event, its group budget and
+the creator's ownership are created together, or not at all (BR-13). Second, the owner adds people,
+either by email or by choosing them from other groups. The app removes duplicates and existing
+members from the choice, and each person is added separately, so the owner sees a result for each
+person (BR-15).
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG213}
+\caption{AD-04 -- Event creation, GroupBudget setup and member selection (FR7, FR11; BR-13, BR-15)}
+\label{fig:ad04}
+\end{figure}
+
+\subsubsection{AD-05: Group Expense Allocation, Debt Balance and Repayment}
+
+Figure~\ref{fig:ad05} follows money through a group. The payer records a shared expense and chooses an
+equal or manual split, and the system records the expense and all shares together (BR-17). Debts
+are not stored as balances: when the debtor opens My debts, each remaining amount is calculated
+from the shares, repayments and accepted offsets (BR-18). A repeated payment returns the original
+receipt, while a payment that exceeds the debt, is based on outdated information or would be a fourth
+installment is refused (BR-19).
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG214}
+\caption{AD-05 -- Group expense allocation, debt balance and repayment (FR12, FR13; BR-17 to BR-19)}
+\label{fig:ad05}
+\end{figure}
+
+\subsubsection{AD-06: AI-Assisted Expense Parsing, Review and Saving}
+
+Figure~\ref{fig:ad06} extends AD-02 with AI input. Voice is turned into text on the device, so the system
+receives either text or a photo. When the AI service is available, it analyses the input; otherwise text
+is handled by built-in parsing rules, while photos cannot be analysed. If analysis fails, the member is
+told why and continues in the manual form (NFR3). The results are drafts: the member reviews each
+one, and every saved draft becomes a separate expense, as in AD-02 (BR-07).
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG215}
+\caption{AD-06 -- AI-assisted expense parsing, review and saving (FR2, FR3; NFR3; BR-07)}
+\label{fig:ad06}
+\end{figure}
+
+\subsection{Sequence Diagrams}
+
+The sequence diagrams show how a member's request moves through the application: how the request
+is authenticated, which controller and service handle it, which data is read or written, and how the
+result or an error is returned. Only the components that take part in each scenario are shown. AI-assisted
+saving has no separate sequence, because each reviewed draft is saved exactly as in SEQ-02.
+
+\subsubsection{SEQ-01: Login and Authenticated Application Access}
+
+Figure~\ref{fig:seq01} has two parts. In the login part, the client first obtains a CSRF token, which protects
+requests that are sent with a session cookie~\cite{bb-csrf}. \texttt{AuthService} checks the password and issues a new
+access token, and \texttt{AuthController} starts an HTTP session. In the second part, a later request carries
+the access token. The security filters identify the user before any controller runs, and a request with
+an invalid token is rejected with status 401. The controller then works only with data that belongs
+to that user (BR-01). On the web, a page reload can continue with the session cookie instead of the
+token.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG216a}
+\caption{SEQ-01 -- Login and authenticated application access (FR1; NFR4; BR-01, BR-02)}
+\label{fig:seq01}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\addtocounter{figure}{-1}
+\origfig{FIG216b}
+\caption[]{SEQ-01 -- Login and authenticated application access (FR1; NFR4; BR-01, BR-02) (continued)}
+\end{figure}
+
+\subsubsection{SEQ-02: Recording a Personal Expense}
+
+Figure~\ref{fig:seq02} follows a new expense. The security filters identify the member from the access token and
+pass the request to \texttt{TransactionController}. \texttt{TransactionService} then saves the expense, reduces
+the wallet balance and schedules the month's budget check in one database transaction. If any check
+fails, including a wallet that would become negative, nothing is saved and the client receives an error.
+The budget itself is checked later by a background task (AD-03), which keeps saving fast.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG217}
+\caption{SEQ-02 -- Recording a personal expense and updating the financial state (FR4, FR5; BR-03 to BR-05)}
+\label{fig:seq02}
+\end{figure}
+
+\subsubsection{SEQ-03: Creating an Event and Recording a Group Expense}
+
+Figure~\ref{fig:seq03} shows two requests. In part (a), \texttt{TripService} creates the group budget, the Event and the
+owner's membership together; if any step fails, none of them remains. In part (b), a member records
+a shared expense in the Event. \texttt{TransactionService} checks the members, saves the expense and asks
+\texttt{EventExpenseAllocationService} to divide it into shares. Every share that belongs to someone other
+than the payer is then an outstanding debt.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG218a}
+\caption{SEQ-03 -- Creating an Event with its GroupBudget and recording a group expense (FR7, FR12; NFR9; BR-13, BR-17)}
+\label{fig:seq03}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\addtocounter{figure}{-1}
+\origfig{FIG218b}
+\caption[]{SEQ-03 -- Creating an Event with its GroupBudget and recording a group expense (FR7, FR12; NFR9; BR-13, BR-17) (continued)}
+\end{figure}
+
+\subsubsection{SEQ-04: Confirming a Debt Payment}
+
+Figure~\ref{fig:seq04} shows why a repayment is safe to repeat. The client gives each payment a request key
+and sends it together with the details the debtor reviewed. \texttt{MemberPaymentService} first looks for
+an earlier payment with the same key and, if it finds one, returns its receipt. Otherwise it checks
+the payment rules, moves the amount between the two wallets, reduces the debt and notifies both
+members in one database transaction. The payment record itself is the receipt, so the receipt always
+matches the money movement.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG219a}
+\caption{SEQ-04 -- Confirming a debt payment and updating settlement records (FR13; BR-06, BR-18, BR-19)}
+\label{fig:seq04}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\addtocounter{figure}{-1}
+\origfig{FIG219b}
+\caption[]{SEQ-04 -- Confirming a debt payment and updating settlement records (FR13; BR-06, BR-18, BR-19) (continued)}
+\end{figure}

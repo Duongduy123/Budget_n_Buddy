@@ -309,7 +309,29 @@ void main() {
     expect(find.text('Vượt ngân sách'), findsOneWidget);
     expect(find.text('Vượt hạn mức'), findsOneWidget);
     expect(find.text('500.000 ₫'), findsWidgets); // overspend, not "-500.000"
-    expect(find.text('150%'), findsOneWidget);
+    expect(find.text('Đã dùng 150% ngân sách'), findsOneWidget);
+    expect(find.byKey(const ValueKey('budget_meter')), findsOneWidget);
+    expect(find.text('Hạn mức'), findsOneWidget);
+    expect(find.text('Phần vượt'), findsOneWidget);
+  });
+
+  testWidgets('extreme overspend reads as a multiple, without overflow', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _LedgerRepo(
+        seed: [_trip(limit: 1)],
+        txs: [_tx(1, 'Khách sạn', 1231223123)],
+        sums: const [],
+      ),
+    );
+    expect(
+      find.text('Đã chi gấp 1.231.223.123 lần ngân sách'),
+      findsOneWidget,
+    );
+    expect(find.text('Hạn mức'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tracking-only budget never fabricates a remaining amount', (

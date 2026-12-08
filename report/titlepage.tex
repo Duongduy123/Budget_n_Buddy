@@ -1,0 +1,52 @@
+% =====================================================================
+% Title page (layout of main-ch12.pdf; logo, group, class, semester and
+% student list added from the team's earlier report).
+% =====================================================================
+\newgeometry{left=3cm,right=3cm,top=3cm,bottom=3cm}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=1.5pt] ([xshift=2cm,yshift=-2cm]current page.north west)
+        rectangle ([xshift=-2cm,yshift=2cm]current page.south east);
+  \draw[line width=0.8pt] ([xshift=2.45cm,yshift=-2.45cm]current page.north west)
+        rectangle ([xshift=-2.45cm,yshift=2.45cm]current page.south east);
+\end{tikzpicture}
+
+\begin{center}
+{\bfseries VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY\\
+HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY}\\[0.4cm]
+{\bfseries Faculty of Computer Science and Engineering}\\[0.9cm]
+
+\includegraphics[width=3.4cm]{hcmut_logo.png}\\[0.9cm]
+
+{\huge\bfseries Software Engineering Project}\\[0.35cm]
+{\huge\bfseries CO3103}\\[0.6cm]
+{\Large Budget\&Buddy}\\[0.3cm]
+{\small An AI-Assisted Personal and Shared Finance Management System}\\[0.3cm]
+{\footnotesize Final Report}
+\end{center}
+
+\vspace{0.6cm}
+\noindent
+\begin{tabular}{@{}l@{\hspace{0.6em}}l@{}}
+\textbf{Instructor:} & Nguyễn Minh Tâm \\[4pt]
+\textbf{Group / class / semester:} & Group 2 / CC01 / Semester 261 \\
+\end{tabular}
+
+\vspace{0.8cm}
+\begin{center}
+{\bfseries List of Students}
+\end{center}
+\noindent
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}c@{\extracolsep{1em}}c@{}}
+\textbf{Name} & \textbf{Student ID} & \textbf{Contribution} \\[2pt]
+Nguyen Ho Minh Phuong   & 2352954 & 20\%  \\
+Duong Trieu Minh Duy    & 2452191 & 100\% \\
+Nguyen Ngoc Minh Phuong & 2453032 & 100\% \\
+\end{tabular*}
+
+\vfill
+\begin{center}
+{\bfseries Ho Chi Minh City -- 2026}
+\end{center}
+\end{titlepage}
+\restoregeometry

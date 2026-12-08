@@ -1,0 +1,729 @@
+% =====================================================================
+% Chapter 3 - Software Architecture, Data and API Design (Task 3)
+% Requires: longtable, graphicx, tikz (no extra TikZ libraries).
+% Citation keys are defined in references-additions.bib.
+% =====================================================================
+\section{Software Architecture, Data and API Design}
+\label{ch:architecture}
+
+This chapter describes how Budget\&Buddy is built. Section~\ref{sec:db} presents the database: the
+ER diagrams, the relational schema and the rules that the database itself enforces.
+Section~\ref{sec:arch} explains the architectural approach and why it was chosen.
+Section~\ref{sec:components} shows the main software components, Section~\ref{sec:api} defines the
+REST API and Section~\ref{sec:deploy} describes the deployment environment. Section~\ref{sec:trace}
+links the requirements of Chapter~1 to the design elements of this chapter.
+
+All facts in this chapter describe the implemented system: database schema version V20, the
+Spring Boot backend and the Flutter frontend in the project repository. Where a part of the design
+has not been verified in its intended environment, the text says so.
+
+% ---------------------------------------------------------------------
+\subsection{Database Design}
+\label{sec:db}
+
+\subsubsection{Choice of Data Model}
+
+Budget\&Buddy stores money, debts and shared expenses. A wrong amount, a lost repayment or a debt that
+is counted twice would directly harm a member. The data model therefore favours correctness over
+flexibility. A relational database, PostgreSQL~16~\cite{bb-postgres}, was chosen for four reasons:
+
+\begin{itemize}
+  \item \textbf{Exact money.} Every amount is stored as a whole number of Vietnamese dong in a
+        \texttt{BIGINT} column (BR-03, NFR9). No floating-point type is used for money.
+  \item \textbf{Atomic multi-row changes.} Creating an Event writes three rows, and a repayment
+        changes a debt, two wallets and a receipt. ACID transactions make each of these one
+        all-or-nothing operation (BR-13, BR-19).
+  \item \textbf{Rules close to the data.} Foreign keys, \texttt{CHECK} constraints, partial unique
+        indexes and triggers keep the data valid even if application code contains a mistake.
+  \item \textbf{Derived values instead of stored statuses.} The remaining amount of a debt is computed
+        by a database view when it is read (BR-18). No debt status is stored that could drift out of
+        date.
+\end{itemize}
+
+The schema is created and changed only by Flyway migrations~\cite{flyway}. Version V1 is the frozen
+baseline. Every later change is a new, additive migration (V2--V20) that preserves existing rows,
+keys and sequences. Hibernate never changes the schema (\texttt{ddl-auto=none}).
+
+\subsubsection{Entity-Relationship Diagrams}
+
+The schema contains 26 application tables, three views and the two Spring Session tables. For
+readability, the ER model is split into two diagrams. Figure~\ref{fig:er-personal} shows personal
+finance, and Figure~\ref{fig:er-group} shows Events, groups and debts. The tables for alerts,
+notifications, background jobs, devices, tokens, plans and templates all depend on \texttt{users}. They
+are listed in the relational schema (Table~\ref{tab:schema}). In the diagrams, ``1'' and ``N'' give
+the cardinality at each end of a relationship.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  ent/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=5pt, fill=white},
+  card/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[ent] (users) at (0,0) {\textbf{users}\\ id (PK)\\ email (unique, case-insensitive)\\ password\_hash, deleted\_at};
+  \node[ent] (wt) at (-6.5,0) {\textbf{wallet\_transfers}\\ id (PK), user\_id (FK)\\ from\_wallet\_id, to\_wallet\_id\\ amount, request\_key};
+  \node[ent] (budgets) at (6.5,0) {\textbf{budgets}\\ id (PK), user\_id (FK)\\ month (first day)\\ total\_limit $>0$};
+  \node[ent] (wallets) at (-6.5,-4) {\textbf{wallets}\\ id (PK), user\_id (FK)\\ wallet\_type, balance $\ge 0$\\ currency = VND};
+  \node[ent] (bcl) at (6.5,-4) {\textbf{budget\_category\_limits}\\ (budget\_id, category\_id) (PK)\\ limit $>0$};
+  \node[ent] (tx) at (0,-8) {\textbf{transactions}\\ id (PK), user\_id, category\_id (FK)\\ wallet\_id, paid\_by\_user\_id (FK)\\ amount $>0$, date, input\_source\\ group\_budget\_id, trip\_id (FK, optional)\\ deleted\_at (soft delete)};
+  \node[ent] (cat) at (6.5,-8) {\textbf{categories}\\ id (PK)\\ user\_id (FK, NULL = system)\\ name, is\_active};
+
+  \draw (users) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (wt);
+  \draw (users) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (budgets);
+  \draw (users) -- node[card, pos=0.12]{1} node[card, pos=0.88]{N} (wallets);
+  \draw (users) -- node[card, pos=0.08]{1} node[card, pos=0.9]{N} (tx);
+  \draw (users) -- node[card, pos=0.1]{1} node[card, pos=0.9]{N} (cat);
+  \draw (budgets) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (bcl);
+  \draw (cat) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (bcl);
+  \draw (cat) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (tx);
+  \draw (wallets) -- node[card, pos=0.12]{0..1} node[card, pos=0.88]{N} (tx);
+  \draw[dashed] (wt) -- node[card, midway, align=center]{refers by id\\(no FK)} (wallets);
+\end{tikzpicture}}
+\caption{ER diagram: personal finance (schema V20)}
+\label{fig:er-personal}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  ent/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=5pt, fill=white},
+  card/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[ent] (users) at (6.5,3.6) {\textbf{users}};
+  \node[ent] (gbm) at (0,3.6) {\textbf{group\_budget\_members}\\ (group\_budget\_id, user\_id) (PK)\\ role OWNER $|$ MEMBER, left\_at};
+  \node[ent] (gb) at (0,0) {\textbf{group\_budgets}\\ id (PK), owner\_id (FK)\\ name, tag\\ total\_limit (NULL = tracking only)\\ archived\_at};
+  \node[ent] (trips) at (-6.5,0) {\textbf{trips} (Events)\\ id (PK), created\_by (FK)\\ start\_date $\le$ end\_date\\ group\_budget\_id (FK, unique)};
+  \node[ent] (gbcl) at (6.5,0) {\textbf{group\_budget\_category\_limits}\\ (group\_budget\_id, category\_id) (PK)\\ limit $>0$};
+  \node[ent] (tx) at (-6.5,-4) {\textbf{transactions}\\ group\_budget\_id (canonical scope)\\ trip\_id (Event mirror)\\ paid\_by\_user\_id};
+  \node[ent] (split) at (0,-4) {\textbf{event\_expense\_splits}\\ id (PK), transaction\_id (FK)\\ group\_budget\_id, user\_id (debtor)\\ share\_amount, settlement\_version\\ retired\_at};
+  \node[ent] (prop) at (6.5,-4) {\textbf{debt\_offset\_proposals}\\ id (PK), group\_budget\_id (FK)\\ proposer, counterparty\\ amount, status};
+  \node[ent] (pay) at (-6.5,-8) {\textbf{member\_payments}\\ id (PK), debt\_split\_id (FK)\\ sender, recipient, from/to wallet\\ amount, installment\_number 1..3\\ request\_key, request\_fingerprint};
+  \node[ent] (alloc) at (6.5,-8) {\textbf{debt\_offset\_allocations}\\ (proposal\_id, debt\_split\_id) (PK)\\ amount, expected\_version};
+
+  \draw (users) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (gbm);
+  \draw (gb) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (gbm);
+  \draw (gb) -- node[card, pos=0.15]{1} node[card, pos=0.85]{0..1} (trips);
+  \draw (gb) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (gbcl);
+  \draw (gb) -- node[card, pos=0.12]{0..1} node[card, pos=0.88]{N} (tx);
+  \draw (trips) -- node[card, pos=0.15]{0..1} node[card, pos=0.85]{N} (tx);
+  \draw (tx) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (split);
+  \draw (gb) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (split);
+  \draw (gb) -- node[card, pos=0.12]{1} node[card, pos=0.88]{N} (prop);
+  \draw (split) -- node[card, pos=0.12]{1} node[card, pos=0.88]{0..3} (pay);
+  \draw (split) -- node[card, pos=0.12]{1} node[card, pos=0.88]{N} (alloc);
+  \draw (prop) -- node[card, pos=0.15]{1} node[card, pos=0.85]{N} (alloc);
+\end{tikzpicture}}
+\caption{ER diagram: Events, group budgets, shared expenses and debts (schema V20)}
+\label{fig:er-group}
+\end{figure}
+
+Three relationships in Figure~\ref{fig:er-group} need explanation:
+
+\begin{itemize}
+  \item \textbf{Group and Event.} Every Event (\texttt{trips}) has exactly one group budget, and a group
+        budget belongs to at most one Event. A standalone group has no row in \texttt{trips} (BR-13,
+        BR-14).
+  \item \textbf{Group link on an expense.} \texttt{transactions.group\_budget\_id} is the canonical
+        link from an expense to its group. \texttt{trip\_id} is kept only as a mirror for Event
+        expenses. A composite foreign key and a trigger keep the two columns consistent.
+  \item \textbf{A debt is a split.} A debt is a split row whose debtor is not the payer. Repayments
+        (\texttt{member\_payments}) and offsets (\texttt{debt\_offset\_allocations}) refer to the split
+        and reduce it. The remaining amount is not stored; it is computed when read
+        (Section~\ref{sec:db-views}).
+\end{itemize}
+
+\subsubsection{Relational Schema}
+
+Table~\ref{tab:schema} lists every application table with its primary key, its most important
+columns and its foreign keys. Unless noted otherwise, every table has an integer identity primary key
+named \texttt{id}. Its \texttt{created\_at} and \texttt{updated\_at} columns are maintained by a shared
+audit trigger and stored in UTC.
+
+\begin{longtable}{p{0.23\linewidth}p{0.40\linewidth}p{0.29\linewidth}}
+\caption{Relational schema (schema V20; audit columns omitted)}\label{tab:schema}\\
+\toprule
+Table & Main columns and constraints & Foreign keys\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Table & Main columns and constraints & Foreign keys\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textit{Accounts and access}}\\[1pt]
+users & name, email (unique on trimmed lower case), password\_hash (BCrypt), currency, avatar\_url, avatar\_public\_id (V20), notification flags, receiving\_route\_version, deleted\_at & -- \\
+auth\_bearer\_tokens & PK token\_hash (SHA-256 of the token; the raw token is never stored), expires\_at & user\_id $\rightarrow$ users \\
+SPRING\_SESSION, SPRING\_SESSION\_ATTRIBUTES & framework tables of Spring Session JDBC (V4) & -- \\
+push\_subscriptions & fcm\_token (unique), device\_type WEB/ANDROID/IOS & user\_id $\rightarrow$ users \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textit{Personal finance}}\\[1pt]
+wallets & name, wallet\_type CASH/BANK/E\_WALLET/CREDIT\_CARD, balance, currency, is\_default, archived\_at & user\_id $\rightarrow$ users \\
+categories & name, is\_active; user\_id NULL marks a system category; unique (user\_id, name) & user\_id $\rightarrow$ users \\
+transactions & amount $>0$, date, title, note, input\_source MANUAL/AI, deleted\_at & user\_id, paid\_by\_user\_id $\rightarrow$ users; category\_id; wallet\_id; group\_budget\_id; (trip\_id, group\_budget\_id) $\rightarrow$ trips \\
+wallet\_transfers & amount $>0$, request\_key unique per user, from/to wallet ids (no FK) & user\_id $\rightarrow$ users \\
+budgets & month (first day), total\_limit $>0$; unique (user\_id, month) & user\_id $\rightarrow$ users \\
+budget\_category\_limits & PK (budget\_id, category\_id), limit $>0$ & budget\_id; category\_id \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textit{Events, groups and debts}}\\[1pt]
+group\_budgets & name (trimmed, non-empty), tag (fixed list), total\_limit NULL or $>0$, archived\_at & owner\_id $\rightarrow$ users \\
+trips & name, start\_date, end\_date ($\ge$ start\_date), archived\_at; group\_budget\_id NOT NULL UNIQUE & created\_by $\rightarrow$ users; group\_budget\_id \\
+group\_budget\_members & PK (group\_budget\_id, user\_id), role OWNER/MEMBER (one OWNER per group), joined\_at, left\_at & group\_budget\_id; user\_id \\
+group\_budget\_category\_limits & PK (group\_budget\_id, category\_id), limit $>0$ & group\_budget\_id; category\_id \\
+event\_expense\_splits & share\_amount, legacy\_settled, settlement\_version, receiving\_route\_version, retired\_at; one live split per (expense, user) & transaction\_id; group\_budget\_id; trip\_id; user\_id; receiving\_wallet\_id \\
+member\_payments & amount $>0$, payment\_type, installment\_number 1--3 (unique per debt), request\_key (unique per sender), request\_fingerprint & sender, recipient $\rightarrow$ users; from/to wallet; debt\_split\_id \\
+debt\_offset\_proposals & amount, status PENDING/APPLIED/REJECTED/CANCELLED/STALE & group\_budget\_id; trip\_id; proposer, counterparty $\rightarrow$ users \\
+debt\_offset\_allocations & PK (proposal\_id, debt\_split\_id), amount, expected\_version & proposal\_id; debt\_split\_id \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textit{Alerts, notifications and background jobs}}\\[1pt]
+budget\_alert\_states & scope\_type BUDGET/CATEGORY/GROUP, scope\_key, breach\_episode, is\_breached & user\_id $\rightarrow$ users \\
+notifications & notification\_type, delivery status PENDING/SENT/FAILED, attempt\_count, processing\_lease\_until, financial\_event\_key, read\_at; one row per alert episode & user\_id; alert\_state\_id; payment\_id; offset\_proposal\_id \\
+alert\_evaluation\_jobs & budget\_month, requested\_version, processed\_version, locked\_until; unique (user\_id, month) & user\_id $\rightarrow$ users \\
+group\_alert\_evaluation\_jobs & requested/processed version, locked\_until; one job per group & group\_budget\_id \\
+\addlinespace[2pt]
+\multicolumn{3}{l}{\textit{AI planning and templates}}\\[1pt]
+daily\_plans & plan\_date (unique per user), version, status ACTIVE/COMPLETED/CANCELLED & user\_id $\rightarrow$ users \\
+daily\_plan\_items & estimated\_amount, optional link to the recorded expense & plan\_id; category\_id; transaction\_id \\
+daily\_plan\_requests & PK (user\_id, request\_key), mode CREATE/APPEND/REPLACE & plan\_id \\
+activity\_templates & name; user\_id NULL marks a system template & user\_id; category\_id \\
+activity\_catalog & reference data for activity suggestions (setting, group size, estimated cost, tags) & -- \\
+\end{longtable}
+
+\subsubsection{Integrity Rules Enforced by the Database}
+
+Several business rules from Chapter~1 are enforced inside the database, not only in the backend code.
+Table~\ref{tab:db-invariants} lists them.
+
+\begin{longtable}{p{0.34\linewidth}p{0.42\linewidth}p{0.15\linewidth}}
+\caption{Business rules enforced by database constraints}\label{tab:db-invariants}\\
+\toprule
+Invariant & Mechanism & Rule\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Invariant & Mechanism & Rule\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Amounts and limits are positive integers & \texttt{BIGINT} columns with \texttt{CHECK (... > 0)}; a tracking-only group limit is NULL, never 0 & BR-03, BR-09 \\
+One budget per user and month & unique (user\_id, month) & BR-09 \\
+One group budget per Event, at most one Event per group & \texttt{trips.group\_budget\_id NOT NULL UNIQUE} & BR-13 \\
+Event dates are ordered & \texttt{CHECK (end\_date >= start\_date)} & BR-13 \\
+Exactly one owner per group & partial unique index on role = OWNER & BR-15, BR-16 \\
+An expense's Event matches its group & composite FK (trip\_id, group\_budget\_id) and a consistency trigger & BR-17 \\
+At most three installments per debt & unique (debt, installment\_number) and a range check & BR-19 \\
+A repeated payment or transfer is not applied twice & unique (sender, request\_key) on payments; unique (user, request\_key) on transfers and offsets & BR-19 \\
+One live allocation per expense and member & partial unique index ignoring retired splits & BR-17 \\
+Financial history cannot be rewritten & provenance triggers on splits and offset proposals (V18) & BR-16, BR-18 \\
+One notification per breach episode & unique (alert state, episode) and unique financial event key & BR-12 \\
+One pending evaluation job per user-month or group & unique indexes on the two job tables & NFR11 \\
+\end{longtable}
+
+\subsubsection{Views and Schema Evolution}
+\label{sec:db-views}
+
+Three views provide read models without storing derived data:
+
+\begin{itemize}
+  \item \texttt{group\_debt\_balances} is the canonical debt view. It has one row for each live split
+        whose debtor is not the payer, with $\textit{remaining} = \textit{share} - \textit{paid} -
+        \textit{offset} - \textit{legacy settled}$ (BR-18). Debt screens, statistics, summaries and the
+        archive check all read this view.
+  \item \texttt{event\_debt\_balances} is the same view restricted to Events, kept for the older
+        Event endpoints.
+  \item \texttt{financial\_data\_review} lists uncertain historical records, such as old expenses
+        without a wallet, for review. It never changes data.
+\end{itemize}
+
+The schema grew in 20 migrations. V1 created the baseline tables. V7--V12 added wallets, splits,
+payments, offsets and the debt view. V16--V18 made the group budget the canonical scope of every
+shared operation. V19 repaired the names of system categories, and V20 added the avatar storage key.
+Every migration only adds to the schema or alters it in place; none recreates a table or deletes
+history.
+
+% ---------------------------------------------------------------------
+\subsection{Architectural Approach}
+\label{sec:arch}
+
+\subsubsection{Requirements that Drive the Architecture}
+
+The architecture was chosen from the requirements, not from fashion. Five drivers matter most:
+
+\begin{enumerate}
+  \item \textbf{Strong consistency of money} (NFR9, BR-13, BR-19). One repayment changes several
+        tables, and they must change together or not at all.
+  \item \textbf{Strict client--server decoupling} (NFR5). The Flutter client must use only the
+        documented REST API, so that web and native clients share one backend.
+  \item \textbf{Replaceable external services} (NFR5, NFR6, NFR8). Gemini, FCM and Cloudinary must sit
+        behind interfaces that can be replaced by simulated versions in tests.
+  \item \textbf{Reliable background work} (FR8, NFR11). Alert evaluation and push delivery run outside
+        the user's request, must survive restarts and must not duplicate notifications.
+  \item \textbf{A small team and a short schedule.} The team had two sprints and no operations staff.
+\end{enumerate}
+
+\subsubsection{Alternatives Considered}
+
+Table~\ref{tab:arch-options} compares the options that were considered.
+
+\begin{longtable}{p{0.20\linewidth}p{0.36\linewidth}p{0.36\linewidth}}
+\caption{Architectural alternatives}\label{tab:arch-options}\\
+\toprule
+Option & Advantages for this project & Disadvantages for this project\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Option & Advantages for this project & Disadvantages for this project\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Microservices (one service each for wallets, groups, debts, alerts) & independent scaling and deployment & a repayment would span services and need distributed transactions or sagas; much more infrastructure; no scaling need in the MVP \\
+Serverless backend (cloud functions + managed database) & no server to operate & hard to keep row locks and long multi-table transactions; background workers become provider-specific; difficult to run offline in tests \\
+\textbf{Client--server with a modular, layered monolith (selected)} & one ACID transaction per business operation; one deployable unit; simple local and CI runs; clear module boundaries keep a later split possible & the whole backend scales as one unit; module boundaries are a convention, not a network barrier \\
+\end{longtable}
+
+The selected option follows the ``monolith first'' advice~\cite{fowler-monolithfirst}. Splitting into
+services is postponed until there is a measured need. Separating the client from the server through
+REST still meets NFR5, and the layers inside the backend keep the code
+maintainable~\cite{bass2021}.
+
+\subsubsection{Selected Architecture}
+
+Budget\&Buddy is a \textbf{client--server system}:
+
+\begin{itemize}
+  \item \textbf{Client.} A single-page Flutter application~\cite{bb-flutter} running in a mobile or
+        desktop web browser. Android and iOS projects exist in the source but are not verified
+        (Section~\ref{sec:deploy}). The client is organised as \emph{pages and widgets $\rightarrow$
+        controllers (Provider state) $\rightarrow$ repositories $\rightarrow$ API client}. Only the
+        API client knows HTTP.
+  \item \textbf{Server.} A Spring Boot~3.3.5 application~\cite{bb-springboot} on Java~17. It is
+        organised in three layers inside feature modules (authentication, wallet, transaction,
+        budget, category, event/group, payment, alert, notification, push, AI, template, finance):
+        \begin{enumerate}
+          \item \emph{Controllers} accept JSON, check its format and take the actor from the
+                authenticated session or token. A user id sent by the client is never trusted.
+          \item \emph{Services} hold the business rules. Each business operation runs in one
+                database transaction.
+          \item \emph{Repositories} use Spring Data JPA for simple access and \texttt{JdbcTemplate}
+                for locking and aggregate queries.
+        \end{enumerate}
+  \item \textbf{Background workers.} The workers run as scheduled pollers in the same Java process.
+        They are coordinated only through job tables in PostgreSQL, using database leases (see
+        Design decision D-07 in Table~\ref{tab:decisions}).
+  \item \textbf{Provider adapters.} Interfaces separate the business logic from external services:
+        the Gemini client, \texttt{PushSender} (FCM or simulated) and \texttt{AvatarStorage}
+        (Cloudinary). A configuration switch selects the real or simulated adapter, and the real mode
+        fails closed when its credentials are missing.
+\end{itemize}
+
+\subsubsection{Key Design Decisions}
+
+Table~\ref{tab:decisions} records the most important technical decisions together with their
+reasons. The full record of 20 decisions is kept in the repository
+(\texttt{docs/report-reference/SYSTEM\_DESIGN\_DECISIONS.md}).
+
+\begin{longtable}{p{0.07\linewidth}p{0.32\linewidth}p{0.53\linewidth}}
+\caption{Key design decisions}\label{tab:decisions}\\
+\toprule
+ID & Decision & Reason\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+ID & Decision & Reason\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+D-01 & The group budget is the single scope of all shared finance; the Event keeps a mirror reference & Events and standalone groups use one allocation, debt and alert engine instead of two \\
+D-02 & Money is a whole-VND integer end to end; inexact JSON numbers are rejected with 400 & VND has no minor unit; floating point would introduce rounding errors (BR-03) \\
+D-03 & Every financial write locks rows in one fixed order: users $\rightarrow$ group budgets $\rightarrow$ Events $\rightarrow$ transactions $\rightarrow$ proposals $\rightarrow$ splits $\rightarrow$ wallets & concurrent operations cannot deadlock or interleave; one guard class applies the order \\
+D-04 & Money requests carry a client request key; the server stores it with a SHA-256 fingerprint of the request & retrying after a network failure returns the original receipt; reusing a key for different content is refused (BR-19)~\cite{kleppmann2017} \\
+D-05 & Debts are computed by a view, not stored & no stored status can disagree with the payments and offsets (BR-18) \\
+D-06 & Separate versions for the debt and for its receiving wallet & a payment prepared against outdated data is refused instead of reaching the wrong wallet \\
+D-07 & Background workers claim jobs with database leases and write results only while their lease is valid & a stopped or slow worker cannot duplicate notifications; another worker resumes after the lease expires (NFR11) \\
+D-08 & Alert evaluation is triggered by changes: an evaluation job is queued in the same transaction as the expense, plus a daily re-evaluation at 01:00 (Asia/Ho\_Chi\_Minh) & alerts arrive soon after the expense that causes them; the daily run catches date-based changes such as the start of forecasting on day~5 \\
+D-09 & Web clients use an HttpOnly session cookie with CSRF tokens; native and tool clients use an opaque Bearer token & the browser never exposes the token to scripts; native apps do not need cookies~\cite{bb-csrf} \\
+D-10 & External providers sit behind interfaces with simulated modes; the real mode fails closed without credentials & tests run offline (NFR8); a misconfigured production server never pretends to send push messages \\
+D-11 & Standalone group finance is behind a configuration flag (off by default) & the new capability can be enabled per deployment without changing code (BR-14) \\
+D-12 & Flyway is the only schema authority; V1 is frozen and every change is additive & reproducible databases and safe upgrades of existing data \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Component Diagram}
+\label{sec:components}
+
+Figure~\ref{fig:components} shows the main components and their dependencies. Arrows point from
+the component that uses another to the component it uses. Table~\ref{tab:components} summarises
+what each backend component is responsible for.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  comp/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=5pt, fill=white, minimum height=1cm},
+  ext/.style={draw, dashed, rounded corners=2pt, align=center, font=\small, inner sep=5pt, minimum height=1cm},
+  >=stealth]
+  % client
+  \draw[rounded corners=4pt, thick] (-8.2,8.6) rectangle (8.2,11.6);
+  \node[font=\small\bfseries, anchor=west] at (-8,11.25) {Flutter client (web, Android/iOS source)};
+  \node[comp] (ui) at (-5.6,9.6) {Pages and widgets};
+  \node[comp] (ctrl) at (-1.6,9.6) {Controllers\\(Provider state)};
+  \node[comp] (repo) at (2.4,9.6) {Repositories};
+  \node[comp] (api) at (6.2,9.6) {ApiClient\\(cookie+CSRF / Bearer)};
+  \draw[->] (ui) -- (ctrl);
+  \draw[->] (ctrl) -- (repo);
+  \draw[->] (repo) -- (api);
+
+  % backend
+  \draw[rounded corners=4pt, thick] (-8.2,-2.6) rectangle (8.2,7.6);
+  \node[font=\small\bfseries, anchor=west] at (-8,7.25) {Spring Boot backend (one Java process)};
+  \node[comp, minimum width=15cm] (sec) at (0,6.3) {Security filter chain: CORS, CSRF, session / Bearer authentication};
+  \node[comp, minimum width=15cm] (rest) at (0,4.9) {REST controllers (about 20; \texttt{/api/...}, documented by OpenAPI)};
+  \node[comp] (auth) at (-6.3,3.2) {Auth and\\profile};
+  \node[comp] (fin) at (-3.4,3.2) {Transactions,\\wallets, budgets};
+  \node[comp] (grp) at (-0.3,3.2) {Events and\\group budgets};
+  \node[comp] (debt) at (2.9,3.2) {Allocation,\\debts, payments};
+  \node[comp] (ai) at (6.2,3.2) {AI parser and\\AI Buddy};
+  \node[comp] (alert) at (-4.6,1.1) {Alert evaluation\\and notifications};
+  \node[comp] (work) at (-0.6,1.1) {Workers: alert jobs,\\push delivery, daily run};
+  \node[comp] (adapt) at (4.6,1.1) {Provider adapters: GeminiClient,\\PushSender, AvatarStorage};
+  \node[comp, minimum width=15cm] (data) at (0,-1.5) {Persistence: JPA repositories, JdbcTemplate queries, Flyway migrations V1--V20};
+
+  \draw[->] (api) -- node[right, font=\scriptsize]{HTTPS JSON} (api |- sec.north);
+  \draw[->] (sec) -- (rest);
+  \foreach \n in {auth,fin,grp,debt,ai} { \draw[->] (rest.south -| \n) -- (\n); }
+  \draw[->] (fin) -- (alert);
+  \draw[->] (grp) -- (alert);
+  \draw[->] (debt) -- (alert);
+  \draw[->] (work) -- (alert);
+  \draw[->] (work) -- (adapt);
+  \draw[->] (ai) -- (adapt);
+  \draw[->] (auth.south) -- (auth.south |- data.north);
+  \draw[->] (alert.south) -- (alert.south |- data.north);
+  \draw[->] (work.south) -- (work.south |- data.north);
+  \draw[->] (adapt.south) -- (adapt.south |- data.north);
+
+  % external
+  \node[ext] (pg) at (-4.5,-4.2) {PostgreSQL 16};
+  \node[ext] (gem) at (1.2,-4.2) {Google Gemini API};
+  \node[ext] (fcm) at (4.6,-4.2) {Firebase Cloud Messaging};
+  \node[ext] (cld) at (7.6,-4.2) {Cloudinary};
+  \draw[->] (data.south -| pg) -- (pg);
+  \draw[->, dashed] (adapt.east) -| (gem.north);
+  \draw[->, dashed] (adapt.east) -| (fcm.north);
+  \draw[->, dashed] (adapt.east) -| (cld.north);
+\end{tikzpicture}}
+\caption{Component diagram of Budget\&Buddy (dashed: external services)}
+\label{fig:components}
+\end{figure}
+
+\begin{longtable}{p{0.22\linewidth}p{0.70\linewidth}}
+\caption{Backend components and responsibilities}\label{tab:components}\\
+\toprule
+Component & Responsibility\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Component & Responsibility\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Security filter chain & CORS, CSRF for cookie requests, session and Bearer authentication, session-ID rotation at login; release configuration guard that refuses unsafe production settings \\
+Auth and profile & registration, login, logout, profile, password change, avatar (via \texttt{AvatarStorage}), account closure when no obligations remain (FR1, FR16) \\
+Transactions, wallets, budgets & \texttt{TransactionService} is the only component that writes expenses; it validates categories, wallets and group membership, updates wallet balances and queues alert jobs. Wallet transfers, monthly and category budgets, statistics (FR4, FR5, FR6, FR9) \\
+Events and group budgets & atomic creation of an Event with its group budget and owner; standalone groups; members, import, ownership transfer, archive and leave (FR7, FR10, FR11, FR16) \\
+Allocation, debts, payments & equal and manual splits; debt queries over \texttt{group\_debt\_balances}; idempotent repayments with receipts; offset proposals (FR12, FR13, FR14) \\
+Alert evaluation and notifications & overrun and forecast checks for personal and group scopes; breach episodes; inbox notifications for alerts, payments and offsets (FR8) \\
+Workers & personal alert worker, group alert worker, push delivery worker (up to five attempts with bounded exponential back-off) and the daily re-evaluation at 01:00 \\
+AI parser and AI Buddy & free-text and receipt-image parsing into drafts; chat assistant with read tools over the member's own data and action tools that only propose changes (FR2, FR3, FR15) \\
+Provider adapters & Gemini, FCM and Cloudinary clients behind interfaces with simulated modes \\
+Persistence & repositories, SQL queries with explicit row locks, Flyway migrations \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{API Design}
+\label{sec:api}
+
+\subsubsection{Conventions}
+
+The backend exposes a REST API under the base path \texttt{/api}. It is described by an OpenAPI~3
+document~\cite{openapi301} that is generated from the controllers by springdoc~\cite{springdoc} and
+checked into the repository (\texttt{docs/api/openapi.json} and \texttt{openapi.yaml}). The
+document lists 99 paths and 144 operations in 15 groups. The main conventions are:
+
+\begin{itemize}
+  \item JSON bodies with camelCase field names; dates as ISO-8601 strings.
+  \item Money as whole-VND JSON integers up to $2^{53}-1$. Fractions, exponents and out-of-range
+        numbers are rejected with 400.
+  \item The acting member always comes from authentication. Paths contain resource ids, never the
+        id of the actor.
+  \item Requests that move money (repayments, wallet transfers, offset proposals) and daily-plan
+        saves carry a client \texttt{idempotencyKey} (decision D-04).
+  \item \texttt{/api/events} and \texttt{/api/trips} are aliases for Events.
+        \texttt{/api/group-budgets} is the canonical API for every group, whether linked to an Event
+        or standalone.
+\end{itemize}
+
+\subsubsection{Authentication}
+
+The API supports two ways to authenticate (decision D-09). Both lead to the same actor and the same
+authorization checks:
+
+\begin{enumerate}
+  \item \textbf{Session cookie (web).} The client first calls \texttt{GET /api/auth/csrf}, which
+        creates a \texttt{SESSION} cookie (HttpOnly, SameSite=Lax; Secure in production) and returns
+        a CSRF token. Every unsafe request (POST, PUT, PATCH, DELETE), including login and logout,
+        must send that token in the \texttt{X-XSRF-TOKEN} header~\cite{bb-csrf}. Sessions are stored
+        in PostgreSQL by Spring Session~\cite{springsession}. They expire after 15 minutes without
+        activity, and the session id is renewed at login.
+  \item \textbf{Bearer token (native apps, tools).} Login also returns an opaque token, valid for
+        12~hours. The server stores only its SHA-256 hash. A valid Bearer request needs no CSRF
+        token, because browsers never attach it automatically. An invalid Bearer token is rejected
+        with 401 and never falls back to the cookie.
+\end{enumerate}
+
+Passwords are hashed with BCrypt. Only registration, login, the CSRF bootstrap and the health check
+are public.
+
+\subsubsection{Representative Endpoints}
+
+Table~\ref{tab:endpoints} lists representative endpoints for each capability. The full list is in the
+OpenAPI document.
+
+\begin{longtable}{p{0.30\linewidth}p{0.47\linewidth}p{0.15\linewidth}}
+\caption{Representative REST endpoints}\label{tab:endpoints}\\
+\toprule
+Method and path & Purpose & Requirement\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Method and path & Purpose & Requirement\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{GET /api/auth/csrf} & create a session and return the CSRF token & FR1 \\
+\texttt{POST /api/auth/register}, \texttt{/login}, \texttt{/logout} & create an account; log in; log out and revoke the token & FR1 \\
+\texttt{GET/PUT /api/auth/me}, \texttt{POST/DELETE /api/auth/me/avatar} & profile and avatar & FR1 \\
+\texttt{GET/POST /api/transactions}, \texttt{PUT/DELETE /api/transactions/\{id\}} & list, create, edit and delete expenses & FR4 \\
+\texttt{GET /api/transactions/summary}, \texttt{/analytics}; \texttt{GET /api/finance/statistics} & dashboard totals, trends and personal finance statistics & FR6 \\
+\texttt{POST /api/expenses/parse}, \texttt{/parse-image} & turn text or a receipt photo into expense drafts & FR2, FR3 \\
+\texttt{GET/POST /api/wallets}, \texttt{POST /api/wallets/transfer} & wallets and transfers between own wallets & FR9 \\
+\texttt{GET /api/budgets/month}, \texttt{POST /api/budgets}, \texttt{PUT /api/budgets/\{id\}} & monthly total and category limits & FR5 \\
+\texttt{POST /api/events}, \texttt{GET/PUT/DELETE /api/events/\{id\}} & create an Event with its group budget; edit; archive & FR7, FR16 \\
+\texttt{GET/POST /api/group-budgets}, \texttt{POST /api/group-budgets/\{id\}/members} & groups and membership & FR10, FR11 \\
+\texttt{GET /api/group-budgets/\{id\}/debts}, \texttt{GET /api/debts/mine} & debts in a group; the member's own debts & FR13 \\
+\texttt{POST /api/debts/\{id\}/payments} & repay a debt; returns a receipt & FR13 \\
+\texttt{POST /api/events/\{id\}/debt-offset-proposals}, \texttt{POST /api/debt-offset-proposals/\{id\}/accept} & propose and accept a debt offset & FR14 \\
+\texttt{GET /api/notifications}, \texttt{PATCH /api/notifications/\{id\}/read} & inbox and read state & FR8 \\
+\texttt{POST /api/push-subscriptions} & register a device for push messages & FR8 \\
+\texttt{POST /api/ai/buddy/chat}, \texttt{/execute-action} & AI Buddy chat; carry out an action the member confirmed & FR15 \\
+\texttt{GET/POST /api/templates} & activity templates & FR17 \\
+\texttt{GET /api/health} & health check for containers and monitoring & NFR5 \\
+\end{longtable}
+
+\subsubsection{Request and Response Structures}
+
+Two examples show the request and response structures. The first creates an Event; the server creates
+the Event, its group budget and the owner membership in one transaction (BR-13).
+
+\begin{verbatim}
+POST /api/events
+Content-Type: application/json
+X-XSRF-TOKEN: <token from GET /api/auth/csrf>
+
+{ "name": "Da Lat trip", "startDate": "2026-12-20",
+  "endDate": "2026-12-23", "totalLimit": 6000000 }
+
+201 Created
+{ "id": 12, "name": "Da Lat trip", "createdBy": 4,
+  "startDate": "2026-12-20", "endDate": "2026-12-23",
+  "groupBudgetId": 31, "totalLimit": 6000000, "members": [ ... ] }
+\end{verbatim}
+
+The second repays part of a debt. The two version fields are the versions the client displayed. If
+the debt or the receiving wallet has changed since then, the server refuses the payment (BR-19). If
+the same \texttt{idempotencyKey} is sent again, the server returns the original receipt instead of a
+second payment.
+
+\begin{verbatim}
+POST /api/debts/57/payments
+{ "recipientUserId": 4, "fromWalletId": 9, "toWalletId": 3,
+  "amount": 250000, "idempotencyKey": "6f1c...e2",
+  "expectedDebtVersion": 2, "expectedRoutingVersion": 1 }
+
+200 OK
+{ "id": 88, "senderUserId": 7, "recipientUserId": 4,
+  "fromWalletId": 9, "toWalletId": 3, "amount": 250000,
+  "paymentType": "DEBT_PAYMENT", "debtId": 57,
+  "installmentNumber": 1, "createdAt": "2026-12-21T09:15:02" }
+\end{verbatim}
+
+The id values in both examples are illustrative.
+
+\subsubsection{Error Handling}
+
+Every error uses the same JSON body:
+\texttt{\{timestamp, status, code, error, message\}}. The optional \texttt{code} is a stable
+machine-readable value, for example \texttt{GROUP\_FINANCE\_NOT\_ENABLED},
+\texttt{FINANCIAL\_SCOPE\_CHANGED}, \texttt{INVALID\_IMAGE} or \texttt{AI\_UNAVAILABLE}. The client
+shows a message based on the status and code and never displays raw server exceptions.
+Table~\ref{tab:errors} lists the status codes the API uses.
+
+\begin{longtable}{p{0.12\linewidth}p{0.80\linewidth}}
+\caption{HTTP status codes used by the API}\label{tab:errors}\\
+\toprule
+Status & Meaning in Budget\&Buddy\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Status & Meaning in Budget\&Buddy\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+400 & invalid input: missing field, inexact or non-positive amount, end date before start date, manual shares that do not add up \\
+401 & not authenticated: no session, expired session, invalid or expired Bearer token \\
+403 & authenticated but not allowed: not a member or not the owner of the group; missing or wrong CSRF token \\
+404 & the resource does not exist or is not visible to the actor; the response does not reveal which \\
+409 & conflict with the current state: outdated debt or wallet version, request key reused with different content, archive while debts remain, fourth installment \\
+413 & uploaded file too large (avatar limit 5~MiB; receipt image limit 4~MiB) \\
+422 & receipt image parsing found no readable expense (\texttt{NO\_EXPENSE}) \\
+502 & the AI provider returned output that is not valid structured data (\texttt{INVALID\_MODEL\_OUTPUT}); nothing is shown as a draft \\
+503 & an optional external service is not configured or not available, for example AI parsing without a key (\texttt{AI\_UNAVAILABLE}) or avatar upload without Cloudinary credentials \\
+504 & the AI provider did not answer in time (\texttt{AI\_TIMEOUT}) \\
+500 & unexpected server error; logged on the server, and the response contains no internal details \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Deployment Diagram}
+\label{sec:deploy}
+
+Figure~\ref{fig:deployment} shows the intended production environment. It is defined in the
+Compose file \texttt{docker-compose.production.yml}~\cite{dockercompose}, and one Docker host runs
+four containers.
+The Caddy edge server~\cite{caddy} receives HTTPS traffic, obtains the TLS certificate for the
+public host name and forwards requests to the frontend container. The frontend container (Nginx)
+serves the compiled Flutter web application and forwards \texttt{/api} to the backend, so the browser
+sees one origin. The backend and PostgreSQL have no public ports. Database data is kept in a named
+volume, and backups are made with \texttt{scripts/release/backup.sh} (\texttt{pg\_dump}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node3/.style={draw, align=center, font=\small, inner sep=6pt, fill=white, minimum height=1.3cm},
+  ext/.style={draw, dashed, align=center, font=\small, inner sep=6pt, minimum height=1.1cm},
+  >=stealth]
+  \node[node3] (dev) at (-8,0) {$\ll$device$\gg$\\ Phone or PC browser\\ Flutter web app\\ (Android/iOS build:\\ not verified)};
+  \draw[thick] (-5.4,-3.2) rectangle (8.6,3.2);
+  \node[font=\small\bfseries, anchor=west] at (-5.3,2.85) {$\ll$execution environment$\gg$ Docker host (docker-compose.production.yml)};
+  \node[node3] (caddy) at (-3.6,0) {$\ll$container$\gg$\\ Caddy edge\\ TLS, ports 80/443};
+  \node[node3] (fe) at (0.2,0) {$\ll$container$\gg$\\ frontend: Nginx\\ static Flutter web\\ proxies /api};
+  \node[node3] (be) at (4,0) {$\ll$container$\gg$\\ backend: Spring Boot\\ Java 17, non-root\\ REST API + workers};
+  \node[node3] (db) at (7.3,0) {$\ll$container$\gg$\\ PostgreSQL 16\\ named volume};
+  \draw[dashed] (-1.6,-2.4) rectangle (8.4,2.3);
+  \node[font=\scriptsize, anchor=south east] at (8.4,-2.4) {private network (no host ports)};
+  \node[ext] (gem) at (-0.6,-5) {Google Gemini API};
+  \node[ext] (fcm) at (3.6,-5) {Firebase Cloud Messaging};
+  \node[ext] (cld) at (7.6,-5) {Cloudinary};
+  \draw[->] (dev) -- node[above, font=\scriptsize]{HTTPS} (caddy);
+  \draw[->] (caddy) -- node[above, font=\scriptsize]{HTTP} (fe);
+  \draw[->] (fe) -- node[above, font=\scriptsize]{/api} (be);
+  \draw[->] (be) -- node[above, font=\scriptsize]{JDBC} (db);
+  \draw[->, dashed] (be) -- node[left, font=\scriptsize]{HTTPS} (gem);
+  \draw[->, dashed] (be) -- node[right, font=\scriptsize]{HTTPS} (fcm);
+  \draw[->, dashed] (be) -- node[right, font=\scriptsize]{HTTPS} (cld);
+  \draw[->, dashed] (fcm.west) -| node[pos=0.75, left, font=\scriptsize]{push} (dev.south);
+\end{tikzpicture}}
+\caption{Deployment diagram of the intended production environment}
+\label{fig:deployment}
+\end{figure}
+
+Three other environments use the same images or the same application:
+
+\begin{itemize}
+  \item \textbf{Development} (\texttt{docker-compose.yml}): PostgreSQL and the backend; the developer
+        runs Flutter locally.
+  \item \textbf{Integration and test runtimes} (\texttt{docker-compose.integration.yml}): an isolated
+        database and backend for each test run, with AI and push in simulated mode.
+  \item \textbf{Demonstration} (\texttt{docker-compose.demo.yml}): the full stack with eight
+        fictional demo accounts.
+\end{itemize}
+
+\textbf{Verification status.} The images were built and run locally. A production-like stack with a
+temporary certificate was verified on the local machine (Chapter~5). The system has \textbf{not} been
+deployed to a public server or cloud platform. Real Gemini, FCM and Cloudinary connections and the
+Android and iOS builds have not been verified.
+
+% ---------------------------------------------------------------------
+\subsection{Traceability}
+\label{sec:trace}
+
+Table~\ref{tab:trace-design} links each functional requirement to the components, tables and
+endpoints that implement it. Chapter~5 links the same requirements to tests through the acceptance
+criteria.
+
+\begin{longtable}{p{0.09\linewidth}p{0.24\linewidth}p{0.32\linewidth}p{0.25\linewidth}}
+\caption{Traceability from requirements to design}\label{tab:trace-design}\\
+\toprule
+Req. & Component & Main tables & Main endpoints\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Req. & Component & Main tables & Main endpoints\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{4}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+FR1 & Auth and profile & users, auth\_bearer\_tokens, SPRING\_SESSION & /api/auth/* \\
+FR2, FR3 & AI parser & (drafts only; saved as transactions) & /api/expenses/parse* \\
+FR4 & Transactions & transactions, categories & /api/transactions \\
+FR5 & Budgets & budgets, budget\_category\_limits & /api/budgets \\
+FR6 & Statistics & transactions, group\_debt\_balances & /api/finance/statistics \\
+FR7 & Events and groups & trips, group\_budgets, group\_budget\_members & /api/events \\
+FR8 & Alerts, workers, push & budget\_alert\_states, notifications, job tables, push\_subscriptions & /api/notifications, /api/push-subscriptions \\
+FR9 & Wallets & wallets, wallet\_transfers & /api/wallets \\
+FR10, FR11 & Events and groups & group\_budgets, group\_budget\_members & /api/group-budgets \\
+FR12 & Allocation & event\_expense\_splits & /api/transactions (split fields) \\
+FR13 & Debts and payments & member\_payments, group\_debt\_balances & /api/debts/* \\
+FR14 & Offsets & debt\_offset\_proposals, debt\_offset\_allocations & .../debt-offset-proposals \\
+FR15 & AI Buddy & daily\_plans, daily\_plan\_items, activity\_catalog & /api/ai/buddy/* \\
+FR16 & Events, groups, auth & archived\_at, left\_at, deleted\_at columns & DELETE /api/events/\{id\}, /leave \\
+FR17 & Templates & activity\_templates & /api/templates \\
+\end{longtable}

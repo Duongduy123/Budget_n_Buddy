@@ -1,0 +1,114 @@
+% =====================================================================
+% Budget&Buddy - CO3103 final report
+% Compile with XeLaTeX + Biber:  latexmk -xelatex main.tex
+% Chapters 1-2, the references [1]-[11] and Appendix A reproduce main-ch12.pdf;
+% its diagrams and screenshots are taken unchanged from main-ch12-figures.pdf.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---- Fonts (as in main-ch12: CMU Serif / CMU Typewriter) ------------
+\usepackage{fontspec}
+\setmainfont{cmunrm.otf}[BoldFont=cmunbx.otf, ItalicFont=cmunti.otf, BoldItalicFont=cmunbi.otf]
+\setsansfont{cmunss.otf}[BoldFont=cmunsx.otf, ItalicFont=cmunsi.otf, BoldItalicFont=cmunso.otf]
+\setmonofont{cmuntt.otf}[BoldFont=cmuntb.otf, ItalicFont=cmunit.otf, BoldItalicFont=cmuntx.otf]
+
+% ---- Page layout ----------------------------------------------------
+\usepackage[a4paper,left=2cm,right=2cm,top=2.5cm,bottom=2.5cm,
+            headheight=28pt,headsep=1cm,footskip=1.6cm]{geometry}
+
+% ---- Packages -------------------------------------------------------
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[backend=biber,style=numeric,sorting=none,urldate=short]{biblatex}
+\addbibresource{references.bib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\graphicspath{{./}}
+\counterwithin{table}{section}
+\counterwithin{figure}{section}
+\renewcommand{\contentsname}{Table of Contents}
+\setlength{\LTcapwidth}{\linewidth}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{10pt}
+% Table cells are set ragged right, and a table starts on a new page when
+% fewer than twelve lines remain, as in main-ch12.
+\makeatletter
+\apptocmd{\@startpbox@action}{\raggedright\let\\\tabularnewline}{}{\PackageWarning{main}{pbox patch failed}}
+\apptocmd{\LT@startpbox}{\raggedright\let\\\tabularnewline}{}{\PackageWarning{main}{LT pbox patch failed}}
+\newcommand{\bbneedspace}[1]{\par\penalty-100\begingroup\setlength{\dimen@}{#1}%
+  \dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+\pretocmd{\longtable}{\bbneedspace{12\baselineskip}}{}{\PackageWarning{main}{longtable patch failed}}
+\makeatother
+% Group the List of Figures / List of Tables by section, as in main-ch12.
+\AddToHook{cmd/section/before}{%
+  \addtocontents{lof}{\protect\addvspace{10pt}}%
+  \addtocontents{lot}{\protect\addvspace{10pt}}}
+% Long identifiers (table names, API paths) may break after "/" and "_".
+\XeTeXinterchartokenstate=1
+\newXeTeXintercharclass\bbbreakclass
+\XeTeXcharclass`\/=\bbbreakclass
+\XeTeXcharclass`\_=\bbbreakclass
+\XeTeXinterchartoks\bbbreakclass 0 = {\allowbreak}
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+
+% ---- Header and footer ----------------------------------------------
+\newcommand{\footertext}{CO3103 - Software Engineering Project - Class CC01 - Semester 261}
+\newcommand{\bbpagetotal}{\pageref*{LastPage}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\ttfamily Ho Chi Minh City University of Technology\\
+              Faculty of Computer Science and Engineering}
+\fancyfoot[L]{\footnotesize\ttfamily \footertext}
+\fancyfoot[R]{\footnotesize\ttfamily Page \thepage/\bbpagetotal}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ---- Figures taken from main-ch12.pdf -------------------------------
+\input{figdefs}
+
+\begin{document}
+
+\input{titlepage}
+
+% ---- Front matter ---------------------------------------------------
+\pagenumbering{roman}
+\renewcommand{\bbpagetotal}{\pageref*{frontlast}}
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\label{frontlast}
+\clearpage
+
+% ---- Main matter ----------------------------------------------------
+\pagenumbering{arabic}
+\renewcommand{\bbpagetotal}{\pageref*{LastPage}}
+
+\input{chapter1}
+\clearpage
+\input{chapter2}
+\clearpage
+\input{chapter3}
+\clearpage
+\input{chapter4}
+\clearpage
+\input{chapter5}
+\clearpage
+\input{chapter6}
+\clearpage
+\printbibliography[heading=bibintoc,title=References]
+\clearpage
+\appendix
+\input{appendix}
+
+\end{document}

@@ -1,0 +1,324 @@
+% =====================================================================
+% Chapter 6 - Advanced / Innovation Tracks (optional section)
+% =====================================================================
+\section{Advanced and Innovation Tracks}
+\label{ch:advanced}
+
+The course offers four optional advanced tracks. Budget\&Buddy addresses tracks 6b (AI/LLM
+integration), 6c (API and multi-service integration) and 6d (AI agent) as part of its core design.
+Track 6a (cloud deployment and DevOps) is addressed only partly. Table~\ref{tab:tracks} summarises
+what was done and what is still missing. The sections that follow give the details.
+
+\begin{longtable}{p{0.15\linewidth}p{0.47\linewidth}p{0.28\linewidth}}
+\caption{Advanced tracks: summary}\label{tab:tracks}\\
+\toprule
+Track & Implemented & Not done or not verified\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Track & Implemented & Not done or not verified\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+6b AI / LLM & Gemini-based expense parsing from text and receipt images; grounded AI Buddy answers; simulated mode; validation of every AI result & quality evaluation on a labelled set; real-provider latency and accuracy \\
+6c API and multi-service & FCM push, Gemini and Cloudinary behind interfaces; event-driven internal processing through database job queues; OpenAPI documentation; automated normal, edge and failure tests & real-provider tests (no credentials used) \\
+6d AI agent & AI Buddy with read tools and action tools, a multi-step function-calling loop and confirm-before-write & evaluation with the real model on a task set; handler for proposed wallet transfers \\
+6a DevOps & Docker images, Compose files, CI and manual delivery workflows, health checks, backup and restore scripts with a local rehearsal & cloud deployment, cloud database, remote CI run, operational monitoring \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Track 6b: AI and LLM Integration}
+\label{sec:6b}
+
+\subsubsection{Value for the System}
+
+The main problem Budget\&Buddy addresses is the effort of recording expenses (Chapter~1). The AI
+module reduces this effort: a member types ``lunch 45k, coffee 30k'' or photographs a receipt, and the
+system proposes complete expense drafts. The AI is therefore part of the core workflow (FR2, FR3),
+not a separate demonstration feature.
+
+\subsubsection{Component Design}
+
+The AI capability is an internal module of the backend. It is reached through REST endpoints
+and uses the Gemini API~\cite{bb-gemini} as an external service. Table~\ref{tab:ai-components}
+describes its parts.
+
+\begin{longtable}{p{0.24\linewidth}p{0.24\linewidth}p{0.42\linewidth}}
+\caption{AI components}\label{tab:ai-components}\\
+\toprule
+Component & Input & Output and behaviour\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Component & Input & Output and behaviour\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Text parser (\texttt{POST /api/expenses/parse}) & free text in Vietnamese, English or both; voice is converted to text on the device & list of drafts (amount, title, category, date); one text may yield several drafts \\
+Receipt parser (\texttt{POST /api/expenses/parse-image}) & JPEG or PNG image, at most 4~MiB and 24 megapixels; the declared type must match the bytes & list of drafts, or a specific error (no expense found, invalid output, timeout, unavailable) \\
+AI Buddy (\texttt{POST /api/ai/buddy/chat}) & question and recent conversation & answer grounded in the member's data; optionally a proposed action (Section~\ref{sec:6d}) \\
+Financial retrieval (\texttt{FinancialRagService}) & member id from the session; budget, group size, setting & spending aggregates from SQL and matching entries from a curated activity catalogue \\
+\end{longtable}
+
+\textbf{Data flow.} The client sends the input to the backend. The backend puts the category list
+into the prompt, calls Gemini over HTTPS with a server-side key, and validates the answer. The answer
+must be a JSON array. Every amount must be a positive whole number, and every title must be
+non-empty. The suggested category name is matched to an existing category; if nothing matches, the
+member chooses the category. The draft date is set to the time of parsing, because dates written in
+the input are not yet extracted in this path. Only validated drafts reach the client. The member reviews and edits each draft. A confirmed draft is saved
+through the normal \texttt{POST /api/transactions}, so it follows exactly the same rules as a manual
+expense and is marked \texttt{input\_source = AI} (BR-07).
+
+\textbf{Grounding.} AI Buddy does not answer from general knowledge alone. Before answering, it
+retrieves the member's own wallets, spending summaries, budgets and Event budgets through tools that
+run SQL queries scoped to the authenticated member. For suggestions, it uses a curated activity
+catalogue stored in the database. This is a small form of retrieval-augmented generation: the model
+writes the answer, but the numbers come from the database.
+
+\subsubsection{Failure and Error Handling}
+
+\begin{itemize}
+  \item \textbf{No key or simulated mode.} Text is parsed by a local rule-based parser, so expense
+        entry keeps working without the external service (NFR3). Receipt parsing without a key
+        returns 503 \texttt{AI\_UNAVAILABLE}. It never invents a result.
+  \item \textbf{Provider failure.} The backend tries the configured model and then one fallback
+        model. If both fail, it returns 504 \texttt{AI\_TIMEOUT} or 503 \texttt{AI\_UNAVAILABLE}. The
+        client shows a message and leaves the manual form available (AC-11).
+  \item \textbf{Invalid or hallucinated output.} Output that is not valid structured data is rejected
+        with 502. Amounts that are zero, negative, fractional or too large are rejected. Because every
+        result is a draft, a wrong value cannot be stored without the member seeing it.
+  \item \textbf{Cost.} One successful parse sends one model request. The prompt contains only the
+        instructions, the category list and the member's input (NFR6, AC-32).
+\end{itemize}
+
+\subsubsection{Evaluation}
+
+\textbf{Done.} Automated tests run the AI module in simulated mode. \texttt{ExpenseParserServiceTest}
+and \texttt{AiBuddyAmountParsingTest} cover Vietnamese amount formats such as ``45k'' and
+``2 triệu'' and the rejection of fractions and overflow. \texttt{ExpenseImageFailureTest} and
+\texttt{GeminiImageHttpSimulationTest} cover the error paths, and \texttt{FinancialRagServiceTest}
+covers retrieval. These tests show that the integration behaves correctly. They do not measure the
+quality of the real model.
+
+\textbf{Not done.} The quality targets of AC-12 have not yet been measured: at least 95\% amount
+accuracy, 85\% category accuracy and 90\% correct item segmentation on 100 or more labelled inputs.
+Neither has the 3-second target of AC-13. The planned evaluation is:
+
+\begin{enumerate}
+  \item build a versioned set of at least 100 labelled inputs (Vietnamese, English and mixed;
+        shorthand amounts; relative dates; multi-item sentences; receipt photos);
+  \item run the set against the configured model with a real key, recording each result and its
+        response time;
+  \item report amount accuracy, top-1 category accuracy, segmentation accuracy and the 50th and 95th
+        percentile latency;
+  \item repeat the evaluation whenever the prompt or the model changes.
+\end{enumerate}
+
+\textbf{Model lifecycle.} The system uses a hosted model and trains no model of its own. Model names
+are configuration values (\texttt{BUDGETBUDDY\_AI\_MODEL}, \texttt{BUDGETBUDDY\_AI\_EXPENSE\_PARSER\_MODEL}),
+and prompts are versioned in Git together with the code.
+
+% ---------------------------------------------------------------------
+\subsection{Track 6d: AI Agent}
+\label{sec:6d}
+
+\subsubsection{Role and Boundaries}
+
+AI Buddy is a financial assistant. It can answer questions about the member's money, suggest
+activities that fit a budget, help build a daily spending plan and prepare actions such as recording
+an expense. Its boundaries are strict (BR-08):
+
+\begin{itemize}
+  \item It acts only for the logged-in member. The member id is added by the server, never by the
+        model, so the model cannot ask for another member's data.
+  \item Read tools may run automatically. Action tools only \emph{propose} an action. Nothing changes
+        until the member confirms it in the client.
+  \item A confirmed action is carried out by \texttt{POST /api/ai/buddy/execute-action}, which calls
+        the same services as the manual screens. The agent has no separate path to money.
+\end{itemize}
+
+\subsubsection{Tools}
+
+\begin{longtable}{p{0.25\linewidth}p{0.12\linewidth}p{0.53\linewidth}}
+\caption{AI Buddy tools}\label{tab:agent-tools}\\
+\toprule
+Tool & Type & Behaviour\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Tool & Type & Behaviour\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{get\_wallets} & read & the member's wallets and balances \\
+\texttt{get\_spending\_summary} & read & spending totals by period and category \\
+\texttt{get\_monthly\_budget} & read & the month's limits and remaining amounts \\
+\texttt{get\_event\_budgets} & read & the member's Events and their budgets \\
+\texttt{search\_activities} & read & catalogue activities that fit a budget, group size and setting \\
+\texttt{create\_transaction} & action & proposes an expense; carried out as \texttt{CREATE\_TRANSACTION} after confirmation \\
+\texttt{create\_event\_budget} & action & proposes an Event with a budget; carried out as \texttt{CREATE\_EVENT\_BUDGET} \\
+\texttt{transfer\_wallet} & action & proposes a transfer; \textbf{no execution handler yet}; the member must use the normal transfer screen \\
+(plan saving) & action & \texttt{SAVE\_PLAN} stores a daily plan with an idempotency key \\
+\end{longtable}
+
+\subsubsection{Multi-step Execution and Safeguards}
+
+The agent uses Gemini function calling in a loop. In each step, the model either answers or asks
+for one or more tools. The backend runs the tools and returns the results, and the loop continues
+for at most five steps. If no answer is reached by then, the member is asked to split the request. A
+typical question such as ``Can I afford a 2 million weekend trip?'' needs several steps: read the
+budget, read the spending summary, search for activities, and then answer with a proposal.
+
+Safeguards:
+\begin{itemize}
+  \item arguments from the model are validated like user input: whole-VND amounts, valid dates, a
+        start date not after the end date (\texttt{AgentMoneyValidationTest},
+        \texttt{AiActionValidationTest});
+  \item an unknown action is refused (\texttt{success: false}) and nothing changes;
+  \item the step limit prevents endless tool loops;
+  \item proposals are shown to the member with all values editable before confirmation.
+\end{itemize}
+
+\subsubsection{Evaluation}
+
+\texttt{AiAgentWorkflowTest} and \texttt{AiBuddyMultiTurnContextTest} check the tool loop,
+multi-turn context and confirm-before-write in simulated mode. An evaluation of the real model on a
+set of representative tasks (task success, correct tool choice, no action without confirmation) is
+\textbf{not yet done}. It should use the same procedure as Section~\ref{sec:6b}. A prompt-injection
+regression set, such as input asking the agent to ignore its rules, is planned future work.
+
+% ---------------------------------------------------------------------
+\subsection{Track 6c: API and Multi-Service Integration}
+\label{sec:6c}
+
+\subsubsection{Integrated Services}
+
+\begin{longtable}{p{0.18\linewidth}p{0.27\linewidth}p{0.45\linewidth}}
+\caption{External service integrations}\label{tab:integrations}\\
+\toprule
+Service & Purpose & Integration\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Service & Purpose & Integration\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Google Gemini~\cite{bb-gemini} & expense parsing, AI Buddy & REST over HTTPS; key only on the server; simulated mode \\
+Firebase Cloud Messaging~\cite{bb-fcm} & push notifications to web and mobile devices & Firebase Admin SDK behind the \texttt{PushSender} interface; \texttt{FcmPushSender} or \texttt{SimulatedPushSender} \\
+Cloudinary~\cite{bb-cloudinary} & avatar image storage and delivery & Cloudinary SDK behind the \texttt{AvatarStorage} interface; images validated byte by byte before upload \\
+\end{longtable}
+
+\subsubsection{Event-Driven Internal Integration}
+
+Alerts and push messages are processed asynchronously through job tables in the database instead
+of inside the member's request (decision D-07 in Chapter~3):
+
+\begin{enumerate}
+  \item An expense, payment or offset change writes an evaluation job in the \emph{same} transaction.
+        The job is therefore never lost and never exists without its cause.
+  \item The alert worker claims the job with a lease, evaluates the scopes and creates
+        notifications.
+  \item The push worker claims pending notifications and sends them through \texttt{PushSender}.
+\end{enumerate}
+
+A worker writes its result only while its lease is still valid. If a worker stops, another worker
+continues after the lease expires, and duplicate notifications are prevented by unique keys. Because
+the workers communicate only through the database, they could be moved into a separate service later
+without changing the protocol.
+
+\subsubsection{Authentication, Authorization and Error Handling}
+
+Credentials for all three services exist only on the server. For FCM, the credentials are looked up
+in a fixed order: a configured file, configured JSON or Base64, then Google Application Default
+Credentials. In real mode, missing or invalid credentials stop the server from starting. The server
+never falls back silently to simulation. Table~\ref{tab:push-errors} shows how push errors are
+handled. The handling keeps two decisions apart: whether to retry a notification, and whether to
+delete a device subscription.
+
+\begin{longtable}{p{0.36\linewidth}p{0.27\linewidth}p{0.27\linewidth}}
+\caption{Push delivery error handling}\label{tab:push-errors}\\
+\toprule
+FCM error & Notification & Device subscription\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+FCM error & Notification & Device subscription\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+UNREGISTERED (410) & failed & deleted \\
+INVALID\_ARGUMENT (400), SENDER\_ID\_MISMATCH (403), THIRD\_PARTY\_AUTH\_ERROR (401) & failed, not retried & kept \\
+UNAVAILABLE (503), INTERNAL (500), QUOTA\_EXCEEDED (429) & retried with bounded exponential back-off, at most 5 attempts & kept \\
+\end{longtable}
+
+\subsubsection{Documentation and Tests}
+
+The public API is documented by the generated OpenAPI description (Chapter~3,
+Section~\ref{sec:api}). The integrations are tested repeatably without real accounts:
+
+\begin{itemize}
+  \item \texttt{FcmPushSenderTest} (9 tests) maps each FCM error to the decisions in
+        Table~\ref{tab:push-errors}; the live notification checks (61/61 PASS) run the real workers
+        with simulated transport;
+  \item avatar storage: 53/53 contract checks with a test double, 27/27 image validator checks,
+        and 7/7 checks without credentials (explicit 503, old avatar kept);
+  \item AI: the error-path tests listed in Section~\ref{sec:6b}.
+\end{itemize}
+
+Real Gemini, FCM and Cloudinary calls were \textbf{not run}, because no provider credentials were
+used during the project.
+
+% ---------------------------------------------------------------------
+\subsection{Track 6a: Cloud-Native Deployment and DevOps (Partial)}
+\label{sec:6a}
+
+\textbf{Implemented.}
+\begin{itemize}
+  \item \textbf{Containers.} A multi-stage backend image (Maven build, Java~17 runtime, non-root
+        user, health check). A frontend image (pinned Flutter~3.47.6 build, Nginx with a same-origin
+        \texttt{/api} proxy).
+  \item \textbf{Configuration as code.} Compose files for development, integration testing,
+        demonstration and production (Chapter~3, Figure~\ref{fig:deployment}). The production
+        template \texttt{deploy/production.env.example} contains placeholders only.
+  \item \textbf{CI/CD.} \texttt{.github/workflows/ci.yml} runs the backend tests on an isolated
+        PostgreSQL, the Flutter analysis and tests, the web and Android debug builds, the OpenAPI
+        check, the integration smoke test and browser checks~\cite{ghactions}.
+        \texttt{delivery.yml} is started manually. It builds images tagged with the commit SHA and
+        publishes them only after approval in a protected GitHub environment.
+  \item \textbf{Backup and recovery.} \texttt{scripts/release/backup.sh} creates validated
+        \texttt{pg\_dump} archives and never overwrites an earlier backup. A local rehearsal restored
+        the demonstration database into a fresh PostgreSQL and found 16 tables identical.
+  \item \textbf{Basic monitoring.} \texttt{GET /api/health} and container health checks. Logs never
+        contain tokens, keys or passwords.
+\end{itemize}
+
+\textbf{Not done.} The system was not deployed to a cloud platform, the database is not a managed
+cloud service, and the workflows have not run on GitHub-hosted runners. Operational monitoring
+(metrics, alerting, log aggregation) is not set up. Track 6a is therefore only partly addressed. The
+steps needed for a real deployment are listed in \texttt{docs/deployment/DEPLOYMENT\_GUIDE.md}.

@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:intl/intl.dart';
 
 import '../../../budgets/presentation/widgets/category_limits_dialog.dart';
 import '../widgets/expense_detail_sheet.dart';
@@ -15,7 +18,6 @@ import '../../../../core/utils/vnd_amount.dart';
 import '../../../../core/design/app_typography.dart';
 import '../../../../core/design/design_tokens.dart';
 import '../../../../core/widgets/brand_header.dart';
-import '../../../../core/widgets/finance_chart_panel.dart';
 import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/category.dart';
 import '../../../../domain/entities/group_budget.dart';
@@ -1336,46 +1338,11 @@ class _BudgetSummary extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!tracking) ...[
-                const SizedBox(width: 10),
-                Semantics(
-                  label: 'Đã dùng ${f.percent}% ngân sách',
-                  child: ExcludeSemantics(
-                    child: CircularProgressRing(
-                      ratio: f.ratio!,
-                      size: 53,
-                      strokeWidth: 5,
-                      trackColor: const Color(0xFFC7E3DB),
-                      textColor: const Color(0xFF164B42),
-                      progressColor: f.over ? BbColors.negative : _kGreen,
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
           if (!tracking) ...[
-            const SizedBox(height: 9),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                height: 5,
-                child: Stack(
-                  children: [
-                    const Positioned.fill(
-                      child: ColoredBox(color: Color(0xFFBFD9D9)),
-                    ),
-                    FractionallySizedBox(
-                      widthFactor: f.ratio!.clamp(0.0, 1.0),
-                      child: ColoredBox(
-                        color: f.over ? BbColors.negative : _kGreen,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const SizedBox(height: 12),
+            _BudgetMeter(spent: f.spent, limit: f.limit!),
           ],
           const SizedBox(height: 12),
           Container(
@@ -1418,6 +1385,191 @@ class _BudgetSummary extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Budget-vs-spent bar: one shared scale (the larger of spent and limit),
+/// a green in-budget segment, a red overage segment and a "Hạn mức" marker
+/// at the limit, so overspend is read as length instead of a raw percent.
+class _BudgetMeter extends StatelessWidget {
+  final int spent;
+  final int limit;
+
+  const _BudgetMeter({required this.spent, required this.limit});
+
+  /// The limit marker stays visible even on extreme overspend; the exact
+  /// figures are always given as text above and below the bar.
+  static const double _minLimitFraction = 0.06;
+  static const double _barHeight = 14;
+  static const Color _track = Color(0xFFC7E3DB);
+
+  String _usageText(double ratio) {
+    if (ratio >= 10) {
+      final times = NumberFormat.decimalPattern('vi').format(ratio.floor());
+      return 'Đã chi gấp $times lần ngân sách';
+    }
+    return 'Đã dùng ${(ratio * 100).round()}% ngân sách';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final over = spent > limit;
+    final ratio = spent / limit;
+    final scale = math.max(spent, limit).toDouble();
+    var limitFrac = limit / scale;
+    var spentInBudgetFrac = math.min(spent, limit) / scale;
+    if (over && limitFrac < _minLimitFraction) {
+      limitFrac = _minLimitFraction;
+      spentInBudgetFrac = _minLimitFraction;
+    }
+    final usage = _usageText(ratio);
+
+    return Semantics(
+      label: usage,
+      child: ExcludeSemantics(
+        child: Column(
+          key: const ValueKey('budget_meter'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                usage,
+                maxLines: 1,
+                style: BbTypography.metadata(
+                  size: 12,
+                  color: over ? BbColors.negative : _kLabel,
+                ).copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final w = constraints.maxWidth;
+                final limitX = w * limitFrac;
+                final greenW = w * spentInBudgetFrac;
+                return SizedBox(
+                  height: _barHeight + 22,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Track = full budget scale.
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        width: over ? limitX : w,
+                        height: _barHeight,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: _track,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                      // Spent within budget.
+                      if (greenW > 0)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          width: greenW,
+                          height: _barHeight,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: _kGreen,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      // Overspend beyond the limit (2px gap at the limit).
+                      if (over)
+                        Positioned(
+                          left: limitX + 2,
+                          top: 0,
+                          width: math.max(0, w - limitX - 2),
+                          height: _barHeight,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: BbColors.negative,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      // Limit marker + caption.
+                      Positioned(
+                        left: limitX - 1,
+                        top: -3,
+                        width: 2,
+                        height: _barHeight + 6,
+                        child: const ColoredBox(color: BbColors.ink),
+                      ),
+                      Positioned(
+                        top: _barHeight + 5,
+                        left: limitFrac > 0.75
+                            ? null
+                            : math.max(0, limitX - 30),
+                        right: limitFrac > 0.75 ? 0 : null,
+                        child: Text(
+                          'Hạn mức',
+                          style: BbTypography.metadata(
+                            size: 11,
+                            color: _kLabel,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                const _LegendDot(
+                  color: _kGreen,
+                  label: 'Đã chi trong ngân sách',
+                ),
+                if (over)
+                  const _LegendDot(
+                    color: BbColors.negative,
+                    label: 'Phần vượt',
+                  )
+                else
+                  const _LegendDot(color: _track, label: 'Chưa dùng'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: BbTypography.metadata(size: 11, color: _kLabel)),
+      ],
     );
   }
 }
@@ -1858,58 +2010,58 @@ class _ExpenseRow extends StatelessWidget {
       key: const ValueKey('expense_row_tap'),
       onTap: onTap,
       child: Container(
-      padding: EdgeInsets.only(top: first ? 0 : 11, bottom: 11),
-      decoration: BoxDecoration(
-        border: first
-            ? null
-            : const Border(top: BorderSide(color: Color(0xFFDBE6E5))),
-      ),
-      child: Row(
-        children: [
-          _IconTile(
-            icon: category?.icon ?? Icons.receipt_long_outlined,
-            warm: warm,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: BbTypography.label(size: 13, color: BbColors.ink),
-                ),
-                Text(
-                  meta,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: BbTypography.metadata(size: 11, color: _kSoft),
-                ),
-              ],
+        padding: EdgeInsets.only(top: first ? 0 : 11, bottom: 11),
+        decoration: BoxDecoration(
+          border: first
+              ? null
+              : const Border(top: BorderSide(color: Color(0xFFDBE6E5))),
+        ),
+        child: Row(
+          children: [
+            _IconTile(
+              icon: category?.icon ?? Icons.receipt_long_outlined,
+              warm: warm,
             ),
-          ),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 120),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(
-                Formatters.formatVND(tx.amount),
-                maxLines: 1,
-                style: BbTypography.uiAmount(
-                  size: 13,
-                  color: BbColors.brand,
-                  weight: FontWeight.w600,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: BbTypography.label(size: 13, color: BbColors.ink),
+                  ),
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BbTypography.metadata(size: 11, color: _kSoft),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  Formatters.formatVND(tx.amount),
+                  maxLines: 1,
+                  style: BbTypography.uiAmount(
+                    size: 13,
+                    color: BbColors.brand,
+                    weight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }

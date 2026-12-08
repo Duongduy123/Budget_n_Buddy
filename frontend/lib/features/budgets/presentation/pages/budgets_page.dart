@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/bb_page_width.dart';
 import '../../../../core/widgets/budget_progress_bar.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/luminous_surfaces.dart';
 import '../../../../domain/entities/budget.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../categories/presentation/controllers/category_controller.dart';
@@ -199,11 +200,11 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final authCtrl = context.watch<AuthController>();
     final user = authCtrl.user;
     if (user == null) {
-      return Scaffold(
+      return BbCanvasShell(child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(title: Text('Quản lý ngân sách')),
         body: const Center(child: Text('Vui lòng đăng nhập để xem ngân sách')),
-      );
+      ));
     }
     final userId = user.id;
     final progress = budgetCtrl.currentProgress;
@@ -213,7 +214,9 @@ class _BudgetsPageState extends State<BudgetsPage> {
     final muted = isDark ? BbColors.darkMuted : AppColors.textSecondary;
     final accent = isDark ? BbColors.incomeAccent : AppColors.primaryDark;
 
-    return Scaffold(
+    // The whole page, app bar included, sits in the same centered 430 dp
+    // column as Home, Wallets and Events on a desktop browser.
+    return BbCanvasShell(child: Scaffold(
       backgroundColor: isDark ? BbColors.darkCanvas : AppColors.background,
       appBar: AppBar(
         title: Text('Quản lý ngân sách'),
@@ -564,6 +567,6 @@ class _BudgetsPageState extends State<BudgetsPage> {
           ),
         ),
       )),
-    );
+    ));
   }
 }

@@ -1,0 +1,469 @@
+% =====================================================================
+% Chapter 5 - Implementation: Sprint 2 and Final Delivery (Task 5)
+% Test numbers come from the release-candidate campaign of 2 December 2026
+% (docs/RELEASE_CANDIDATE_REPORT.md and docs/evidence/RELEASE-ENGINEERING/).
+% =====================================================================
+\section{Implementation -- Sprint 2 and Final Delivery}
+\label{ch:sprint2}
+
+This chapter reports the second sprint and the final delivery. Section~\ref{sec:s2-refine} describes
+how the system was completed and refined after Sprint~1. Section~\ref{sec:s2-testing} reports system
+testing: the test strategy, the results, representative test cases and the state of every acceptance
+criterion in Appendix~A. Section~\ref{sec:s2-docs} lists the documentation and the run instructions.
+Section~\ref{sec:s2-demo} describes the final demonstration, and Section~\ref{sec:s2-ai} declares
+how generative AI was used. The chapter ends with lessons learned and limitations.
+
+Test results in this chapter use four labels that are never mixed: \textbf{PASS} (executed and
+passed), \textbf{FAIL}, \textbf{NOT RUN} and \textbf{UNVERIFIED} (attempted, but no reliable result).
+A run in simulated provider mode is reported as simulated.
+
+% ---------------------------------------------------------------------
+\subsection{Completion and Refinement in Sprint 2}
+\label{sec:s2-refine}
+
+Sprint~2 (30 November -- 2 December 2026) started from the issues that remained open at the end of Sprint~1
+(Section~\ref{sec:s1-review}). Table~\ref{tab:s2-changes} summarises the work.
+
+\begin{longtable}{p{0.18\linewidth}p{0.50\linewidth}p{0.22\linewidth}}
+\caption{Sprint 2 refinements}\label{tab:s2-changes}\\
+\toprule
+Area & Change & Requirements\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Area & Change & Requirements\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Shared finance model & The group budget became the single scope of all shared finance (V16--V18). Standalone groups gained names, tags and management. Allocation, settlement and group alerts were generalised from Events to all groups & FR7, FR10--FR14, BR-13, BR-14 \\
+Group alerts & Lifetime limits for group budgets and group category limits; one alert episode per breach, sent to every active member & FR8, BR-11, BR-12 \\
+Client integration & Runtime mock repositories removed; each account's state isolated; exact whole-VND input and response checks in the client; final MVP workflows for groups, debts and repayments & NFR5, NFR9, BR-03 \\
+Security & Session and credential origin rules; CSRF for every unsafe cookie request; Bearer tokens that never fall back to the cookie; session-ID rotation; a release configuration guard that refuses insecure production settings & NFR4, BR-02 \\
+Product hardening & Correct HTTP error statuses instead of generic 500; loading skeletons and request coalescing; notification routing and unread-count fixes; avatar upload through Cloudinary with byte-level image validation (V20); native secure token storage & FR1, FR8, NFR2 \\
+Data repair & V19 repaired corrupted system category names without changing their IDs & FR4 \\
+API documentation & OpenAPI descriptions for every operation, three documented security schemes, a checked-in export and an automatic checker & NFR5 \\
+Release engineering & Docker images, Compose files for development, integration, demo and production, CI and delivery workflows, test runners with isolated databases, backup and restore scripts & NFR8 \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{System Testing}
+\label{sec:s2-testing}
+
+\subsubsection{Test Strategy}
+
+Testing follows the test pyramid. Most checks are fast automated tests, and fewer checks run against
+the complete system. Table~\ref{tab:test-levels} lists the levels.
+
+\begin{longtable}{p{0.20\linewidth}p{0.42\linewidth}p{0.28\linewidth}}
+\caption{Test levels}\label{tab:test-levels}\\
+\toprule
+Level & Scope and tools & Environment\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Level & Scope and tools & Environment\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Backend unit and integration & JUnit~5 and Spring Boot tests of services, controllers, workers and migrations & disposable PostgreSQL~16 per run; AI and push simulated \\
+Frontend unit and widget & \texttt{flutter test}: controllers, repositories, widgets, request counts, secure storage & fake repositories and recording HTTP clients \\
+Live API journeys & Python scripts that call the running API as real users and read the results back from the database & isolated Docker runtime per run \\
+Security and notification checks & scripted CSRF, session, CORS, Bearer and worker scenarios against a running backend & isolated runtime; real workers, simulated push \\
+Browser checks & compiled Flutter web driven in Chrome; mobile viewport 390$\times$844 & isolated runtime with fictional accounts \\
+Deployment checks & image builds, Compose start-up and health, production-like HTTPS stack, backup and restore rehearsal & local Docker \\
+\end{longtable}
+
+Every test run creates its own database and runtime and removes only what it created. A test can
+therefore never change a developer or demonstration database. External providers are replaced by
+simulated adapters, so all suites run offline (NFR8, AC-26, AC-32).
+
+\subsubsection{Results of the Final Test Campaign}
+
+Table~\ref{tab:test-results} gives the results of the final campaign of 2~December 2026 on the
+integrated release candidate. The evidence files are stored in the repository under
+\texttt{docs/evidence/RELEASE-ENGINEERING/}.
+
+\begin{longtable}{p{0.38\linewidth}p{0.32\linewidth}p{0.18\linewidth}}
+\caption{Final test campaign (2 December 2026)}\label{tab:test-results}\\
+\toprule
+Check & Result & Status\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Check & Result & Status\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Backend test suite (73 classes) & 498 tests: 493 passed, 5 optional tests skipped, 0 failures & PASS \\
+Flutter static analysis & no issues & PASS \\
+Flutter test suite & 786 passed, 4 skipped, 0 failures & PASS \\
+Live API journeys & 63/63 & PASS \\
+Security, CSRF, session and CORS checks & 53/53 & PASS \\
+Notifications with real workers (simulated push) & 61/61 & PASS (simulated) \\
+Avatar without provider credentials & authorization, explicit 503, removal & PASS \\
+Compiled-web money boundary subsets & 24/24 exact-number, 17/17 transfer & PASS \\
+Full Chrome money-boundary suite & test loader stalled after 240 s & UNVERIFIED \\
+Focused browser checks of the integrated app & loading skeleton, expense and statistics read-back, avatar file chooser, session expiry and account switch & PASS \\
+Container images and health & both images built; containers healthy; backend runs as non-root & PASS \\
+Local production-like HTTPS stack & Secure, HttpOnly, SameSite cookies; CSRF; private database; 5~MiB upload accepted, larger file rejected with 413 & PASS (local) \\
+Backup and restore rehearsal & 16 tables identical after restore & PASS (local) \\
+Real Gemini, FCM and Cloudinary & no credentials used & NOT RUN \\
+Android and iOS builds & Android SDK missing; iOS needs macOS & NOT RUN \\
+GitHub-hosted CI run & workflows exist but were not run remotely & NOT RUN \\
+Response time and AI parsing accuracy & not measured & NOT RUN \\
+\end{longtable}
+
+\subsubsection{Representative Test Cases}
+
+Table~\ref{tab:test-cases} shows representative normal, edge and failure cases. Each case is
+automated, and the full catalogue is kept in \texttt{docs/testing/TEST\_CASE\_CATALOG.md}.
+
+\begin{longtable}{p{0.07\linewidth}p{0.08\linewidth}p{0.39\linewidth}p{0.36\linewidth}}
+\caption{Representative test cases}\label{tab:test-cases}\\
+\toprule
+Type & ID & Scenario & Expected and observed result\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Type & ID & Scenario & Expected and observed result\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{4}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Normal & EXP-01 & create, edit and delete an expense with a wallet & one expense; the wallet changes by the amount, then by the difference, then is refunded \\
+Normal & EVT-01 & create an Event, rename it, read its group budget & exactly one group budget, linked correctly \\
+Normal & DEBT-01 & repay a debt in two installments & two receipts; remaining debt reaches exactly 0 \\
+Normal & FIN-01 & statistics over several periods & repayments counted neither as income nor as spending \\
+Edge & SPL-01 & split an amount that does not divide evenly, e.g.\ 100{,}000 VND among three members & shares differ by at most 1 VND (33{,}334 + 33{,}333 + 33{,}333); total exact \\
+Edge & WEB-01 & enter a fractional or very large amount in the client & rejected before any request is sent \\
+Edge & MIG-03 & upgrade a populated V19 database to V20 & all rows, audit times and sequences kept \\
+Edge & AV-01 & avatar of exactly 5~MiB and 4096 pixels; one byte or pixel more & boundary accepted; larger file rejected \\
+Failure & DEBT-01 & send the same payment twice with the same request key & one payment; the second call returns the first receipt \\
+Failure & DEBT-01 & pay with an outdated debt version & 409; nothing changes \\
+Failure & ARC-01 & archive an Event with outstanding debts & refused; allowed after all debts are 0 \\
+Failure & AUTH-02 & cookie request without a CSRF token & 403; no data changed \\
+Failure & AUTH-02 & invalid Bearer token together with a valid cookie & 401; no fall-back to the cookie identity \\
+Failure & Notif.\ checks & push delivery fails with a temporary error & retried with back-off; FAILED after 5 attempts; device kept \\
+Failure & AV-01 & Cloudinary not configured & 503; the old avatar is kept \\
+Failure & AI parser tests & AI provider unavailable & clear error; manual entry still possible \\
+\end{longtable}
+
+\subsubsection{Acceptance Criteria}
+
+Table~\ref{tab:ac-status} gives the state of every acceptance criterion in Appendix~A. A criterion is
+\textbf{Met} only if a test executed in the final campaign showed it. \textbf{Partly} means that some
+clauses are shown and others are not. \textbf{Not met} means that the implementation does not yet
+satisfy the criterion. \textbf{Not verified} means that no measurement was made.
+
+\begin{longtable}{p{0.07\linewidth}p{0.11\linewidth}p{0.72\linewidth}}
+\caption{State of the acceptance criteria}\label{tab:ac-status}\\
+\toprule
+AC & State & Evidence or gap\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+AC & State & Evidence or gap\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+AC-01 & Met & M1AuthenticationAcceptanceTest; live API journeys \\
+AC-02 & Met & M1AuthenticationAcceptanceTest; security checks 53/53 \\
+AC-03 & Met & AUTH-01; security checks 53/53 (401 and cross-user denial) \\
+AC-04 & Met & EXP-01; live API journeys 63/63 \\
+AC-05 & Met & StrictLongInputTest; TransactionWalletAnalyticsTest; MilestoneHttpAcceptanceTest \\
+AC-06 & Met & EXP-01; FinancialConsistencyPostgresTest \\
+AC-07 & Met & WAL-01; WalletServiceTest \\
+AC-08 & Met & BudgetAndTransactionPersistenceIntegrationTest; database constraint unique (user, month) \\
+AC-09 & Met & FIN-01; FinanceStatisticsPostgresTest \\
+AC-10 & Met (simulated) & ExpenseParserServiceTest; parsing returns drafts and saves nothing \\
+AC-11 & Met (simulated) & ExpenseImageFailureTest, GeminiImageHttpSimulationTest; real provider failures not observed \\
+AC-12 & Not verified & no labelled evaluation set of 100 inputs exists yet; real Gemini was not called \\
+AC-13 & Not verified & latency not measured; the configured AI provider timeout is 45~s, so a slow provider can exceed 3~s \\
+AC-14 & Met & TripAndGroupBudgetServiceIntegrationTest; EVT-01 \\
+AC-15 & Met & TripControllerHttpIntegrationTest (end before start rejected); database check on dates \\
+AC-16 & Met & GRP-01; GroupBudgetManagementPostgresTest \\
+AC-17 & Met & SPL-01; GroupExpensePostgresAcceptanceTest \\
+AC-18 & Met & SPL-01; DebtReadModelPostgresTest \\
+AC-19 & Met & DEBT-01; MemberPaymentPostgresTest \\
+AC-20 & Met & DEBT-01; installment constraint and stale-version tests \\
+AC-21 & Met & ARC-01; GroupSettlementPostgresTest \\
+AC-22 & Met & GroupSettlementPostgresTest (offset proposals and acceptance) \\
+AC-23 & Met & NOT-01; notification checks 61/61 \\
+AC-24 & Met & ForecastAlertIntegrationTest; LinearRunRateForecastCalculatorTest \\
+AC-25 & Met (simulated) & PushDeliveryIntegrationTest; PushLeasePostgresTest; notification checks 61/61 \\
+AC-26 & Partly & every suite runs offline through documented commands; code coverage was not measured (no coverage tool is configured) \\
+AC-27 & Met & GRP-01; standalone finance refused while the configuration flag is off \\
+AC-28 & Partly & AiAgentWorkflowTest, AiActionValidationTest in simulated mode; real Gemini not tested; a proposed wallet transfer has no server handler \\
+AC-29 & Partly & TemplateControllerTest covers listing, creating and deleting; protection of system and other members' templates is not tested \\
+AC-30 & Partly & mobile browser checks at 390$\times$844 for login, groups, expense entry and archive; not every listed screen was checked \\
+AC-31 & Met & design review: the client uses only the REST API; Gemini is used only inside the AI module \\
+AC-32 & Met (simulated) & all automated suites run in simulated AI mode; one request per successful parse by code inspection \\
+AC-33 & Partly & the forecast is withheld when history is insufficient (ThresholdAlertEvaluationPolicy); the client message was not tested \\
+AC-34 & Not met & the client saves confirmed AI items one by one, so a failure part-way leaves the earlier items saved \\
+AC-35 & Partly & membership of the group is enforced; no check that the expense date lies within the Event dates was found \\
+\end{longtable}
+
+In total, 26 criteria are met (4 of them in simulated mode only), 6 are partly met, 1 is not met
+and 2 are not verified. AC-34 and the date clause of AC-35 are open implementation items. AC-12, AC-13
+and the coverage target in AC-26 need measurements that have not been made.
+
+% ---------------------------------------------------------------------
+\subsection{Documentation and Run Instructions}
+\label{sec:s2-docs}
+
+\subsubsection{Documentation Delivered}
+
+\begin{itemize}
+  \item \textbf{API documentation.} The OpenAPI~3 description (\texttt{docs/api/openapi.json} and
+        \texttt{.yaml}) and a checker script. On a development backend, the live description is at
+        \texttt{/v3/api-docs} and Swagger UI at \texttt{/swagger-ui.html}. Both are disabled in the
+        production profile.
+  \item \textbf{System documentation.} \texttt{docs/PROJECT\_CONTEXT.md} and
+        \texttt{PROJECT\_STATUS.md}; 19 report-reference documents covering the architecture, database,
+        business rules, API, security, workers, AI, deployment and testing; domain and frontend--backend
+        contracts.
+  \item \textbf{Testing documentation.} \texttt{docs/testing/TEST\_EXECUTION\_GUIDE.md} and
+        \texttt{TEST\_CASE\_CATALOG.md}; evidence files of every run.
+  \item \textbf{Deployment documentation.} \texttt{docs/deployment/DEPLOYMENT\_GUIDE.md} and
+        \texttt{CI\_CD\_GUIDE.md}; \texttt{deploy/production.env.example} with placeholders only.
+\end{itemize}
+
+\subsubsection{Running the System}
+
+Prerequisites are Git, Docker with Compose, Python~3 and a Bash shell (Git Bash on Windows). The
+following commands start an isolated demonstration stack with eight fictional accounts. The run
+identifier and port can be chosen freely.
+
+\begin{verbatim}
+BBIT_STANDALONE_FINANCE=true \
+BBIT_ALLOWED_ORIGINS=http://127.0.0.1:5561 \
+  bash scripts/compose-smoke/runtime.sh up demo-my-run
+python scripts/demo/seed_demo.py --environment demo --run-id demo-my-run
+python scripts/demo/frontend_runtime.py up demo-my-run --frontend-port 5561
+\end{verbatim}
+
+The application is then available at \texttt{http://127.0.0.1:5561}. For development, the backend is
+run with Maven from \texttt{backend/} and the client with Flutter from \texttt{frontend/}:
+
+\begin{verbatim}
+cd frontend
+flutter pub get --enforce-lockfile
+flutter run -d chrome \
+  --dart-define=API_BASE_URL=http://127.0.0.1:<backend-port>/api
+\end{verbatim}
+
+The automated tests are started with:
+
+\begin{verbatim}
+python scripts/release/backend_tests.py --suite all   # backend
+cd frontend && flutter analyze && flutter test        # frontend
+python docs/api/check_openapi.py docs/api/openapi.json
+\end{verbatim}
+
+\textbf{Configuration and secrets.} AI and push modes are chosen explicitly through environment
+variables (\texttt{BUDGETBUDDY\_AI\_MODE}, \texttt{BUDGETBUDDY\_PUSH\_TRANSPORT\_MODE}). Provider keys
+exist only on the server, in a \texttt{.env} file or a secret store, and never in Git or in the
+Flutter build. \texttt{.env} files and service-account files are excluded by \texttt{.gitignore}.
+
+% ---------------------------------------------------------------------
+\subsection{Final Report and Demonstration}
+\label{sec:s2-demo}
+
+\begin{itemize}
+  \item \textbf{Source code repository:} \url{https://github.com/Duongduy123/Budget_n_Buddy}
+  \item \textbf{Demonstration:} the system is not deployed publicly. The demonstration runs on the
+        local demonstration stack described above.
+\end{itemize}
+
+The demonstration follows the end-to-end workflows in Table~\ref{tab:demo-script}. It uses the
+fictional demonstration accounts described in \texttt{docs/demo/DEMO\_ACCOUNTS.md}.
+
+\begin{longtable}{p{0.05\linewidth}p{0.55\linewidth}p{0.30\linewidth}}
+\caption{Demonstration script}\label{tab:demo-script}\\
+\toprule
+\# & Step & Shows\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+\# & Step & Shows\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & Log in; Home shows balances, the monthly budget and spending & FR1, FR6 \\
+2 & Type ``lunch 45k and coffee 30k''; review the two drafts; save & FR2, FR3, BR-07 \\
+3 & Exceed a category limit; open the alert from the inbox & FR8, BR-12 \\
+4 & Create an Event with a limit; add a member & FR7, FR11, BR-13 \\
+5 & Record a shared expense split equally; show the debts & FR12, FR13, BR-17 \\
+6 & Log in as the debtor; repay in two installments; show the receipts & FR13, BR-19 \\
+7 & Try to archive the Event before and after settlement & FR16, BR-16 \\
+8 & Ask AI Buddy about this month's spending; confirm a proposed expense & FR15, BR-08 \\
+9 & Show Swagger UI, the test reports and the CI workflow file & NFR5, NFR8 \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Declaration of Generative AI Use}
+\label{sec:s2-ai}
+
+The team used generative AI as an assistant only, as the course allows. The main framework of the
+project is the team's own work: the requirements, the architecture, the data model, the API design
+and the interface design. Table~\ref{tab:genai} lists the tool, what it was used for and the level
+of its contribution. The team reviewed, tested and corrected all AI-assisted output, and remains
+responsible for every submitted artifact.
+
+\begin{longtable}{p{0.18\linewidth}p{0.46\linewidth}p{0.26\linewidth}}
+\caption{Use of generative AI tools}\label{tab:genai}\\
+\toprule
+Tool & Activities & Approximate contribution\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Tool & Activities & Approximate contribution\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Claude (Anthropic), used through Claude Code & implementation agents for the backend and frontend, tests, migrations and documentation (the repository instructions name these agents Sonnet, Astra and Sol); drafting of Chapters~3--6 of this report from the repository documentation & AI-assisted only; the main framework and design decisions are the team's own \\
+\end{longtable}
+
+Google Gemini is also a \emph{component} of the product (expense parsing and AI Buddy). That use is
+part of the system design (Chapter~6) and is not a development tool.
+
+\textbf{How AI output was checked.} AI-written code was accepted only after the automated test
+campaign passed (Section~\ref{sec:s2-testing}). Business rules were checked against the domain contract
+and the acceptance criteria. Results that could not be verified are labelled NOT RUN or UNVERIFIED in
+this report rather than claimed. Every team member must be able to explain the design and the code,
+including the parts produced with AI assistance.
+
+% ---------------------------------------------------------------------
+\subsection{Lessons Learned}
+
+\begin{enumerate}
+  \item \textbf{Put money rules in the database too.} Constraints, unique request keys and a computed
+        debt view caught errors that service code alone would have allowed.
+  \item \textbf{One model is better than two similar ones.} Separate Event and group code paths
+        caused duplicated rules. Making the group budget the single scope simplified Sprint~2.
+  \item \textbf{Simulated providers make testing possible.} Because AI, push and image storage can be
+        simulated, the whole suite runs offline and repeatably.
+  \item \textbf{Report what was measured.} Keeping PASS, NOT RUN and UNVERIFIED apart made the real
+        state of the project visible, including the remaining gaps.
+  \item \textbf{Remove mocks from the running client early.} Mock fallbacks hid integration errors
+        until Sprint~2.
+  \item \textbf{Review AI-generated work like any other work.} AI tools produced code and documents
+        quickly, but only tests and review made their output trustworthy.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Limitations and Future Work}
+
+\textbf{Current limitations.}
+\begin{itemize}
+  \item Not deployed to a public server; real Gemini, FCM and Cloudinary not verified.
+  \item Android and iOS builds not verified; the full Chrome money-boundary suite is unverified.
+  \item No measurements of response time (AC-13) or AI parsing accuracy (AC-12), and no code-coverage
+        report (AC-26).
+  \item Confirmed AI items are not saved atomically (AC-34). Expense dates are not checked against
+        the Event dates (AC-35).
+  \item The Gemini parsing path sets the draft date to the time of parsing. Relative dates such as
+        ``yesterday'' in the input are not yet extracted (FR3, AC-12), and the member must correct the
+        date in the draft.
+  \item NFR11 in Chapter~1 states a daily evaluation at 23:59. The implemented system evaluates
+        after every relevant change and again daily at 01:00 (decision D-08). Chapter~1 should be
+        aligned with this behaviour.
+  \item The login screen shows a \emph{Google} button, but Google sign-in is not implemented. The
+        button only displays a message that server-side OAuth configuration is required.
+\end{itemize}
+
+\textbf{Deferred features.} These were excluded on purpose to control scope and risk. They are not
+partly implemented: a wallet movement history, shared group funds and group wallets, member
+contributions to a fund, transfers between Events, forecasts for Events and groups, monthly limits
+for standalone groups, linking an existing group to an Event, income entries and bank
+synchronisation.
+
+\subsubsection{Planned Extension: Google Sign-In}
+\label{sec:google-signin}
+
+Google sign-in is the first planned extension because the login screen already reserves a button for
+it. The design reuses the existing session model (Section~\ref{sec:arch}), so a Google login ends in
+the same server session and bearer token as a password login (FR1).
+
+\begin{enumerate}
+  \item \textbf{Client.} The Flutter web client shows Google's sign-in button and receives a signed
+        Google ID token. The client sends only this token to the backend; it never handles a Google
+        password.
+  \item \textbf{Verification.} A new endpoint, \texttt{POST /api/auth/google}, protected by the same
+        CSRF check as \texttt{/api/auth/login}, verifies the token's signature, issuer, audience
+        (the project's OAuth client ID) and expiry with Google's public keys. A token that fails
+        any check is rejected with 401.
+  \item \textbf{Account.} The backend finds the member by the Google account identifier, or creates
+        one. An existing password account is linked only when Google reports the email address as
+        verified. A new Flyway migration adds the Google identifier and lets the password hash be
+        empty for Google-only members; such members cannot use the password login or the
+        password-change form until they set a password.
+  \item \textbf{Session.} The backend then opens the session exactly as after a password login.
+\end{enumerate}
+
+Google accepts sign-in only from \texttt{localhost} or from HTTPS origins. The local demonstration
+address on the lab network (a plain IP address over HTTP) therefore cannot use it; the feature needs
+\texttt{localhost} during development and the HTTPS production host (Section~\ref{sec:deploy}) in
+deployment. Table~\ref{tab:google-effort} gives the estimated effort for the web client.
+
+\begin{longtable}{p{0.50\linewidth}p{0.20\linewidth}p{0.20\linewidth}}
+\caption{Estimated effort for Google sign-in (web client)}\label{tab:google-effort}\\
+\toprule
+Work item & Owner & Estimate\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Work item & Owner & Estimate\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+OAuth client ID in Google Cloud Console (web origins, consent screen) & team & 0.5 hour \\
+Backend: endpoint, token verification, migration, account linking & developer & 0.5 day \\
+Backend tests: valid, expired, wrong-audience and unverified-email tokens; linking & developer & 0.5 day \\
+Frontend: Google button, call to the endpoint, error messages & developer & 0.5 day \\
+Manual check in Chrome on \texttt{localhost} & team & 1 hour \\
+\midrule
+Total & & about 2 days \\
+\end{longtable}
+
+Android and iOS need separate OAuth client IDs (and, for iOS, a macOS build machine). They are not
+included in this estimate.

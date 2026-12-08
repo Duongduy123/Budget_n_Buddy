@@ -1,0 +1,280 @@
+% =====================================================================
+% Chapter 4 - Implementation: Sprint 1 (MVP) (Task 4)
+% Sprint boundaries are derived from the Git history of the repository.
+% =====================================================================
+\section{Implementation -- Sprint 1 (MVP)}
+\label{ch:sprint1}
+
+This chapter reports the first implementation sprint. Its goal was a Minimum Viable Product (MVP)
+that shows the core value of Budget\&Buddy working end to end: a member records an expense with
+little effort, the expense is stored, and the budget and its alerts react. Section~\ref{sec:s1-plan}
+gives the sprint plan. Section~\ref{sec:s1-flow} follows the core workflow through the system.
+Sections~\ref{sec:s1-persist} and~\ref{sec:s1-api} describe persistence and the APIs, and
+Section~\ref{sec:s1-tests} describes the tests. Section~\ref{sec:s1-review} closes with the sprint
+review and the items carried into Sprint~2.
+
+% ---------------------------------------------------------------------
+\subsection{Sprint Goal and Plan}
+\label{sec:s1-plan}
+
+The team worked in two sprints, following the Scrum framework~\cite{scrum2020}. The sprint
+boundaries below come from the commit history of the repository:
+
+\begin{itemize}
+  \item \textbf{Preparation} (26 October -- 6 November 2026): repository set-up and the requirement
+        and design work of Chapters~1 and~2.
+  \item \textbf{Sprint 1} (7 -- 29 November 2026): the backend, the database, the AI parser, the
+        Flutter client and their first integration (this chapter).
+  \item \textbf{Sprint 2} (30 November -- 2 December 2026, with documentation until 4 December):
+        group finance, hardening, testing, release engineering and documentation (Chapter~5).
+\end{itemize}
+
+\textbf{Sprint goal.} \emph{A member can register, set a monthly budget, record an expense manually
+or from free text, see the budget and dashboard update, and receive an alert when the budget is
+exceeded. All of this runs on persistent storage behind a documented REST API.}
+
+Table~\ref{tab:s1-backlog} lists the Sprint~1 backlog and its state at the end of the sprint.
+
+\begin{longtable}{p{0.05\linewidth}p{0.42\linewidth}p{0.13\linewidth}p{0.30\linewidth}}
+\caption{Sprint 1 backlog and state at the end of the sprint}\label{tab:s1-backlog}\\
+\toprule
+\# & Backlog item & Req. & State on 29 Nov 2026\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename~\thetable{} continued}\\
+\toprule
+\# & Backlog item & Req. & State on 29 Nov 2026\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{4}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & Backend project structure, PostgreSQL and Flyway baseline & NFR5, NFR9 & done \\
+2 & Registration, login, logout, session management & FR1, NFR4 & done \\
+3 & Categories and manual expense CRUD & FR4 & done \\
+4 & Monthly and category budgets & FR5 & done \\
+5 & Wallets and transfers between own wallets & FR9 & done \\
+6 & Dashboard summary and analytics & FR6 & done \\
+7 & AI expense parsing from text and receipt images, with a simulated mode & FR2, FR3, NFR3, NFR8 & done \\
+8 & Budget alerts (overrun and forecast), inbox and push delivery & FR8, NFR11 & done (push in simulated mode) \\
+9 & OpenAPI documentation generated from the code & NFR5 & done \\
+10 & Flutter client: navigation, Home, Activity, expense entry, Budgets & FR2, FR4--FR6, NFR2 & done; some screens could still fall back to mock repositories \\
+11 & Events with a group budget, shared expenses and debts & FR7, FR12, FR13 & backend first version; generalised in Sprint~2 \\
+12 & AI Buddy chat and daily plans & FR15 & first version \\
+\end{longtable}
+
+Items 1--10 form the MVP. Items 11 and 12 were started in Sprint~1 because the database baseline
+already contained their tables. They were completed and generalised in Sprint~2.
+
+% ---------------------------------------------------------------------
+\subsection{Core End-to-End Workflow}
+\label{sec:s1-flow}
+
+The MVP demonstrates one coherent business workflow, not a set of unrelated screens. The workflow
+corresponds to use cases UC1--UC3 and to the sequence diagrams SEQ-01 and SEQ-02 of Chapter~2.
+
+\begin{enumerate}
+  \item \textbf{Register and log in (FR1).} The client calls \texttt{GET /api/auth/csrf}, then
+        \texttt{POST /api/auth/register} or \texttt{/login}. The backend stores the BCrypt hash of
+        the password and creates a session in PostgreSQL.
+  \item \textbf{Set a budget (FR5).} The member sets a monthly total and optional category limits
+        (\texttt{POST /api/budgets}). One budget exists per user and month (BR-09).
+  \item \textbf{Record an expense (FR2--FR4).} The member either fills in the manual form or types a
+        sentence such as ``lunch 45k, coffee 30k''. \texttt{POST /api/expenses/parse} returns drafts
+        only. The member reviews and corrects each draft, and saving it calls
+        \texttt{POST /api/transactions} (BR-07).
+  \item \textbf{Update the financial state.} \texttt{TransactionService} checks the category and
+        wallet, stores the expense and reduces the wallet balance. In the same transaction, it queues
+        an alert evaluation job for that user and month (decision D-08 in Chapter~3).
+  \item \textbf{Evaluate the budget (FR8).} The alert worker claims the job, compares spending with
+        each limit and with the forecast, and creates at most one notification per breach episode
+        (BR-11, BR-12). The push worker delivers it, in simulated mode during Sprint~1.
+  \item \textbf{See the result (FR6).} Home and the dashboard reload the totals from
+        \texttt{GET /api/transactions/summary} and \texttt{/analytics}. The inbox shows the alert.
+\end{enumerate}
+
+Every step uses the real backend and the real database. AI and push can run in simulated mode, so
+the whole workflow can be demonstrated and tested without external accounts (NFR8).
+
+Figure~\ref{fig:s1-screens} shows two screens of the running application, captured from the
+delivered build with test data. Home shows the wallet total and the month's spending that the
+backend calculates (FR6). AI Buddy, the assistant introduced in Sprint~1 (FR15), answers in
+Vietnamese and offers follow-up actions such as recording the amount as an expense.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.45\linewidth}
+  \centering
+  \fbox{\includegraphics[height=0.42\textheight,keepaspectratio]{screenshots/home.png}}\\[3pt]
+  {\small Home}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\linewidth}
+  \centering
+  \fbox{\includegraphics[height=0.42\textheight,keepaspectratio]{screenshots/ai_buddy.png}}\\[3pt]
+  {\small AI Buddy}
+\end{minipage}
+\caption{Screens of the running application: Home with the wallet total and the month's spending
+(left) and the AI Buddy chat (right) (FR6, FR15)}
+\label{fig:s1-screens}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\subsection{Persistent Data Storage}
+\label{sec:s1-persist}
+
+All core features store their data in PostgreSQL~16 from the first sprint; no MVP feature keeps
+business data only in memory. By the end of Sprint~1, migrations V1--V15 existed:
+
+\begin{itemize}
+  \item V1: the baseline schema (users, categories, budgets, transactions, Events, group budgets,
+        members, alert states, notifications, alert jobs, push subscriptions).
+  \item V2--V4: FCM device subscriptions, group alert jobs and the Spring Session tables.
+  \item V5--V6: AI daily plans and activity templates.
+  \item V7--V9: wallets, expense splits, the activity catalogue, system categories, Bearer token
+        hashes and wallet transfer receipts.
+  \item V10--V15: payments, offsets, soft deletion, the unified debt view, retained allocations,
+        receiving-wallet versions and daily-plan operations.
+\end{itemize}
+
+Persistence was checked by tests that restart the application against the same database
+(\texttt{RestartPersistence\allowbreak PostgresTest}) and by integration tests that read the stored rows back
+(Section~\ref{sec:s1-tests}).
+
+% ---------------------------------------------------------------------
+\subsection{Core Interfaces and APIs}
+\label{sec:s1-api}
+
+Table~\ref{tab:s1-api} lists the REST controllers that existed at the end of Sprint~1. Each
+controller only translates HTTP to service calls. The business rules live in the services
+(Chapter~3, Section~\ref{sec:arch}).
+
+\begin{longtable}{p{0.30\linewidth}p{0.46\linewidth}p{0.15\linewidth}}
+\caption{REST controllers delivered in Sprint 1}\label{tab:s1-api}\\
+\toprule
+Controller (base path) & Operations & Req.\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Controller (base path) & Operations & Req.\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+AuthController (\texttt{/api/auth}) & CSRF bootstrap, register, login, logout, profile, password, account closure check & FR1 \\
+CategoryController (\texttt{/api/categories}) & system and personal categories & FR4 \\
+TransactionController (\texttt{/api/transactions}) & expense CRUD, date filter, summary, analytics & FR4, FR6 \\
+BudgetController (\texttt{/api/budgets}) & monthly budget and category limits & FR5 \\
+WalletController (\texttt{/api/wallets}) & wallets, summary, transfers & FR9 \\
+ExpenseParserController (\texttt{/api/expenses}) & text and image parsing into drafts & FR2, FR3 \\
+NotificationController, PushSubscriptionController & inbox, unread count, read state; device registration & FR8 \\
+TripController (\texttt{/api/trips}, \texttt{/api/events}) & Events, members, Event budget, Event expenses & FR7, FR11 \\
+DebtController, MemberPaymentController, DebtOffsetController & debts, repayments with receipts, offsets & FR13, FR14 \\
+AiBuddyController (\texttt{/api/ai/buddy}) & chat, activity suggestions, confirmed actions, daily plans & FR15 \\
+TemplateController (\texttt{/api/templates}) & activity templates & FR17 \\
+HealthController (\texttt{/api/health}) & health check & -- \\
+\end{longtable}
+
+The OpenAPI document and Swagger UI were added on 23 November. From then on, the API description
+was generated from the code rather than written by hand. On the client side, each feature talks to the
+backend only through a repository class (for example \texttt{ApiTransactionRepo}) and the shared
+\texttt{ApiClient}. This keeps the client and server decoupled (NFR5).
+
+% ---------------------------------------------------------------------
+\subsection{Basic Tests}
+\label{sec:s1-tests}
+
+At the end of Sprint~1, the repository contained 50 backend test classes and 17 frontend test files.
+They covered the MVP rules most likely to cause financial errors. Table~\ref{tab:s1-tests} links the
+main test classes to the requirements they support.
+
+\begin{longtable}{p{0.40\linewidth}p{0.38\linewidth}p{0.13\linewidth}}
+\caption{Representative Sprint 1 tests}\label{tab:s1-tests}\\
+\toprule
+Test class & What it checks & Req.\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Test class & What it checks & Req.\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+M1AuthenticationAcceptanceTest, HttpSessionSecurityIntegrationTest & registration, login, sessions, access to another user's data & FR1, NFR4 \\
+BudgetAndTransaction\allowbreak PersistenceIntegrationTest, BudgetController\allowbreak HttpIntegrationTest & expenses and budgets stored and read back through HTTP & FR4, FR5 \\
+TransactionWalletAnalyticsTest, WalletServiceTest, FinancialConsistencyPostgresTest & wallet balance changes on create, edit and delete; transfers; totals & FR4, FR9 \\
+StrictLongInputTest & rejection of inexact or out-of-range money values & BR-03 \\
+ExpenseParserServiceTest, ExpenseImageFailureTest, GeminiImageHttpSimulationTest & parsing in simulated mode; provider failure handling & FR2, FR3, NFR3 \\
+AlertEvaluationEngineIntegrationTest, ForecastAlertIntegrationTest, LinearRunRateForecastCalculatorTest & overrun and forecast rules, including the day-5 limit & FR8, BR-11 \\
+AlertEvaluationWorkerIntegrationTest, PushDeliveryIntegrationTest, PushLeasePostgresTest & worker leases, retries and no duplicate notifications & NFR11 \\
+TripAndGroupBudget\allowbreak ServiceIntegrationTest & atomic Event creation with its group budget and owner & FR7, BR-13 \\
+FlywayMigrationIntegrationTest, RestartPersistencePostgresTest & migration chain and persistence across restarts & NFR9 \\
+\end{longtable}
+
+Database tests run against a real, disposable PostgreSQL database, not an in-memory substitute,
+because several rules depend on PostgreSQL constraints and locks. No pass counts were recorded
+separately at the end of Sprint~1. All of these classes are part of the final test campaign, whose
+results are reported in Chapter~5.
+
+% ---------------------------------------------------------------------
+\subsection{Requirements Demonstrated by the MVP}
+
+Table~\ref{tab:s1-demo} shows which requirements the MVP demonstrates and which acceptance criteria
+from Appendix~A they relate to.
+
+\begin{longtable}{p{0.12\linewidth}p{0.50\linewidth}p{0.28\linewidth}}
+\caption{Requirements demonstrated by the Sprint 1 MVP}\label{tab:s1-demo}\\
+\toprule
+Req. & Demonstration & Related criteria\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Req. & Demonstration & Related criteria\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+FR1, NFR4 & register, log in, log out; a second user cannot read the first user's expenses & AC-01, AC-02, AC-03 \\
+FR2, FR3 & a free-text input becomes drafts; nothing is saved before confirmation & AC-10 \\
+FR4, FR9 & a saved expense reduces the wallet; deleting it refunds the wallet & AC-04, AC-05, AC-06 \\
+FR5 & a monthly budget and a category limit are set and shown as remaining amounts & AC-08 \\
+FR6 & the dashboard total and category breakdown change after an expense & AC-09 \\
+FR8 & exceeding the limit creates one alert; a further expense does not create a second one & AC-23 \\
+NFR8 & the workflow runs with AI and push in simulated mode & AC-26 (partly), AC-32 \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Sprint Review and Carry-over}
+\label{sec:s1-review}
+
+At the end of Sprint~1 the MVP worked end to end, but the following issues remained open. Each of
+them is addressed by Sprint~2 commits, and together they formed the main Sprint~2 work
+(Chapter~5). No instructor feedback was received at the Sprint~1 review, so the Sprint~2 scope
+was set by the team from these open issues.
+
+\begin{enumerate}
+  \item \textbf{Two models for shared finance.} Events and standalone groups had separate code paths.
+        Sprint~2 made the group budget the single scope of all shared finance (decision D-01).
+  \item \textbf{Mock fallbacks in the client.} Some client repositories could still return mock
+        data. A member could therefore see numbers that did not come from the server. Sprint~2
+        removed the runtime mocks and isolated the state of each account.
+  \item \textbf{Exact money at the client boundary.} Very large or fractional amounts had to be
+        rejected consistently in the client as well as in the server.
+  \item \textbf{Session and credential handling.} Cookie, CSRF and Bearer rules needed hardening
+        before any public use, together with a production configuration guard.
+  \item \textbf{Release readiness.} The project still needed container images, a CI pipeline,
+        repeatable test runtimes and complete documentation.
+\end{enumerate}

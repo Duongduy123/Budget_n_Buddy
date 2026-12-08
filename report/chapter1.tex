@@ -1,0 +1,538 @@
+% =====================================================================
+% Chapter 1 - Requirements (content identical to main-ch12.pdf)
+% =====================================================================
+\section{Requirements}
+\label{ch:requirements}
+
+This chapter defines what Budget\&Buddy is intended to do. It introduces the project and its scope,
+states the functional and non-functional requirements, lists the business rules that every operation
+must respect, and describes the main use cases. The proposed acceptance criteria for the requirements
+are collected in Appendix~\ref{app:ac}. Chapter~\ref{ch:modelling} then models how the system behaves.
+
+\subsection{Project Introduction and Scope}
+
+\subsubsection{Motivation and Objectives}
+
+University students and young professionals often manage money under tight and irregular conditions.
+A fixed monthly allowance is combined with income from tutoring, part-time or freelance work, while
+small daily expenses add up quickly. Studies of personal finance tracking show that people track
+money in many different, often informal ways, and that tracking takes effort and carries emotional
+weight~\cite{kaye2014}. Conventional expense trackers add to this effort: they need several screens to record a
+single coffee or ride, so many users stop recording and lose track of their budget~\cite{bb-original}.
+
+Money is also often spent together. Friends share meals, rides and trips, and afterwards must work
+out who paid, who owes what and which debts have been repaid. Spreadsheets and chat messages
+handle this poorly, and personal finance apps rarely connect shared costs to the individual's own
+budget.
+
+Budget\&Buddy addresses both problems in one application. The project has five objectives:
+
+\begin{enumerate}
+  \item \textbf{Low-friction recording.} Let users record an expense manually or from text, voice or a receipt
+        photo, with AI-generated drafts that the user reviews before saving.
+  \item \textbf{Personal budget control.} Let users set monthly and per-category limits, see the remaining
+        amounts and receive alerts when a budget is exceeded or likely to be exceeded.
+  \item \textbf{Shared-expense settlement.} Let users create Events and groups, split shared expenses, see
+        who owes whom and record repayments with receipts.
+  \item \textbf{Trustworthy financial records.} Keep amounts exact, prevent partial or duplicated financial
+        writes and keep each user's data separate.
+  \item \textbf{Sound engineering.} Deliver a working minimum viable product (MVP) with a decoupled
+        Flutter client and Spring Boot backend, documented requirements and a traceable design.
+\end{enumerate}
+
+\subsubsection{Product Overview}
+
+Budget\&Buddy is a mobile-first application with two connected workspaces. The \emph{personal} workspace
+holds a member's wallets, expenses, categories and monthly budgets, together with a dashboard and
+budget alerts. The \emph{shared} workspace holds Events and groups: the members record shared expenses,
+split them, and repay what they owe. An AI assistant helps in both workspaces by turning free text,
+voice or a receipt photo into expense drafts and by answering questions about the member's spending.
+
+Table~\ref{tab:target-users} summarizes the intended users and the problems the product addresses for them.
+
+\begin{longtable}{p{0.32\linewidth}p{0.60\linewidth}}
+\caption{Target users and the problems addressed}\label{tab:target-users}\\
+\toprule
+Target user & Problem addressed\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Target user & Problem addressed\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Students and young professionals with a personal budget & Recording expenses takes too long; monthly spending is hard to follow and overspending is noticed too late. \\
+Friends and small groups who share costs & It is hard to record who paid, divide a shared cost fairly and keep track of repayments. \\
+Users who prefer natural input & Entering an amount, a category and a date for every item is tedious; text, voice or a photo is faster. \\
+\end{longtable}
+
+\subsubsection{Stakeholders and User Roles}
+
+Table~\ref{tab:stakeholders} lists the human and system actors and their responsibilities.
+
+\begin{longtable}{p{0.20\linewidth}p{0.15\linewidth}p{0.55\linewidth}}
+\caption{Stakeholders, actors and responsibilities}\label{tab:stakeholders}\\
+\toprule
+Stakeholder or actor & Type & Responsibilities and permissions\\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Stakeholder or actor & Type & Responsibilities and permissions\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{3}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Member & Primary user & Registers and logs in; manages their own profile, wallets, expenses, categories and budgets; creates Events and groups; records and splits shared expenses; repays their own debts. Can see only their own personal data and the shared data of groups they belong to. \\
+Group owner & Role of a member in one group & The member who created an Event or group, or who received ownership. Can add, import and remove members, transfer ownership, set the group budget and archive the Event or group. \\
+Group member & Role of a member in one group & An active member of a group. Can view the group, record shared expenses with other members, see the group's debts and repay their own debts. \\
+Scheduler and background workers & System actor & Evaluate budgets after financial changes and once a day, create alert notifications and deliver push messages with retries. \\
+Gemini API & External service & Turns free text or a receipt photo into candidate expenses and powers AI Buddy chat. \\
+Firebase Cloud Messaging (FCM) & External service & Delivers push notifications to registered devices. \\
+Cloudinary & External service & Stores profile avatar images. \\
+Project team and lecturer & Indirect & The team develops and maintains the system; the lecturer evaluates its requirements, design, implementation and testing~\cite{co3103}. \\
+\end{longtable}
+
+Three permission rules apply throughout the report:
+
+\begin{itemize}
+  \item \textbf{Personal data is private.} Wallets, expenses and budgets belong to exactly one user. The
+        system always acts on behalf of the logged-in member, never on behalf of a user named in the
+        data that a request sends.
+  \item \textbf{Ownership is per group.} Owning one Event gives no rights in any other Event or group.
+  \item \textbf{External services have no authority over financial data.} AI results remain drafts until
+        the member confirms them, and the push service only delivers messages that the backend has
+        decided to send.
+\end{itemize}
+
+\subsubsection{MVP Scope and Boundaries}
+
+Table~\ref{tab:mvp-scope} shows what the MVP includes and what it leaves out. In short, a member can record and
+analyse personal spending, set budgets, receive alerts, and share expenses with a group until all debts
+are settled. A member cannot connect a bank account, move real money through the application, or
+keep a common group fund.
+
+\begin{longtable}{p{0.46\linewidth}p{0.46\linewidth}}
+\caption{MVP scope}\label{tab:mvp-scope}\\
+\toprule
+Included & Excluded or deferred\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Included & Excluded or deferred\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Registration, login, profile and avatar & Bank or e-wallet synchronization and Open Banking \\
+Manual, text, voice and photo expense input with AI drafts & Real money transfers of any kind \\
+Expenses, categories, wallets and own-wallet transfers & Pooled group funds and member contributions \\
+Monthly and category budgets; dashboard and statistics & Wallet movement history (future development) \\
+Events, standalone groups, membership and member import & Finance shared across several Events \\
+Shared-expense splitting, debts, repayments, receipts and debt offsets & Public production deployment \\
+Budget alerts with an inbox and push notifications & \\
+AI Buddy chat, spending plans and activity templates & \\
+\end{longtable}
+
+Two boundaries shape the rest of the design. First, the system only \emph{records and reconciles} money:
+wallet balances, own-wallet transfers and debt repayments are internal records, not bank transactions.
+Second, an Event is a dated shared context, such as a trip or an outing, with its own group budget.
+Earlier project documents called it a \emph{Trip}.
+
+% ---------------------------------------------------------------------
+\subsection{Functional Requirements}
+
+Functional requirements describe what the system must do. Table~\ref{tab:fr-groups} groups the seventeen require\-ments
+by business capability. Table~\ref{tab:fr} then lists them in numeric order with their expected behaviour
+and main actor. The last column gives the identifiers of the related acceptance criteria, which are
+listed in full in Appendix~\ref{app:ac}.
+
+\begin{longtable}{p{0.40\linewidth}p{0.52\linewidth}}
+\caption{Functional requirements grouped by business capability}\label{tab:fr-groups}\\
+\toprule
+Capability & Requirements\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Capability & Requirements\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Account and profile & FR1 \\
+AI-assisted input and planning & FR2, FR3, FR15 \\
+Personal finance & FR4, FR5, FR6, FR9 \\
+Events and shared finance & FR7, FR10, FR11, FR12, FR13, FR14, FR16 \\
+Alerts and notifications & FR8 \\
+Activity templates & FR17 \\
+\end{longtable}
+
+\begin{longtable}{p{0.07\linewidth}p{0.52\linewidth}p{0.14\linewidth}p{0.14\linewidth}}
+\caption{Functional requirements}\label{tab:fr}\\
+\toprule
+ID & Requirement and expected behaviour & Main actor & Related ACs\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename~\thetable{} continued}\\
+\toprule
+ID & Requirement and expected behaviour & Main actor & Related ACs\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{4}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+FR1 & \textbf{Authentication and profile management.} A member can register, log in and log out, edit the profile, change the password and manage an avatar. Authentication keeps each member's financial data separate from other members. & Member & AC-01, AC-02, AC-03 \\
+FR2 & \textbf{Multimodal expense input.} A member can enter expenses manually, as free text, by voice or as a receipt photo. Voice is converted to text on the device. One input may describe several expenses. & Member & AC-10, AC-11, AC-13 \\
+FR3 & \textbf{AI-assisted parsing and categorization.} The system extracts the amount, title, category and date from the input and matches the category to the member's categories. The results are drafts that the member reviews and corrects before saving. & Member; Gemini API & AC-10, AC-12, AC-34 \\
+FR4 & \textbf{Transaction and category management.} A member can add, view, edit and delete expenses, and can search and filter them. The member can use system categories and define personal ones. & Member & AC-04, AC-05, AC-06 \\
+FR5 & \textbf{Personal budget management.} A member can set a monthly total limit and limits per category, and sees the remaining amounts update as expenses are recorded. & Member & AC-04, AC-08 \\
+FR6 & \textbf{Dashboard and financial statistics.} The dashboard summarizes spending for a period with charts (monthly and weekly trends and a category breakdown). Debts and repayments are shown separately from spending. & Member & AC-09, AC-13 \\
+FR7 & \textbf{Event management.} A member can create an Event with a name, start date, end date and optional budget limit. The Event, its own GroupBudget and the creator's ownership are created as one operation. An Event without a limit is used for tracking only. & Member & AC-14, AC-15, AC-35 \\
+FR8 & \textbf{Budget alerts and notifications.} The system evaluates every budget scope: the monthly total, each category limit and each group budget that has a limit. It warns when actual or forecast spending reaches the limit, sends one notification per breach to the inbox and as a push message, and opens the related screen when the notification is tapped. & Scheduler; member & AC-23, AC-24, AC-25, AC-33 \\
+FR9 & \textbf{Wallet management and internal transfers.} A member can create and manage wallets and move money between their own wallets. & Member & AC-06, AC-07 \\
+FR10 & \textbf{Standalone GroupBudget management.} A member can create and manage a group that is not tied to an Event. & Member & AC-27 \\
+FR11 & \textbf{Group membership and authorization.} An owner can add members by email or import them from other groups the owner can access, remove members and transfer ownership. Only members can see a group's data. & Group owner & AC-16 \\
+FR12 & \textbf{Shared expense allocation.} A member can record a shared expense and split it equally, or by manual amounts, among chosen participants. & Group member & AC-17, AC-18, AC-35 \\
+FR13 & \textbf{Debt management, repayment and receipts.} A member can see what they owe and what they are owed, repay a debt in up to three installments and view the receipt of each repayment. & Group member & AC-18, AC-19, AC-20 \\
+FR14 & \textbf{Debt offset.} Two members can propose and accept a mutual reduction of the debts they owe each other. & Group member & AC-22 \\
+FR15 & \textbf{AI Buddy and intelligent planning.} A member can chat with an assistant that uses the member's own financial data, proposes actions and helps to build daily spending plans. & Member; Gemini API & AC-28 \\
+FR16 & \textbf{Financial resource lifecycle management.} An owner can archive an Event or group, and a member can leave a group, while financial history is kept. A member can close the account when no financial obligations remain. & Group owner; member & AC-21 \\
+FR17 & \textbf{Activity templates.} A member can save and reuse activity templates and choose from a shared activity catalogue. & Member & AC-29 \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Non-Functional Requirements}
+
+Non-functional requirements (NFRs) describe how well the system must work and which constraints
+it must respect. Table~\ref{tab:nfr-groups} groups the eleven NFRs by quality attribute, and Table~\ref{tab:nfr} states each one
+in numeric order.
+
+Each NFR states a quality objective. Measurable targets, such as response times and accuracy
+levels, are kept in the related acceptance criteria in Appendix~\ref{app:ac}, and the way they will be tested is
+described in Chapter~\ref{ch:sprint2}. The objectives follow the original project targets~\cite{bb-original}.
+
+\begin{longtable}{p{0.45\linewidth}p{0.47\linewidth}}
+\caption{Non-functional requirements grouped by quality attribute}\label{tab:nfr-groups}\\
+\toprule
+Quality attribute & Requirements\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Quality attribute & Requirements\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Performance and usability & NFR1, NFR2 \\
+Reliability and timeliness & NFR3, NFR11 \\
+Security and data integrity & NFR4, NFR9 \\
+Maintainability, testability and cost & NFR5, NFR6, NFR8 \\
+AI and forecast quality & NFR7, NFR10 \\
+\end{longtable}
+
+\begin{longtable}{p{0.08\linewidth}p{0.17\linewidth}p{0.51\linewidth}p{0.12\linewidth}}
+\caption{Non-functional requirements}\label{tab:nfr}\\
+\toprule
+ID & Quality attribute & Requirement & Related ACs\\
+\midrule
+\endfirsthead
+\multicolumn{4}{c}{\tablename~\thetable{} continued}\\
+\toprule
+ID & Quality attribute & Requirement & Related ACs\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{4}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+NFR1 & Performance and low friction & AI parsing of an expense and the following dashboard update must feel immediate to the member under normal network conditions. & AC-13 \\
+NFR2 & Usability and mobile responsiveness & The interface must be mobile-first and responsive, and it must work well in a mobile web browser without requiring a native app download. & AC-30 \\
+NFR3 & Reliability and graceful degradation & If the external AI service is unavailable or rate-limited, the application must tell the member and let them continue with manual expense entry, without crashing. & AC-11 \\
+NFR4 & Security and privacy & Members must authenticate securely, passwords must be stored only in a securely hashed form, communication between the client and the backend must be protected, and each member's financial data must be isolated from other members. & AC-02, AC-03 \\
+NFR5 & Maintainability and architecture & The frontend and the REST backend must be strictly decoupled, and the AI integration must be isolated so that the LLM provider can be changed with minimal code changes. & AC-31 \\
+NFR6 & Cost-effectiveness & The system must use external AI and notification services economically, for example through careful prompt design and batching, so that it can operate within free or low-cost service tiers. & AC-32 \\
+NFR7 & AI parsing accuracy and trustworthiness & AI parsing must extract amounts, categories, dates and separate items accurately from Vietnamese, English and mixed-language input, including shorthand amounts and relative dates, so that members rarely need to correct the result. Every parsed result must be validated and confirmed or edited by the member before it is saved, and invalid or uncertain results must lead to manual correction. & AC-10, AC-12 \\
+NFR8 & Testability & Core functionality must be testable repeatably without live external services, and the AI provider must be replaceable by a mock in automated tests. & AC-26 \\
+NFR9 & Data integrity & Creating an Event with its group budget and owner membership must be atomic: if any step fails, no partial records remain. Confirming several AI-parsed items must save all of them or none. An expense can be tagged to an Event only if the member belongs to its group budget and the expense date lies within the Event's dates. Money is stored as exact integers in VND. & AC-14, AC-34, AC-35 \\
+NFR10 & Forecast quality and transparency & Spending forecasts must be based on the available spending history and the applicable monthly, category and group budget limits. Each forecast must state its period, the estimated spending and the comparison with the limit, and the system must say clearly when there is not enough data for a forecast. & AC-24, AC-33 \\
+NFR11 & Alert timeliness and reliability & Alert evaluation must run every day at 23:59 (Asia/Ho\_Chi\_Minh) for every member with at least one budget scope. A scope that stays over its limit must not be notified again until it has recovered and breached again. A failed push delivery must be retried with back-off up to five times and then marked as failed, and a stopped worker must not lose or duplicate work. & AC-23, AC-25 \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Business Rules}
+
+Business rules state the principles behind the requirements. Tables~\ref{tab:br-access}--\ref{tab:br-groups} group the most important
+rules by domain. These rules define the constraints that all financial and group operations are expected
+to respect, whichever screen starts the operation.
+
+\begin{longtable}{p{0.08\linewidth}p{0.84\linewidth}}
+\caption{Business rules: access, personal finance and AI}\label{tab:br-access}\\
+\toprule
+Rule & Statement\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Rule & Statement\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\addlinespace[2pt]
+\multicolumn{2}{l}{\textit{Authentication and access}}\\[1pt]
+BR-01 & Every operation is performed on behalf of the logged-in member. A member can read or change only their own data and the data of groups in which they are an active member. \\
+BR-02 & Access requires an authenticated account. Passwords and login credentials are never stored in readable form, a login expires after a limited time, and an inactive session ends automatically. \\
+\addlinespace[2pt]
+\multicolumn{2}{l}{\textit{Personal finance}}\\[1pt]
+BR-03 & Money is stored as whole Vietnamese dong (VND) in integer form. Expense and payment amounts must be greater than zero. \\
+BR-04 & An expense must use a system category or one of the user's own active categories. A wallet, if chosen, must belong to the user and use VND. \\
+BR-05 & A wallet balance can never become negative. Recording an expense subtracts it from the chosen wallet, editing it corrects the wallet by the difference, and deleting it refunds the wallet. A deleted expense no longer appears in the member's records but is kept in the history. \\
+BR-06 & Own-wallet transfers and debt repayments are internal records. The system never initiates a bank transfer or any other external money movement. \\
+\addlinespace[2pt]
+\multicolumn{2}{l}{\textit{AI-assisted operations}}\\[1pt]
+BR-07 & AI output is only a draft. Nothing is saved until the member confirms an item. Each confirmed item becomes a separate expense and follows the same rules as a manually entered one. \\
+BR-08 & By default, AI Buddy cannot change financial data on its own: a proposed action takes effect only after the member confirms it. \\
+\end{longtable}
+
+\begin{longtable}{p{0.08\linewidth}p{0.84\linewidth}}
+\caption{Business rules: budgets and alerts}\label{tab:br-budgets}\\
+\toprule
+Rule & Statement\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Rule & Statement\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+BR-09 & A user has at most one budget per calendar month; the month is stored as its first day. The total limit and every category limit must be greater than zero. \\
+BR-10 & The payer's full expense counts towards the payer's personal spending and budgets, including shared expenses. Repayments are neither income nor spending. \\
+BR-11 & A scope is in overrun when actual spending reaches its limit. It receives a forecast warning when projected spending (spent so far divided by elapsed days, times the days in the month) reaches the limit; forecasts are made only for the current month and only from day 5. \\
+BR-12 & Each scope sends at most one notification per breach episode. A scope that stays over its limit is not notified again; when it recovers the episode closes, and a later breach starts a new episode. \\
+\end{longtable}
+
+\begin{longtable}{p{0.08\linewidth}p{0.84\linewidth}}
+\caption{Business rules: Events, groups, shared expenses and debts}\label{tab:br-groups}\\
+\toprule
+Rule & Statement\\
+\midrule
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\toprule
+Rule & Statement\\
+\midrule
+\endhead
+\bottomrule
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\addlinespace[2pt]
+\multicolumn{2}{l}{\textit{Events and groups}}\\[1pt]
+BR-13 & Creating an Event creates the Event, its own group budget and the creator's ownership as a single operation: either all three exist afterwards, or none does. Each Event has exactly one GroupBudget, and a GroupBudget belongs to at most one Event. An Event without a limit is tracking only. \\
+BR-14 & A standalone group has no Event and no dates. Its financial operations (shared expenses and debts) are disabled unless a configuration setting enables them; membership management is always available. \\
+BR-15 & Only the owner can add members. Importing members from other groups copies the person only: no role, expense, limit or debt is copied, and the groups are not kept in sync. \\
+BR-16 & An Event can be archived only when every individual debt in it is zero. Archiving keeps all history and also archives its GroupBudget. A member who leaves keeps their membership history; the sole owner cannot leave. \\
+\addlinespace[2pt]
+\multicolumn{2}{l}{\textit{Shared expenses and debts}}\\[1pt]
+BR-17 & A shared expense belongs to exactly one group. The payer and all participants must be active members. Equal shares are divided deterministically, with the remainder spread one VND at a time; manual shares must add up exactly to the expense amount. \\
+BR-18 & Each participant's share, except the payer's own, is a debt to the payer. The remaining debt is computed when it is read: the share minus confirmed repayments, accepted offsets and any legacy settlement record. No debt status is stored. \\
+BR-19 & A repayment can be submitted again safely: repeating the same payment returns the original receipt instead of paying twice. A payment is refused if the debt or the creditor's receiving wallet has changed since the debtor reviewed it. A debt can be repaid in at most three installments, and the third must clear it. \\
+BR-20 & A debt offset reduces two members' mutual debts only after the other member accepts it. An offset moves no wallet balance. \\
+\end{longtable}
+
+% ---------------------------------------------------------------------
+\subsection{Use Cases}
+\label{sec:use-cases}
+
+Figure~\ref{fig:usecase} groups the use cases by capability. Most use cases belong to the Member. The Group owner
+is a member with extra rights in one group, which the generalization arrow shows. The scheduler starts
+budget evaluation, and each external service takes part only in the use cases it supports.
+
+\begin{figure}[htbp]
+\centering
+\origfig{FIG11}
+\caption{Use-case diagram of Budget\&Buddy}
+\label{fig:usecase}
+\end{figure}
+
+Six use cases are specified in Tables~\ref{tab:uc1}--\ref{tab:uc6}: authentication, personal recording, budgets, Event
+creation, shared expenses and repayment. They carry the main value of the MVP and the most
+important business rules. The other use cases in Figure~\ref{fig:usecase} are simple create, read, update and delete
+operations, which the functional requirements already describe.
+
+% Use-case specification tables
+\newcommand{\ucrow}[2]{\textbf{#1} & #2 \\ \hline}
+
+\begin{longtable}{p{0.20\linewidth}|p{0.72\linewidth}}
+\caption{UC1 -- Register, log in and restore a session}\label{tab:uc1}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\hline
+\endhead
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\endlastfoot
+\ucrow{Use case}{Register, log in and restore a session (FR1)}
+\ucrow{Actor}{Member}
+\ucrow{Preconditions}{None for registration and login; a previous login for restoring a session.}
+\ucrow{Main flow}{1. The member opens the app. The system checks whether the previous login is still valid.\newline
+2. If it is not, the system shows the login screen and the member enters email and password.\newline
+3. The system checks the credentials and starts a new session.\newline
+4. The system opens the member's Home screen.}
+\ucrow{Alternative flows}{1a. \emph{Previous login still valid:} Home opens directly.\newline
+2a. \emph{New user:} the member enters name, email and password; the system rejects an email that is already registered, otherwise creates the account and logs the member in.\newline
+3a. \emph{Wrong email or password:} the system shows an error and keeps the form filled in.}
+\ucrow{Expected outcome}{The member is logged in, and every later action is performed as this member.}
+\end{longtable}
+
+\begin{longtable}{p{0.20\linewidth}|p{0.72\linewidth}}
+\caption{UC2 -- Record an expense}\label{tab:uc2}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\hline
+\endhead
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\endlastfoot
+\ucrow{Use case}{Record an expense (FR2, FR3, FR4)}
+\ucrow{Actor}{Member; Gemini API for AI-assisted input}
+\ucrow{Preconditions}{The member is logged in.}
+\ucrow{Main flow}{1. The member taps the + button and chooses manual entry.\newline
+2. The member enters the amount, category, date, an optional wallet and a note, and taps Save.\newline
+3. The system checks the expense (BR-03, BR-04), stores it and subtracts the amount from the chosen wallet (BR-05).\newline
+4. The system shows the new expense and updates Activity, Home and the budget figures.}
+\ucrow{Alternative flows}{1a. \emph{AI-assisted input:} the member types a sentence, speaks or takes a receipt photo. The system returns one or more drafts, and the member saves or skips each draft. Every saved draft is handled as in steps 3--4 (BR-07).\newline
+1b. \emph{AI service unavailable:} the system explains the problem and opens the manual form.\newline
+3a. \emph{Invalid data or not enough money in the wallet:} nothing is saved, and the form keeps the entered data.}
+\ucrow{Expected outcome}{Each confirmed expense is recorded, the chosen wallet balance is reduced, and the month's budget is re-evaluated.}
+\end{longtable}
+
+\begin{longtable}{p{0.20\linewidth}|p{0.72\linewidth}}
+\caption{UC3 -- Set a monthly budget and receive alerts}\label{tab:uc3}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\hline
+\endhead
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\endlastfoot
+\ucrow{Use case}{Set a monthly budget and receive alerts (FR5, FR6, FR8)}
+\ucrow{Actor}{Member; scheduler; FCM}
+\ucrow{Preconditions}{The member is logged in.}
+\ucrow{Main flow}{1. The member opens Budgets and selects a month.\newline
+2. The member enters a total limit and optional limits per category, and saves them.\newline
+3. The system creates or updates the member's single budget for that month (BR-09).\newline
+4. As spending changes, and once a day, the system checks each budget scope. When actual or forecast spending reaches a limit for the first time, it creates a notification (BR-11, BR-12).\newline
+5. The notification appears in the inbox and as a push message; tapping it opens Budgets.}
+\ucrow{Alternative flows}{3a. \emph{A limit is zero or negative, or a category is not available:} the system rejects the budget.\newline
+4a. \emph{Spending stays over the limit:} no new notification is sent.\newline
+4b. \emph{Spending falls back under the limit:} the alert episode ends.\newline
+4c. \emph{Before day 5 of the month:} no forecast is made.\newline
+5a. \emph{Delivery fails:} the system retries up to five times and then marks the notification as failed.}
+\ucrow{Expected outcome}{One budget exists for the month, and the member is warned once for each new overspending episode.}
+\end{longtable}
+
+\begin{longtable}{p{0.20\linewidth}|p{0.72\linewidth}}
+\caption{UC4 -- Create an Event and add members}\label{tab:uc4}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\hline
+\endhead
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\endlastfoot
+\ucrow{Use case}{Create an Event and add members (FR7, FR11)}
+\ucrow{Actor}{Member, who becomes the Event owner}
+\ucrow{Preconditions}{The member is logged in.}
+\ucrow{Main flow}{1. The member opens Events and taps Create.\newline
+2. The member enters a name, start date, end date and an optional budget limit.\newline
+3. The system creates the Event together with its group budget and makes the member its owner (BR-13).\newline
+4. The system opens the new Event.\newline
+5. The owner adds people by email or selects them from other groups the owner can access.\newline
+6. The system adds each selected person as a member (BR-15) and shows the result for each person.}
+\ucrow{Alternative flows}{2a. \emph{No budget limit:} the Event is used for tracking only.\newline
+3a. \emph{Invalid name or dates, or creation fails:} nothing is created and an error is shown.\newline
+6a. \emph{A person is already a member or cannot be found:} only that addition is refused; the others are not affected.}
+\ucrow{Expected outcome}{The Event, its group budget and its owner exist, and the selected people are members.}
+\end{longtable}
+
+\begin{longtable}{p{0.20\linewidth}|p{0.72\linewidth}}
+\caption{UC5 -- Record and split a group expense}\label{tab:uc5}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\hline
+\endhead
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\endlastfoot
+\ucrow{Use case}{Record and split a group expense (FR12)}
+\ucrow{Actor}{Group member (the payer)}
+\ucrow{Preconditions}{The payer is an active member of an active Event, or of a standalone group in which group finance is enabled.}
+\ucrow{Main flow}{1. In the Event, the payer adds an expense with amount, category and wallet.\newline
+2. The payer selects the participants and chooses an equal or a manual split.\newline
+3. The system checks the members and the shares (BR-17) and records the expense, each participant's share and the payment from the payer's wallet together.\newline
+4. The system shows the new expense and the updated balances.}
+\ucrow{Alternative flows}{3a. \emph{Manual shares do not add up to the amount, a participant is no longer a member, or the Event is archived:} nothing is recorded.\newline
+3b. \emph{Standalone group without group finance:} the system refuses the expense.}
+\ucrow{Expected outcome}{The expense is recorded, and each participant other than the payer now owes the payer their share.}
+\end{longtable}
+
+\begin{longtable}{p{0.20\linewidth}|p{0.72\linewidth}}
+\caption{UC6 -- Repay a debt}\label{tab:uc6}\\
+\hline
+\endfirsthead
+\multicolumn{2}{c}{\tablename~\thetable{} continued}\\
+\hline
+\endhead
+\multicolumn{2}{r}{\emph{continued on the next page}}\\
+\endfoot
+\endlastfoot
+\ucrow{Use case}{Repay a debt and view the receipt (FR13)}
+\ucrow{Actor}{Group member (the debtor)}
+\ucrow{Preconditions}{The debtor has an outstanding debt and a VND wallet with enough money.}
+\ucrow{Main flow}{1. The debtor opens My debts and selects a debt.\newline
+2. The system shows the remaining amount and the creditor's receiving wallet.\newline
+3. The debtor enters an amount and confirms the payment.\newline
+4. The system checks the payment (BR-19), moves the amount between the two wallets, reduces the debt and notifies both members.\newline
+5. The system shows the receipt and the new remaining amount.}
+\ucrow{Alternative flows}{4a. \emph{The same payment is submitted again:} the system returns the original receipt and does not pay twice.\newline
+4b. \emph{The amount is larger than the remaining debt, the debt changed since it was shown, this would be a fourth installment, or the wallet has too little money:} the payment is refused, and the debtor reviews the debt again.}
+\ucrow{Expected outcome}{The repayment is recorded with a receipt, both wallet balances and the remaining debt are updated, and both members are notified.}
+\end{longtable}
