@@ -45,7 +45,7 @@ public class AiBuddyService {
     @Value("${budgetbuddy.ai.mode:real}")
     private String aiMode;
 
-    @Value("${budgetbuddy.ai.model:gemini-3.5-flash}")
+    @Value("${budgetbuddy.ai.model:gemini-4-hydrogen}")
     private String geminiModel;
 
     public static final int MAX_AGENT_STEPS = 5;
@@ -439,10 +439,10 @@ public class AiBuddyService {
     }
 
     private List<String> buildModelsToTry() {
-        String primaryModel = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel : "gemini-3.5-flash";
+        String primaryModel = (geminiModel != null && !geminiModel.isBlank()) ? geminiModel : "gemini-4-hydrogen";
         List<String> modelsToTry = new ArrayList<>();
         modelsToTry.add(primaryModel);
-        for (String fallback : List.of("gemini-3.5-flash-lite", "gemini-1.5-flash", "gemini-3.5-flash")) {
+        for (String fallback : List.of("gemini-4-hydrogen", "gemini-2.5-flash")) {
             if (!modelsToTry.contains(fallback)) {
                 modelsToTry.add(fallback);
             }

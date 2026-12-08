@@ -1,0 +1,4 @@
+{$API_HOST} {
+  reverse_proxy backend:8081
+}
+

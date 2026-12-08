@@ -11,3 +11,8 @@
 *.p12
 *.jks
 *.pfx
+
+docs/
+report/
+.agents/
+.github/

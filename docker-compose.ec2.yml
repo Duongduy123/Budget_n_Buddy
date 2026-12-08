@@ -1,0 +1,79 @@
+# EC2 Backend-only deployment compose (pulls pre-built image from GHCR, never builds on EC2).
+name: budgetbuddy-ec2
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: budgetbuddy
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      TZ: UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d budgetbuddy"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    image: ${BACKEND_IMAGE:?Pre-built GHCR image required}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/budgetbuddy
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SPRING_PROFILES_ACTIVE: postgres,release
+      SPRING_JPA_HIBERNATE_DDL_AUTO: none
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_H2_CONSOLE_ENABLED: "false"
+      BUDGETBUDDY_SECURITY_SECURE_COOKIE: "true"
+      BUDGETBUDDY_SECURITY_DOCS_PUBLIC: "false"
+      BUDGETBUDDY_ALLOWED_ORIGINS: ${BUDGETBUDDY_ALLOWED_ORIGINS:?Vercel origin required}
+      BUDGETBUDDY_GROUPS_STANDALONE_FINANCIAL_ENABLED: ${BUDGETBUDDY_GROUPS_STANDALONE_FINANCIAL_ENABLED:-false}
+      BUDGETBUDDY_AI_MODE: ${BUDGETBUDDY_AI_MODE:-real}
+      BUDGETBUDDY_AI_MODEL: ${BUDGETBUDDY_AI_MODEL:-gemini-4-hydrogen}
+      BUDGETBUDDY_AI_EXPENSE_PARSER_MODEL: ${BUDGETBUDDY_AI_EXPENSE_PARSER_MODEL:-gemini-4-hydrogen}
+      BUDGETBUDDY_AI_GEMINI_API_KEY: ${BUDGETBUDDY_AI_GEMINI_API_KEY:-}
+      BUDGETBUDDY_PUSH_TRANSPORT_MODE: ${BUDGETBUDDY_PUSH_TRANSPORT_MODE:-simulated}
+      BUDGETBUDDY_PUSH_WORKER_ENABLED: ${BUDGETBUDDY_PUSH_WORKER_ENABLED:-false}
+      BUDGETBUDDY_PUSH_FCM_CREDENTIALS_JSON: ${BUDGETBUDDY_PUSH_FCM_CREDENTIALS_JSON:-}
+      BUDGETBUDDY_PUSH_FCM_PROJECT_ID: ${BUDGETBUDDY_PUSH_FCM_PROJECT_ID:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SHUTDOWN: graceful
+      TZ: UTC
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/api/health >/dev/null"]
+      interval: 10s
+      retries: 20
+      start_period: 30s
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+  edge:
+    image: caddy:2.10-alpine
+    environment:
+      API_HOST: ${API_HOST:?}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile.ec2:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+

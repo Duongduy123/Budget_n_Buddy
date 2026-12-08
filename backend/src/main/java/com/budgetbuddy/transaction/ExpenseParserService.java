@@ -36,7 +36,7 @@ public class ExpenseParserService {
     @Value("${budgetbuddy.ai.mode:real}")
     private String aiMode;
 
-    @Value("${budgetbuddy.ai.expense-parser-model:gemini-3.6-flash}")
+    @Value("${budgetbuddy.ai.expense-parser-model:gemini-4-hydrogen}")
     private String primaryModel;
 
     @Value("${budgetbuddy.ai.provider-base-url:https://generativelanguage.googleapis.com}")
@@ -121,15 +121,20 @@ public class ExpenseParserService {
         return simulated;
     }
 
-    // ── Gemini AI Dual-Model Pipeline (3.6 Flash -> 3.5 Flash) ────────────────
+    // ── Gemini AI Pipeline (gemini-4-hydrogen) ────────────────
+
+    private List<String> buildModelsToTry() {
+        List<String> modelsToTry = new ArrayList<>();
+        String primary = (primaryModel != null && !primaryModel.isBlank()) ? primaryModel.trim() : "gemini-4-hydrogen";
+        modelsToTry.add(primary);
+        if (!primary.equals("gemini-2.5-flash")) {
+            modelsToTry.add("gemini-2.5-flash");
+        }
+        return modelsToTry;
+    }
 
     private List<ParsedExpenseDto> parseExpensesWithGeminiPipeline(String text) {
-        List<String> modelsToTry = new ArrayList<>();
-        String primary = (primaryModel != null && !primaryModel.isBlank()) ? primaryModel.trim() : "gemini-3.6-flash";
-        modelsToTry.add(primary);
-        if (!primary.equals("gemini-3.5-flash")) {
-            modelsToTry.add("gemini-3.5-flash");
-        }
+        List<String> modelsToTry = buildModelsToTry();
 
         String systemInstruction = "Bạn là trợ lý trích xuất chi tiêu tài chính cho ứng dụng Budget&Buddy.\n"
                 + "Nhiệm vụ: Phân tích đoạn mô tả chi tiêu bằng tiếng Việt của người dùng và trích xuất danh sách các khoản chi tiêu.\n"
@@ -175,12 +180,7 @@ public class ExpenseParserService {
     }
 
     private List<ParsedExpenseDto> parseExpenseImageWithGeminiPipeline(String imageBase64, String imageMimeType, String hint) {
-        List<String> modelsToTry = new ArrayList<>();
-        String primary = (primaryModel != null && !primaryModel.isBlank()) ? primaryModel.trim() : "gemini-3.6-flash";
-        modelsToTry.add(primary);
-        if (!primary.equals("gemini-3.5-flash")) {
-            modelsToTry.add("gemini-3.5-flash");
-        }
+        List<String> modelsToTry = buildModelsToTry();
 
         String systemInstruction = "Bạn là chuyên gia OCR và trích xuất hóa đơn, biên lai tài chính cho ứng dụng Budget&Buddy.\n"
                 + "Nhiệm vụ: Đọc và phân tích hình ảnh hóa đơn mua hàng, phiếu tính tiền nhà hàng/cà phê, biên lai siêu thị, hoặc ảnh chụp màn hình giao dịch chuyển khoản ngân hàng (Vietcombank, MB, Techcombank, MoMo, ZaloPay...).\n"
